@@ -65,6 +65,27 @@
             return;
         }
 
+        var cp = t.closest('[data-copy]');
+        if (cp) {
+            var txt = cp.getAttribute('data-copy');
+            var fertig = function () {
+                cp.textContent = '✓';
+                cp.classList.add('is-ok');
+                setTimeout(function () { cp.textContent = '⧉'; cp.classList.remove('is-ok'); }, 1500);
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(txt).then(fertig, fertig);
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (err) {}
+                document.body.removeChild(ta);
+                fertig();
+            }
+            return;
+        }
+
         if (t.closest('[data-print]')) {
             window.print();
             return;

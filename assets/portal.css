@@ -98,6 +98,33 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp .tsvp-iconbtn:hover { background: var(--tsvp-danger-soft) !important; color: var(--tsvp-danger) !important; }
 
 /* Chips -------------------------------------------------------------- */
+/* Aufnahmen */
+.tsvp-block { display: block; }
+.tsvp-chips__n { display: inline-block; min-width: 1.3em; margin-left: .2rem; padding: 0 .35rem; border-radius: 999px; background: #edf1f6; color: var(--tsvp-muted); font-size: .78rem; font-weight: 700; text-align: center; }
+.tsvp-chips a.is-active .tsvp-chips__n { background: rgba(255, 255, 255, .2); color: #fff; }
+.tsvp-wartet { margin-top: .2rem; color: #8a5a00; font-size: .78rem; }
+.tsvp-table tr.is-wartet td { background: #fffbea; }
+.tsvp .tsvp-badge--klein { margin-top: .25rem; font-size: .7rem; padding: .1rem .5rem; background: var(--tsvp-ok-soft); color: var(--tsvp-ok); }
+.tsvp .tsvp-badge--auf-neu { background: #dbeeff; color: #1a6ba8; }
+.tsvp .tsvp-badge--auf-in_bearbeitung, .tsvp .tsvp-badge--auf-ausstehend { background: #fff3cc; color: #8a6e00; }
+.tsvp .tsvp-badge--auf-aufgenommen, .tsvp .tsvp-badge--auf-freigegeben { background: var(--tsvp-ok-soft); color: var(--tsvp-ok); }
+.tsvp .tsvp-badge--auf-abgelehnt { background: var(--tsvp-danger-soft); color: var(--tsvp-danger); }
+.tsvp .tsvp-sec { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tsvp-accent); margin: 1.4rem 0 .7rem; padding-bottom: .35rem; border-bottom: 2px solid var(--tsvp-accent-soft); }
+.tsvp .tsvp-card > .tsvp-sec:first-child { margin-top: 0; }
+.tsvp .tsvp-copy { -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; width: 24px; height: 22px; min-width: 0; margin: 0 0 0 .2rem; padding: 0; vertical-align: 1px; border: 1px solid var(--tsvp-line) !important; border-radius: 5px; background: #fff !important; color: #9aa6b4 !important; font-size: .75rem; line-height: 1; cursor: pointer; box-shadow: none !important; }
+.tsvp .tsvp-copy:hover { border-color: var(--tsvp-accent) !important; color: var(--tsvp-accent) !important; }
+.tsvp .tsvp-copy.is-ok { border-color: var(--tsvp-ok) !important; color: var(--tsvp-ok) !important; background: var(--tsvp-ok-soft) !important; }
+.tsvp-sigs { display: flex; flex-wrap: wrap; gap: 1rem; }
+.tsvp-sigs figure { margin: 0; }
+.tsvp-sigs figcaption { font-size: .8rem; color: var(--tsvp-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; margin-bottom: .3rem; }
+.tsvp-sigs img { display: block; height: 90px; max-width: 100%; padding: .4rem; border: 1px solid var(--tsvp-line); border-radius: 8px; background: #fafbfc; object-fit: contain; }
+.tsvp-fglist { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.tsvp-fg { padding: .3rem .65rem; border-radius: 8px; background: #fff3cc; color: #8a6e00; font-weight: 600; font-size: .88rem; }
+.tsvp-fg.is-ok { background: var(--tsvp-ok-soft); color: var(--tsvp-ok); }
+.tsvp-fg small { font-weight: 400; opacity: .8; }
+.tsvp-aufstatus .tsvp-actions { align-items: center; }
+.tsvp .tsvp-aufstatus select { width: auto; min-width: 200px; margin: 0; }
+
 /* Umschalter Abrechnungen / Auszahlungsanträge */
 .tsvp-seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 1rem; border-radius: 12px; background: #e4ebf3; width: fit-content; max-width: 100%; }
 .tsvp-seg__kurz { display: none; }

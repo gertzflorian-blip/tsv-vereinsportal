@@ -29,10 +29,15 @@ Auf dem Handy lässt sie sich auf den Startbildschirm legen:
 | Auszahlungsanträge stellen | – | ✓ | ✓ |
 | Auszahlungsanträge genehmigen | – | – | ✓ (auch eigene) |
 | Protokolle sehen & hochladen | – | ✓ | ✓ |
+| Aufnahmeanträge sehen & freigeben | – | eigene Abteilung | alle (Status, PDF, Löschen) |
 | Personen verwalten | – | Übungsleiter der Abteilung | alle |
 
 ## Dokumente
 Nur Protokolle der **Jahreshauptversammlung** und der **Vereinsratssitzungen** (das sind die beiden Kategorien). Sichtbar ausschließlich für Vorstand und Abteilungsleitungen – Übungsleiter sehen den Bereich nicht.
+
+## Aufnahmen
+Der Reiter **Aufnahmen** zeigt die Anträge aus dem Online-Aufnahmeformular. Das Portal liest und ändert dafür direkt `aufnahme-data.json` und `aufnahme-sigs/` im Hauptverzeichnis der Homepage (dort, wo `aufnahme-relay.php` liegt). Liegen die Dateien woanders, in `wp-config.php` `define('TSVP_AUFNAHME_DIR', '/pfad/zum/ordner/');` setzen.
+Portal-Abteilungen werden über den Namen den Sportarten im Formular zugeordnet (z. B. Turnen → Turnen + Eltern / Kind Turnen, Rehasport → Prävention + Reha).
 
 ## Ablauf
 - **Abrechnung**: Eingereicht → Freigegeben (Abteilungsleitung/Vorstand) → Ausgezahlt (Vorstand). Ablehnung nur mit Begründung.

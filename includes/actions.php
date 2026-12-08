@@ -52,6 +52,7 @@ function tsvp_handle_requests()
         'dokument_hochladen', 'dokument_loeschen',
         'benutzer_speichern', 'benutzer_einladen',
         'abteilung_speichern', 'abteilung_loeschen',
+        'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -630,6 +631,9 @@ function tsvp_handle_download()
     }
     $art = sanitize_key($_GET['tsvp_datei']);
     $id  = absint($_GET['id'] ?? 0);
+    if ($art === 'aufnahme') {
+        tsvp_aufnahme_download($u);
+    }
 
     if ($art === 'dok') {
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('dokumente') . ' WHERE id = %d', $id));

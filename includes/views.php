@@ -72,6 +72,9 @@ function tsvp_notice()
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
         'selbst'            => ['err', 'Du kannst dich nicht selbst deaktivieren oder deine eigene Rolle ändern.'],
+        'aufnahme_frei'     => ['ok', 'Antrag vollständig freigegeben – der Vorstand (info@tsv-much.de) wurde per E-Mail informiert.'],
+        'aufnahme_teil'     => ['ok', 'Deine Freigabe ist gespeichert. Es fehlt noch die Zustimmung weiterer Abteilungen.'],
+        'aufnahme_fehler'   => ['err', 'Der Antrag konnte nicht gespeichert werden. Bitte versuche es noch einmal.'],
     ];
     $key = sanitize_key($_GET['tsvp_msg']);
     if (!isset($m[$key])) {
@@ -165,6 +168,9 @@ function tsvp_menu($u)
     }
     // Auszahlungsanträge liegen mit im Reiter „Abrechnungen“ (Umschalter oben).
     $m['abrechnungen'] = 'Abrechnungen';
+    if (tsvp_darf_aufnahmen($u)) {
+        $m['aufnahmen'] = 'Aufnahmen';
+    }
     if (tsvp_darf_dokumente($u)) {
         $m['dokumente'] = 'Protokolle';
     }
@@ -222,6 +228,9 @@ function tsvp_view_app($u)
             case 'auszahlungen':
                 tsvp_view_auszahlungen($u);
                 break;
+            case 'aufnahmen':
+                tsvp_view_aufnahmen($u);
+                break;
             case 'dokumente':
                 tsvp_view_dokumente($u);
                 break;
@@ -250,6 +259,7 @@ function tsvp_nav_icon($key)
         'start'        => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
         'abrechnungen' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
         'auszahlungen' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+        'aufnahmen'    => '<circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.6 3.6-5.5 7-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/>',
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
         'verwaltung'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
