@@ -460,21 +460,58 @@ function tsvp_datei_typ($name)
 function tsvp_mail($to, $subject, $body)
 {
     $body .= "\n\n—\nVereinsportal · " . get_bloginfo('name') . "\n" . tsvp_page_url();
-    return wp_mail($to, '[Vereinsportal] ' . $subject, $body, ['Content-Type: text/plain; charset=UTF-8']);
+    $GLOBALS['tsvp_mail_fehler'] = '';
+    $ok = $to !== '' && is_email($to)
+        ? wp_mail($to, '[Vereinsportal] ' . $subject, $body, ['Content-Type: text/plain; charset=UTF-8'])
+        : false;
+    $fehler = $ok ? '' : ($to === '' || !is_email($to) ? 'Keine gültige E-Mail-Adresse' : ($GLOBALS['tsvp_mail_fehler'] ?: 'WordPress konnte die Mail nicht verschicken'));
+    tsvp_mail_log($to, $subject, $ok, $fehler);
+    return $ok;
+}
+
+/** Fehlermeldung von WordPress/PHPMailer für das Protokoll merken. */
+add_action('wp_mail_failed', function ($err) {
+    if (is_wp_error($err)) {
+        $GLOBALS['tsvp_mail_fehler'] = $err->get_error_message();
+    }
+});
+
+/** Die letzten 100 Mails des Portals – für den Vorstand unter Verwaltung → E-Mails. */
+function tsvp_mail_log($an, $betreff, $ok, $fehler = '')
+{
+    $log = get_option('tsvp_mail_log', []);
+    if (!is_array($log)) {
+        $log = [];
+    }
+    array_unshift($log, ['zeit' => current_time('mysql'), 'an' => (string) $an, 'betreff' => (string) $betreff, 'ok' => (bool) $ok, 'fehler' => (string) $fehler]);
+    update_option('tsvp_mail_log', array_slice($log, 0, 100), false);
 }
 
 function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
 {
     global $wpdb;
-    $sql = $wpdb->prepare('SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle = %s AND id <> %d', $rolle, $exclude_id);
+    $sql = $wpdb->prepare('SELECT name, email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle = %s AND id <> %d', $rolle, $exclude_id);
     if ($abteilung_id !== null) {
         $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
     }
-    $mails = $wpdb->get_col($sql);
-    foreach ($mails as $m) {
-        tsvp_mail($m, $subject, $body);
+    $personen = (array) $wpdb->get_results($sql);
+    $n = 0;
+    foreach ($personen as $p) {
+        if (trim((string) $p->email) === '') {
+            tsvp_mail_log($p->name, $subject, false, 'Bei ' . $p->name . ' ist keine E-Mail-Adresse hinterlegt');
+            continue;
+        }
+        tsvp_mail($p->email, $subject, $body);
+        $n++;
     }
-    return count($mails);
+    if (!$personen) {
+        $wer = tsvp_rollen()[$rolle] ?? $rolle;
+        if ($abteilung_id !== null) {
+            $wer .= ' ' . (tsvp_abteilungen()[$abteilung_id] ?? '');
+        }
+        tsvp_mail_log('–', $subject, false, 'Niemand gefunden: keine aktive Person mit Rolle „' . trim($wer) . '“');
+    }
+    return $n;
 }
 
 /** Benachrichtigt die Abteilungsleitung – oder, falls keine da ist, den Vorstand. */
