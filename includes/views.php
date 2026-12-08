@@ -168,7 +168,7 @@ function tsvp_menu($u)
         $m['auszahlungen'] = 'Auszahlungen';
     }
     if (tsvp_darf_dokumente($u)) {
-        $m['dokumente'] = 'Dokumente';
+        $m['dokumente'] = 'Protokolle';
     }
     if (tsvp_darf_verwalten($u)) {
         $m['verwaltung'] = 'Verwaltung';
@@ -800,11 +800,50 @@ function tsvp_view_dokumente($u)
     $docs = $wpdb->get_results('SELECT x.* FROM ' . tsvp_t('dokumente') . " x WHERE $where ORDER BY x.sitzung_datum DESC, x.created_at DESC LIMIT 500");
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Dokumente</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen – nur für Vorstand und Abteilungsleitungen.</p></div>
+        <div><h2>Protokolle</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen – nur für Vorstand und Abteilungsleitungen.</p></div>
     </div>
 
+
+    <?php
+    // Startansicht: Kategorien als Kacheln.
+    if (!isset($kats[$kat]) && $suche === '') {
+        tsvp_dokument_kacheln($u, $kats);
+        tsvp_dokument_suche($kat, $suche);
+        tsvp_dokument_upload($u, $kats, $kat, !$docs);
+        return;
+    }
+
+    if (isset($kats[$kat])) : ?>
+        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
+        <div class="tsvp-doctitel tsvp-doctitel--<?php echo esc_attr($kat); ?>">
+            <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($kat); ?></span>
+            <h3><?php echo esc_html($kats[$kat]); ?></h3>
+        </div>
+    <?php else : ?>
+        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
+    <?php endif;
+    tsvp_dokument_suche($kat, $suche);
+
+    if (!$docs) {
+        tsvp_empty($suche !== '' ? 'Nichts gefunden' : 'Noch keine Protokolle', $suche !== '' ? 'Versuch es mit einem anderen Suchbegriff.' : '');
+    } else {
+        echo '<ul class="tsvp-list">';
+        foreach ($docs as $d) {
+            tsvp_dokument_item($u, $d);
+        }
+        echo '</ul>';
+    }
+    if ($suche === '') {
+        tsvp_dokument_upload($u, $kats, $kat, false);
+    }
+}
+
+/** Formular „Protokoll hochladen“ (unter den Kacheln bzw. der Liste). */
+function tsvp_dokument_upload($u, $kats, $kat, $offen)
+{
+    ?>
     <?php if (tsvp_darf_dokumente($u)) : ?>
-        <details class="tsvp-card tsvp-upload"<?php echo !$docs && !$kat && $suche === '' ? ' open' : ''; ?>>
+        <details class="tsvp-card tsvp-upload"<?php echo $offen ? ' open' : ''; ?>>
             <summary>+ Protokoll hochladen</summary>
             <form method="post" enctype="multipart/form-data" class="tsvp-form">
                 <?php tsvp_form_fields('dokument_hochladen'); ?>
@@ -824,35 +863,7 @@ function tsvp_view_dokumente($u)
             </form>
         </details>
     <?php endif; ?>
-
     <?php
-    // Startansicht: Kategorien als Kacheln.
-    if (!isset($kats[$kat]) && $suche === '') {
-        tsvp_dokument_suche($kat, $suche);
-        tsvp_dokument_kacheln($u, $kats);
-        return;
-    }
-
-    if (isset($kats[$kat])) : ?>
-        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
-        <div class="tsvp-doctitel tsvp-doctitel--<?php echo esc_attr($kat); ?>">
-            <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($kat); ?></span>
-            <h3><?php echo esc_html($kats[$kat]); ?></h3>
-        </div>
-    <?php else : ?>
-        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
-    <?php endif;
-    tsvp_dokument_suche($kat, $suche);
-
-    if (!$docs) {
-        tsvp_empty($suche !== '' ? 'Nichts gefunden' : 'Noch keine Protokolle', $suche !== '' ? 'Versuch es mit einem anderen Suchbegriff.' : '');
-        return;
-    }
-    echo '<ul class="tsvp-list">';
-    foreach ($docs as $d) {
-        tsvp_dokument_item($u, $d);
-    }
-    echo '</ul>';
 }
 
 /** Suchfeld für die Dokumente. */
@@ -864,7 +875,7 @@ function tsvp_dokument_suche($kat, $suche)
             <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
             <input type="hidden" name="bereich" value="dokumente">
             <?php if ($kat) : ?><input type="hidden" name="kategorie" value="<?php echo esc_attr($kat); ?>"><?php endif; ?>
-            <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="<?php echo $kat ? 'In dieser Kategorie suchen …' : 'Alle Dokumente durchsuchen …'; ?>" aria-label="Dokumente durchsuchen">
+            <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="<?php echo $kat ? 'In dieser Kategorie suchen …' : 'Alle Protokolle durchsuchen …'; ?>" aria-label="Protokolle durchsuchen">
         </form>
     </div>
     <?php

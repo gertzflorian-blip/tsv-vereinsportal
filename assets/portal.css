@@ -242,7 +242,7 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-abt__add span, .tsvp-abt__fehlt span { font-size: 1.1em; line-height: 1; }
 
 /* Dokumente: Kategorien als Kacheln */
-.tsvp-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1rem; margin-top: 1rem; }
+.tsvp-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
 .tsvp-kachel { position: relative; display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.1rem; border-radius: 16px; background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-left: 6px solid var(--tsvp-accent); color: var(--tsvp-ink) !important; text-decoration: none !important; transition: box-shadow .15s, transform .15s; }
 .tsvp-kachel:hover { box-shadow: 0 8px 24px rgba(22, 32, 44, .08); transform: translateY(-1px); }
 .tsvp-kachel__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--tsvp-accent-soft); color: var(--tsvp-accent); }
@@ -260,6 +260,7 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-doctitel { display: flex; align-items: center; gap: .8rem; margin-bottom: .9rem; }
 .tsvp-doctitel .tsvp-kachel__icon { width: 46px; height: 46px; border-radius: 12px; }
 .tsvp .tsvp-doctitel h3 { font-size: 1.25rem; }
+.tsvp-toolbar + .tsvp-upload, .tsvp-list + .tsvp-upload, .tsvp-empty + .tsvp-upload { margin-top: 1.25rem; }
 @media (max-width: 640px) {
     .tsvp-kachel { gap: .8rem; padding: 1rem .9rem; }
     .tsvp-kachel__icon { width: 48px; height: 48px; }
