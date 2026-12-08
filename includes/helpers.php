@@ -330,14 +330,14 @@ function tsvp_kann_abrechnung_status($u, $row, $neu)
     return false;
 }
 
-/** Auszahlungsantrag: Entscheidung durch den Vorstand (nie der eigene). */
+/** Auszahlungsantrag: Entscheidung durch den Vorstand (auch über eigene Anträge). */
 function tsvp_kann_antrag_status($u, $row, $neu)
 {
     if (!$u || !$row || !tsvp_is_vorstand($u)) {
         return false;
     }
     if (in_array($neu, ['genehmigt', 'abgelehnt'], true)) {
-        return $row->status === 'eingereicht' && (int) $row->benutzer_id !== (int) $u->id;
+        return $row->status === 'eingereicht';
     }
     if ($neu === 'ausgezahlt') {
         return $row->status === 'genehmigt';

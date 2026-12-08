@@ -27,7 +27,7 @@ Auf dem Handy lässt sie sich auf den Startbildschirm legen:
 | Abrechnungen freigeben | – | eigene Abteilung (nicht die eigene) | alle (nicht die eigene) |
 | Als ausgezahlt markieren | – | – | ✓ |
 | Auszahlungsanträge stellen | – | ✓ | ✓ |
-| Auszahlungsanträge genehmigen | – | – | ✓ |
+| Auszahlungsanträge genehmigen | – | – | ✓ (auch eigene) |
 | Protokolle sehen & hochladen | – | ✓ | ✓ |
 | Personen verwalten | – | Übungsleiter der Abteilung | alle |
 
