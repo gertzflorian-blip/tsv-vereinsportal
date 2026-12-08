@@ -131,7 +131,22 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp .tsvp-copy { -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; width: 24px; height: 22px; min-width: 0; margin: 0 0 0 .2rem; padding: 0; vertical-align: 1px; border: 1px solid var(--tsvp-line) !important; border-radius: 5px; background: #fff !important; color: #9aa6b4 !important; font-size: .75rem; line-height: 1; cursor: pointer; box-shadow: none !important; }
 .tsvp .tsvp-copy:hover { border-color: var(--tsvp-accent) !important; color: var(--tsvp-accent) !important; }
 .tsvp .tsvp-copy.is-ok { border-color: var(--tsvp-ok) !important; color: var(--tsvp-ok) !important; background: var(--tsvp-ok-soft) !important; }
-.tsvp-sigs { display: flex; flex-wrap: wrap; gap: 1rem; }
+.tsvp .tsvp-meta--auf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+.tsvp-meta--auf > div { min-width: 0; }
+.tsvp-meta--auf > .is-breit { grid-column: span 2; }
+.tsvp .tsvp-meta--auf dd { display: flex; align-items: center; gap: .4rem; min-height: 1.6rem; }
+.tsvp-meta--auf .tsvp-feld { min-width: 0; overflow-wrap: anywhere; }
+.tsvp-meta--auf .is-zeile .tsvp-feld { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.tsvp .tsvp-meta--auf .tsvp-copy { flex: none; margin: 0; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-meta--auf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+    .tsvp .tsvp-meta--auf { gap: .8rem 1rem; }
+}
+.tsvp-sigs { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 1rem 1.5rem; }
+.tsvp-sigs img { width: 100%; }
+@media (max-width: 560px) { .tsvp-sigs { grid-template-columns: minmax(0, 1fr); } }
 .tsvp-sigs figure { margin: 0; }
 .tsvp-sigs figcaption { font-size: .8rem; color: var(--tsvp-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; margin-bottom: .3rem; }
 .tsvp-sigs img { display: block; height: 90px; max-width: 100%; padding: .4rem; border: 1px solid var(--tsvp-line); border-radius: 8px; background: #fafbfc; object-fit: contain; }

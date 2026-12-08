@@ -591,16 +591,23 @@ function tsvp_aufnahme_status_badges($u, $e)
 }
 
 /** Feld mit Kopier-Knopf. */
-function tsvp_aufnahme_feld($label, $wert, $kopieren = true)
+/**
+ * Feld mit Kopier-Knopf.
+ * $opt: 'breit' (doppelte Breite), 'ohne_kopie', 'eine_zeile', 'kopie' (abweichender Kopierwert)
+ */
+function tsvp_aufnahme_feld($label, $wert, $opt = [])
 {
+    $opt  = is_array($opt) ? $opt : ($opt ? [] : ['ohne_kopie' => true]);
     $wert = trim((string) $wert);
-    echo '<div><dt>' . esc_html($label) . '</dt><dd>';
+    $cls  = trim((!empty($opt['breit']) ? 'is-breit ' : '') . (!empty($opt['eine_zeile']) ? 'is-zeile' : ''));
+    echo '<div' . ($cls ? ' class="' . $cls . '"' : '') . '><dt>' . esc_html($label) . '</dt><dd>';
     if ($wert === '') {
-        echo '–';
+        echo '<span class="tsvp-muted">–</span>';
     } else {
-        echo '<span>' . esc_html($wert) . '</span>';
-        if ($kopieren) {
-            echo ' <button type="button" class="tsvp-copy" data-copy="' . esc_attr($wert) . '" title="Kopieren" aria-label="' . esc_attr($label) . ' kopieren">⧉</button>';
+        echo '<span class="tsvp-feld">' . esc_html($wert) . '</span>';
+        if (empty($opt['ohne_kopie'])) {
+            $kopie = isset($opt['kopie']) ? (string) $opt['kopie'] : $wert;
+            echo '<button type="button" class="tsvp-copy" data-copy="' . esc_attr($kopie) . '" title="Kopieren" aria-label="' . esc_attr($label) . ' kopieren">⧉</button>';
         }
     }
     echo '</dd></div>';
@@ -650,23 +657,23 @@ function tsvp_view_aufnahme_detail($u, $id)
 
     <div class="tsvp-card">
         <h3 class="tsvp-sec">Persönliche Daten</h3>
-        <dl class="tsvp-meta">
+        <dl class="tsvp-meta tsvp-meta--auf">
             <?php
             tsvp_aufnahme_feld('Vorname', $p['vorname'] ?? '');
             tsvp_aufnahme_feld('Nachname', $p['name'] ?? '');
-            tsvp_aufnahme_feld('Straße', $p['strasse'] ?? '');
-            tsvp_aufnahme_feld('PLZ', $p['plz'] ?? '');
-            tsvp_aufnahme_feld('Ort', $p['ort'] ?? '');
             tsvp_aufnahme_feld('Geburtsdatum', !empty($p['gebDatum']) ? tsvp_aufnahme_datum($p['gebDatum']) : '');
             tsvp_aufnahme_feld('Geburtsort', $p['gebOrt'] ?? '');
-            tsvp_aufnahme_feld('E-Mail', $p['email'] ?? ($e['email'] ?? ''));
-            tsvp_aufnahme_feld('Telefon', $p['telefon'] ?? ($e['telefon'] ?? ''));
+            tsvp_aufnahme_feld('Straße', $p['strasse'] ?? '', ['breit' => true]);
+            tsvp_aufnahme_feld('PLZ', $p['plz'] ?? '');
+            tsvp_aufnahme_feld('Ort', $p['ort'] ?? '');
+            tsvp_aufnahme_feld('E-Mail', $p['email'] ?? ($e['email'] ?? ''), ['breit' => true]);
+            tsvp_aufnahme_feld('Telefon', $p['telefon'] ?? ($e['telefon'] ?? ''), ['breit' => true]);
             ?>
         </dl>
 
         <?php if (!empty($e['hat_kind'])) : ?>
             <h3 class="tsvp-sec">Kind</h3>
-            <dl class="tsvp-meta">
+            <dl class="tsvp-meta tsvp-meta--auf">
                 <?php
                 tsvp_aufnahme_feld('Vorname', $k['vorname'] ?? '');
                 tsvp_aufnahme_feld('Nachname', $k['name'] ?? '');
@@ -676,9 +683,9 @@ function tsvp_view_aufnahme_detail($u, $id)
         <?php endif; ?>
 
         <h3 class="tsvp-sec">Mitgliedschaft</h3>
-        <dl class="tsvp-meta">
+        <dl class="tsvp-meta tsvp-meta--auf">
             <?php
-            tsvp_aufnahme_feld('Sportarten', implode(', ', (array) ($e['sportarten'] ?? [])), false);
+            tsvp_aufnahme_feld('Sportarten', implode(', ', (array) ($e['sportarten'] ?? [])), ['ohne_kopie' => true]);
             tsvp_aufnahme_feld('Mitglied ab', tsvp_aufnahme_datum($e['mitglied_beginn'] ?? ''));
             if ($vorstand) {
                 $b = tsvp_aufnahme_beitrag($e);
@@ -692,21 +699,22 @@ function tsvp_view_aufnahme_detail($u, $id)
         <?php if ($vorstand && !empty($b)) : ?><p class="tsvp-small tsvp-muted">Beitrag berechnet nach der Beitragsordnung, ohne Vergünstigungen und Abteilungsbeiträge.</p><?php endif; ?>
 
         <h3 class="tsvp-sec">SEPA-Lastschrift</h3>
-        <dl class="tsvp-meta">
+        <dl class="tsvp-meta tsvp-meta--auf">
             <?php
-            tsvp_aufnahme_feld('Kontoinhaber', $s['inhaber'] ?? '');
-            tsvp_aufnahme_feld('Bank', $s['bank'] ?? '');
-            tsvp_aufnahme_feld('IBAN', $s['iban'] ?? '');
+            $iban = strtoupper(preg_replace('/\s+/', '', (string) ($s['iban'] ?? '')));
+            tsvp_aufnahme_feld('Kontoinhaber', $s['inhaber'] ?? '', ['breit' => true]);
+            tsvp_aufnahme_feld('Bank', $s['bank'] ?? '', ['breit' => true]);
+            tsvp_aufnahme_feld('IBAN', $iban !== '' ? tsvp_iban_format($iban) : '', ['breit' => true, 'eine_zeile' => true, 'kopie' => $iban]);
             tsvp_aufnahme_feld('BIC', $s['bic'] ?? '');
             if ($vorstand) {
-                tsvp_aufnahme_feld('Ort, Datum', trim(($s['ort'] ?? '') . (!empty($s['datum']) ? ', ' . tsvp_aufnahme_datum($s['datum']) : ''), ', '), false);
+                tsvp_aufnahme_feld('Ort, Datum', trim(($s['ort'] ?? '') . (!empty($s['datum']) ? ', ' . tsvp_aufnahme_datum($s['datum']) : ''), ', '), ['ohne_kopie' => true]);
             }
             ?>
         </dl>
 
         <?php if ($vorstand) : ?>
             <h3 class="tsvp-sec">Einverständnis</h3>
-            <dl class="tsvp-meta">
+            <dl class="tsvp-meta tsvp-meta--auf">
                 <div><dt>Datenschutz</dt><dd><?php echo !empty($c['datenschutz']) ? '✓ Ja' : '✗ Nein'; ?></dd></div>
                 <div><dt>Fotos / Videos</dt><dd><?php echo !empty($c['fotos']) ? '✓ Ja' : '✗ Nein'; ?></dd></div>
             </dl>
