@@ -54,6 +54,7 @@ function tsvp_handle_requests()
         'abteilung_speichern', 'abteilung_loeschen',
         'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen',
         'ansicht',
+        'kurs_speichern', 'kurs_status', 'kurs_loeschen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -177,10 +178,11 @@ function tsvp_action_abrechnung_speichern($u)
     global $wpdb;
     $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
 
-    $monat = sanitize_text_field(tsvp_post('monat'));
-    if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monat)) {
+    $quartal = sanitize_text_field(tsvp_post('quartal'));
+    if (!tsvp_ist_quartal($quartal)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
     }
+    list($von_q, $bis_q) = tsvp_quartal_grenzen($quartal);
 
     $satz = (float) $u->stundensatz;
     if ($satz <= 0) {
@@ -195,52 +197,78 @@ function tsvp_action_abrechnung_speichern($u)
         }
     }
 
-    $daten  = (array) tsvp_post('datum', []);
-    $std    = (array) tsvp_post('stunden', []);
-    $texte  = (array) tsvp_post('taetigkeit', []);
-    $pos    = [];
-    $summe  = 0.0;
+    $daten = (array) tsvp_post('datum', []);
+    $vons  = (array) tsvp_post('von', []);
+    $biss  = (array) tsvp_post('bis', []);
+    $texte = (array) tsvp_post('taetigkeit', []);
+    $pos   = [];
+    $summe = 0.0;
     foreach ($daten as $i => $d) {
         $d   = sanitize_text_field($d);
-        $h   = tsvp_parse_amount($std[$i] ?? '');
+        $v   = sanitize_text_field($vons[$i] ?? '');
+        $b   = sanitize_text_field($biss[$i] ?? '');
         $txt = sanitize_text_field($texte[$i] ?? '');
-        if ($d === '' && $h <= 0 && $txt === '') {
+        if ($d === '' && $v === '' && $b === '' && $txt === '') {
             continue;
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $h <= 0 || $h > 24) {
+        $h = tsvp_stunden_aus_zeit($v, $b);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $h <= 0 || $h > 12) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
         }
-        if (substr($d, 0, 7) !== $monat) {
+        if ($d < $von_q || $d > $bis_q) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'monat_passt']);
         }
-        $pos[]  = ['datum' => $d, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
+        $pos[]  = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
         $summe += $h;
     }
     if (!$pos) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
     }
     usort($pos, function ($a, $b) {
-        return strcmp($a['datum'], $b['datum']);
+        return strcmp($a['datum'] . $a['von'], $b['datum'] . $b['von']);
     });
+
+    // Fahrtkosten: Tage × einfache Strecke × 0,30 €
+    $fahrt_tage = 0;
+    $fahrt_km   = 0.0;
+    if (tsvp_post('fahrt')) {
+        $fahrt_tage = absint(tsvp_post('fahrt_tage'));
+        $fahrt_km   = tsvp_parse_amount(tsvp_post('fahrt_km'));
+        if ($fahrt_tage < 1 || $fahrt_tage > count($pos) || $fahrt_km <= 0 || $fahrt_km > 300) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'fahrt']);
+        }
+    }
+    $fahrt_betrag = round($fahrt_tage * $fahrt_km * TSVP_KM_SATZ, 2);
+
+    $sig = tsvp_sig_aus_post();
+    if ($sig === '') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
+    }
 
     $doppelt = $wpdb->get_var($wpdb->prepare(
         'SELECT id FROM ' . tsvp_t('abrechnungen') . " WHERE benutzer_id = %d AND monat = %s AND abteilung_id = %d AND status <> 'abgelehnt'",
         $u->id,
-        $monat,
+        $quartal,
         $abteilung
     ));
     if ($doppelt) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'doppelt']);
     }
 
+    $verguetung = round($summe * $satz, 2);
     $wpdb->insert(tsvp_t('abrechnungen'), [
         'benutzer_id'  => $u->id,
         'abteilung_id' => $abteilung,
-        'monat'        => $monat,
+        'monat'        => $quartal,
         'positionen'   => wp_json_encode($pos),
         'stunden'      => $summe,
         'stundensatz'  => $satz,
-        'betrag'       => round($summe * $satz, 2),
+        'lizenz'       => tsvp_lizenz_label($u->lizenz ?? ''),
+        'fahrt_tage'   => $fahrt_tage,
+        'fahrt_km'     => $fahrt_km,
+        'fahrt_betrag' => $fahrt_betrag,
+        'betrag'       => $verguetung + $fahrt_betrag,
+        'unterschrift' => $sig,
         'bemerkung'    => sanitize_textarea_field(tsvp_post('bemerkung')),
         'status'       => 'eingereicht',
         'kommentar'    => '',
@@ -252,8 +280,8 @@ function tsvp_action_abrechnung_speichern($u)
         $abteilung,
         $u->id,
         'Neue Abrechnung von ' . $u->name,
-        $u->name . ' hat die Abrechnung für ' . tsvp_monat($monat) . ' eingereicht ('
-            . tsvp_num($summe) . ' Std., ' . tsvp_money($summe * $satz) . ").\n\nZur Prüfung:\n"
+        $u->name . ' hat die Abrechnung für das ' . tsvp_monat($quartal) . ' eingereicht ('
+            . tsvp_num($summe) . ' Std., ' . tsvp_money($verguetung + $fahrt_betrag) . ").\n\nZur Prüfung:\n"
             . tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id])
     );
 
@@ -276,18 +304,28 @@ function tsvp_action_abrechnung_status($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'kommentar']);
     }
 
-    $wpdb->update(tsvp_t('abrechnungen'), [
+    $daten = [
         'status'         => $neu,
         'kommentar'      => $kommentar !== '' ? $kommentar : $row->kommentar,
         'bearbeitet_von' => $u->id,
         'bearbeitet_am'  => tsvp_now(),
-    ], ['id' => $id]);
+    ];
+    if ($neu === 'freigegeben') {
+        $sig = tsvp_sig_aus_post();
+        if ($sig === '') {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
+        }
+        $daten['unterschrift_freigabe'] = $sig;
+        $daten['freigabe_von']          = $u->id;
+        $daten['freigabe_am']           = tsvp_now();
+    }
+    $wpdb->update(tsvp_t('abrechnungen'), $daten, ['id' => $id]);
 
     $labels = tsvp_status_abrechnung();
     tsvp_mail(
         $row->person_email,
         'Deine Abrechnung ' . tsvp_monat($row->monat) . ': ' . $labels[$neu],
-        "Hallo {$row->person},\n\ndeine Abrechnung für " . tsvp_monat($row->monat) . ' (' . tsvp_money($row->betrag) . ') hat jetzt den Status „'
+        "Hallo {$row->person},\n\ndeine Abrechnung für " . (tsvp_ist_quartal($row->monat) ? 'das ' : '') . tsvp_monat($row->monat) . ' (' . tsvp_money($row->betrag) . ') hat jetzt den Status „'
             . $labels[$neu] . '“.' . ($kommentar !== '' ? "\n\nKommentar von {$u->name}:\n{$kommentar}" : '')
             . "\n\n" . tsvp_page_url($zurueck)
     );
@@ -320,35 +358,68 @@ function tsvp_action_antrag_speichern($u)
 {
     global $wpdb;
     $zurueck = ['bereich' => 'auszahlungen', 'neu' => 1];
-    if (!tsvp_darf_verwalten($u)) {
-        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
-    }
 
     $zweck      = sanitize_text_field(tsvp_post('zweck'));
-    $betrag     = tsvp_parse_amount(tsvp_post('betrag'));
     $empfaenger = sanitize_text_field(tsvp_post('empfaenger'));
     $iban       = tsvp_normalize_iban(tsvp_post('iban'));
-    if ($zweck === '' || $betrag <= 0 || $empfaenger === '') {
+    if ($zweck === '' || $empfaenger === '') {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
     }
-    if ($iban !== '' && !tsvp_iban_valid($iban)) {
+    if ($iban === '' || !tsvp_iban_valid($iban)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'iban']);
     }
 
-    if (tsvp_is_al($u)) {
-        $abteilung = (int) $u->abteilung_id;
-    } else {
+    // Positionen (Belegdatum, Verwendungszweck, Betrag)
+    $daten  = (array) tsvp_post('pos_datum', []);
+    $texte  = (array) tsvp_post('pos_text', []);
+    $betr   = (array) tsvp_post('pos_betrag', []);
+    $pos    = [];
+    $betrag = 0.0;
+    foreach ($texte as $i => $t) {
+        $t = sanitize_text_field($t);
+        $d = sanitize_text_field($daten[$i] ?? '');
+        $b = tsvp_parse_amount($betr[$i] ?? '');
+        if ($t === '' && $d === '' && $b <= 0) {
+            continue;
+        }
+        if ($t === '' || $b <= 0 || ($d !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d))) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen_antrag']);
+        }
+        $pos[]   = ['datum' => $d, 'text' => mb_substr($t, 0, 190), 'betrag' => $b];
+        $betrag += $b;
+    }
+    if (!$pos) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen_antrag']);
+    }
+
+    $sig = tsvp_sig_aus_post();
+    if ($sig === '') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
+    }
+
+    if (tsvp_is_vorstand($u) || !$u->abteilung_id) {
         $abteilung = absint(tsvp_post('abteilung_id', 0));
         if ($abteilung && !isset(tsvp_abteilungen()[$abteilung])) {
             $abteilung = 0;
         }
+    } else {
+        $abteilung = (int) $u->abteilung_id;
     }
 
-    $beleg = null;
-    if (!empty($_FILES['beleg']) && $_FILES['beleg']['error'] !== UPLOAD_ERR_NO_FILE) {
-        $beleg = tsvp_store_upload($_FILES['beleg']);
-        if (!$beleg) {
-            tsvp_redirect($zurueck + ['tsvp_msg' => 'upload']);
+    $belege = tsvp_store_uploads('belege', 10);
+    if ($belege === null) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'upload']);
+    }
+
+    // Übungsleiter: zuerst befürwortet die Abteilungsleitung (falls es eine gibt).
+    $status = 'eingereicht';
+    if (!tsvp_darf_verwalten($u) && $abteilung) {
+        $al = (int) $wpdb->get_var($wpdb->prepare(
+            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle = 'abteilungsleiter' AND abteilung_id = %d",
+            $abteilung
+        ));
+        if ($al) {
+            $status = 'pruefung_al';
         }
     }
 
@@ -357,21 +428,26 @@ function tsvp_action_antrag_speichern($u)
         'abteilung_id' => $abteilung,
         'zweck'        => mb_substr($zweck, 0, 255),
         'beschreibung' => sanitize_textarea_field(tsvp_post('beschreibung')),
-        'betrag'       => $betrag,
+        'betrag'       => round($betrag, 2),
         'empfaenger'   => mb_substr($empfaenger, 0, 190),
         'iban'         => $iban,
-        'beleg_datei'  => $beleg ? $beleg['datei'] : '',
-        'beleg_name'   => $beleg ? $beleg['name'] : '',
-        'status'       => 'eingereicht',
+        'positionen'   => wp_json_encode($pos),
+        'belege'       => wp_json_encode($belege),
+        'unterschrift' => $sig,
+        'status'       => $status,
         'kommentar'    => '',
         'created_at'   => tsvp_now(),
     ]);
-    $id = (int) $wpdb->insert_id;
+    $id   = (int) $wpdb->insert_id;
+    $link = tsvp_page_url(['bereich' => 'auszahlungen', 'id' => $id]);
 
-    tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag',
-        "{$u->name} beantragt eine Auszahlung: {$zweck} (" . tsvp_money($betrag) . ', ' . tsvp_abteilung_name($abteilung) . ").\n\n"
-        . tsvp_page_url(['bereich' => 'auszahlungen', 'id' => $id]));
-
+    if ($status === 'pruefung_al') {
+        tsvp_mail_rolle('abteilungsleiter', $abteilung, $u->id, 'Auszahlungsantrag zur Prüfung',
+            "{$u->name} beantragt eine Auszahlung: {$zweck} (" . tsvp_money($betrag) . ").\n\nBitte prüfen und unterschreiben:\n" . $link);
+    } else {
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag',
+            "{$u->name} beantragt eine Auszahlung: {$zweck} (" . tsvp_money($betrag) . ', ' . tsvp_abteilung_name($abteilung) . ").\n\n" . $link);
+    }
     tsvp_redirect(['bereich' => 'auszahlungen', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
 }
 
@@ -391,12 +467,32 @@ function tsvp_action_antrag_status($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'kommentar']);
     }
 
-    $wpdb->update(tsvp_t('antraege'), [
+    $daten = [
         'status'         => $neu,
         'kommentar'      => $kommentar !== '' ? $kommentar : $row->kommentar,
         'bearbeitet_von' => $u->id,
         'bearbeitet_am'  => tsvp_now(),
-    ], ['id' => $id]);
+    ];
+    if (in_array($neu, ['eingereicht', 'genehmigt'], true)) {
+        $sig = tsvp_sig_aus_post();
+        if ($sig === '') {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
+        }
+        if ($neu === 'eingereicht') {
+            $daten['unterschrift_al'] = $sig;
+            $daten['al_von']          = $u->id;
+            $daten['al_am']           = tsvp_now();
+        } else {
+            $daten['unterschrift_freigabe'] = $sig;
+            $daten['freigabe_von']          = $u->id;
+            $daten['freigabe_am']           = tsvp_now();
+        }
+    }
+    $wpdb->update(tsvp_t('antraege'), $daten, ['id' => $id]);
+    if ($neu === 'eingereicht') {
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag',
+            "{$u->name} hat den Auszahlungsantrag von {$row->person} befürwortet: {$row->zweck} (" . tsvp_money($row->betrag) . ").\n\n" . tsvp_page_url($zurueck));
+    }
 
     $labels = tsvp_status_antrag();
     tsvp_mail(
@@ -416,7 +512,9 @@ function tsvp_action_antrag_loeschen($u)
     if (!tsvp_kann_loeschen($u, $row)) {
         tsvp_redirect(['bereich' => 'auszahlungen', 'tsvp_msg' => 'keine_rechte']);
     }
-    tsvp_delete_file($row->beleg_datei);
+    foreach (tsvp_antrag_belege($row) as $b) {
+        tsvp_delete_file($b['datei']);
+    }
     $wpdb->delete(tsvp_t('antraege'), ['id' => $row->id]);
     tsvp_redirect(['bereich' => 'auszahlungen', 'tsvp_msg' => 'geloescht']);
 }
@@ -516,7 +614,13 @@ function tsvp_action_benutzer_speichern($u)
 
     $name  = sanitize_text_field(tsvp_post('name'));
     $email = strtolower(sanitize_email(tsvp_post('email')));
-    $satz  = max(0, tsvp_parse_amount(tsvp_post('stundensatz')));
+    $satz   = max(0, tsvp_parse_amount(tsvp_post('stundensatz')));
+    $lizenz = sanitize_key(tsvp_post('lizenz'));
+    if (isset(tsvp_lizenzen()[$lizenz])) {
+        $satz = tsvp_lizenzen()[$lizenz][1];
+    } else {
+        $lizenz = '';
+    }
     $aktiv = $id ? (tsvp_post('aktiv') ? 1 : 0) : 1;
 
     if ($name === '') {
@@ -557,6 +661,7 @@ function tsvp_action_benutzer_speichern($u)
         'rolle'        => $rolle,
         'abteilung_id' => $abteilung,
         'stundensatz'  => $satz,
+        'lizenz'       => $lizenz,
         'aktiv'        => $aktiv,
     ];
 
@@ -651,12 +756,14 @@ function tsvp_handle_download()
         $name  = $row->dateiname;
         $mime  = $row->mime;
     } elseif ($art === 'beleg') {
-        $row = tsvp_get_antrag($id);
-        if (!$row || !$row->beleg_datei || !tsvp_kann_sehen($u, $row)) {
+        $row    = tsvp_get_antrag($id);
+        $belege = $row ? tsvp_antrag_belege($row) : [];
+        $n      = absint($_GET['n'] ?? 0);
+        if (!$row || !isset($belege[$n]) || !tsvp_kann_sehen($u, $row)) {
             wp_die('Datei nicht gefunden.', 'Vereinsportal', ['response' => 404]);
         }
-        $datei = $row->beleg_datei;
-        $name  = $row->beleg_name;
+        $datei = $belege[$n]['datei'];
+        $name  = $belege[$n]['name'];
         $ft    = wp_check_filetype($name, tsvp_erlaubte_mimes());
         $mime  = $ft['type'] ?: 'application/octet-stream';
     } else {

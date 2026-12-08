@@ -98,6 +98,71 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp .tsvp-iconbtn:hover { background: var(--tsvp-danger-soft) !important; color: var(--tsvp-danger) !important; }
 
 /* Chips -------------------------------------------------------------- */
+/* Formulare aus den alten Vereinsformularen */
+.tsvp-sig { margin: 1.25rem 0 1rem; }
+.tsvp-sig__label { display: block; font-weight: 600; margin-bottom: .35rem; }
+.tsvp-sig__flaeche { display: block; width: 100%; height: 150px; border: 2px dashed #b9c7d6; border-radius: 12px; background: #fff; touch-action: none; cursor: crosshair; }
+.tsvp-sig.is-voll .tsvp-sig__flaeche { border-style: solid; border-color: var(--tsvp-accent); }
+.tsvp-sig.is-fehlt .tsvp-sig__flaeche { border-color: var(--tsvp-danger); background: #fff6f6; }
+.tsvp-sig.is-fehlt .tsvp-sig__label::after { content: " – bitte unterschreiben"; color: var(--tsvp-danger); font-weight: 600; }
+.tsvp-sig__fuss { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .35rem; font-size: .85rem; }
+.tsvp-sigbild small { display: block; margin-top: .25rem; color: var(--tsvp-muted); font-size: .8rem; }
+.tsvp-sigbild__leer { display: grid; place-items: center; height: 90px; border: 1px dashed var(--tsvp-line); border-radius: 8px; color: var(--tsvp-muted); }
+.tsvp .tsvp-rows__head--zeit, .tsvp .tsvp-row--zeit { grid-template-columns: 150px 96px 96px 52px 1fr 36px; }
+.tsvp .tsvp-row--zeit > *, .tsvp .tsvp-row--beleg > *, .tsvp-einnahme > * { min-width: 0; }
+.tsvp .tsvp-row--zeit input, .tsvp .tsvp-row--beleg input { width: 100%; box-sizing: border-box; }
+.tsvp .tsvp-rows__head--beleg, .tsvp .tsvp-row--beleg { grid-template-columns: 150px 1fr 120px 36px; }
+.tsvp-row__std { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; color: var(--tsvp-muted); }
+.tsvp-total--mehr > div { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.tsvp-fahrt { margin: .25rem 0 .5rem; }
+.tsvp-einnahme { display: grid; grid-template-columns: 1.2fr 1fr 20px 1.2fr 110px; gap: .5rem .75rem; align-items: end; margin-bottom: .5rem; }
+.tsvp-einnahme > span:first-child { align-self: center; font-weight: 600; }
+.tsvp-einnahme label { margin: 0; }
+.tsvp-einnahme__x { align-self: center; text-align: center; color: var(--tsvp-muted); }
+.tsvp-einnahme strong { align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+.tsvp-dateien { margin: 0 0 1rem; padding-left: 1.2rem; }
+.tsvp-dateien li { margin: .2rem 0; }
+.tsvp .tsvp-badge--pruefung_al { background: #fdf0dc; color: #8a4b00; }
+.tsvp .tsvp-badge--verbucht { background: var(--tsvp-ok-soft); color: var(--tsvp-ok); }
+.tsvp-tag--kurs { background: #efe6fb !important; color: #5b2a9e !important; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-rows__head--zeit, .tsvp .tsvp-rows__head--beleg { display: none; }
+    .tsvp .tsvp-row--zeit { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px; }
+    .tsvp .tsvp-row--zeit [name="datum[]"] { grid-column: 1 / 3; }
+    .tsvp .tsvp-row--zeit [name="von[]"] { grid-column: 1; grid-row: 2; }
+    .tsvp .tsvp-row--zeit [name="bis[]"] { grid-column: 2; grid-row: 2; }
+    .tsvp .tsvp-row--zeit .tsvp-row__std { grid-column: 3; grid-row: 2; }
+    .tsvp .tsvp-row--zeit [name="taetigkeit[]"] { grid-column: 1 / 3; grid-row: 3; }
+    .tsvp .tsvp-row--zeit .tsvp-iconbtn { grid-column: 3; grid-row: 1; }
+    .tsvp .tsvp-row--beleg { grid-template-columns: 1fr 110px 36px; }
+    .tsvp .tsvp-row--beleg [name="pos_text[]"] { grid-column: 1 / 3; grid-row: 2; }
+    .tsvp .tsvp-row--beleg .tsvp-iconbtn { grid-column: 3; grid-row: 1; }
+    .tsvp .tsvp-einnahme { grid-template-columns: 1fr 20px 1fr; }
+    .tsvp .tsvp-einnahme > span:first-child { grid-column: 1 / -1; }
+    .tsvp .tsvp-einnahme strong { grid-column: 1 / -1; }
+}
+
+/* Anleitung */
+.tsvp-hilfe-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: inherit !important; text-decoration: none !important; }
+.tsvp-hilfe-btn:hover, .tsvp-hilfe-btn.is-active { background: rgba(255, 255, 255, .16); }
+.tsvp-hilfe { margin: 0 0 .6rem; border: 1px solid var(--tsvp-line); border-left: 5px solid var(--tsvp-accent); border-radius: 12px; background: var(--tsvp-card); }
+.tsvp-hilfe--al { border-left-color: #e67e22; }
+.tsvp-hilfe--vorstand { border-left-color: var(--tsvp-ok); }
+.tsvp-hilfe summary { cursor: pointer; padding: .9rem 1rem; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.tsvp-hilfe summary::-webkit-details-marker { display: none; }
+.tsvp-hilfe summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--tsvp-muted); }
+.tsvp-hilfe[open] summary::after { content: "–"; }
+.tsvp-hilfe__schritte { counter-reset: s; list-style: none; margin: 0; padding: 0 1rem .6rem; }
+.tsvp-hilfe__schritte li { counter-increment: s; position: relative; padding: .55rem 0 .55rem 2.4rem; border-top: 1px solid var(--tsvp-line); }
+.tsvp-hilfe__schritte li::before { content: counter(s); position: absolute; left: 0; top: .55rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--tsvp-accent); color: #fff; font-weight: 700; font-size: .82rem; }
+.tsvp-hilfe--al .tsvp-hilfe__schritte li::before { background: #e67e22; }
+.tsvp-hilfe--vorstand .tsvp-hilfe__schritte li::before { background: var(--tsvp-ok); }
+.tsvp-hilfe__schritte strong:first-child { display: block; }
+.tsvp-hilfe__schritte span { color: var(--tsvp-muted); }
+.tsvp-hilfe__schritte span strong { color: var(--tsvp-ink); }
+.tsvp-hilfe__hinweis { margin: 0 1rem .9rem; padding: .6rem .8rem; border-radius: 8px; background: var(--tsvp-accent-soft); font-size: .9rem; }
+@media print { .tsvp-hilfe summary::after { display: none; } .tsvp-hilfe { break-inside: avoid; } .tsvp-ansicht, .tsvp-seg, .tsvp-ansicht-start, .tsvp-sig__fuss { display: none !important; } }
+
 /* Ansicht wechseln (Vorschau als Abteilungsleitung) */
 .tsvp-ansicht { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin: 0 0 1.25rem; padding: .85rem 1rem; border-radius: 12px; background: #fff6d6; border: 1px solid #f0d27a; color: #5c4700; }
 .tsvp-ansicht__text { display: flex; align-items: flex-start; gap: .6rem; flex: 1 1 320px; }
@@ -174,7 +239,7 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-form label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .9rem; }
 .tsvp-form label small { font-weight: 400; color: var(--tsvp-muted); margin-left: .25rem; }
 .tsvp input[type=text], .tsvp input[type=email], .tsvp input[type=password], .tsvp input[type=number],
-.tsvp input[type=date], .tsvp input[type=month], .tsvp input[type=search], .tsvp select, .tsvp textarea {
+.tsvp input[type=date], .tsvp input[type=time], .tsvp input[type=month], .tsvp input[type=search], .tsvp select, .tsvp textarea {
     display: block; width: 100%; margin-top: .3rem; padding: .6rem .7rem; border: 1px solid #c8d2dd; border-radius: 8px;
     background: #fff; color: var(--tsvp-ink); font: inherit; font-weight: 400; line-height: 1.3; box-shadow: none; min-height: 42px;
 }

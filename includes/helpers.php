@@ -40,6 +40,7 @@ function tsvp_status_abrechnung()
 function tsvp_status_antrag()
 {
     return [
+        'pruefung_al' => 'Bei Abteilungsleitung',
         'eingereicht' => 'Eingereicht',
         'genehmigt'   => 'Genehmigt',
         'abgelehnt'   => 'Abgelehnt',
@@ -167,6 +168,9 @@ function tsvp_datum_utc($mysql, $format = 'd.m.Y')
 
 function tsvp_monat($ym)
 {
+    if (preg_match('/^(\d{4})-Q([1-4])$/', (string) $ym, $q)) {
+        return $q[2] . '. Quartal ' . $q[1];
+    }
     $ts = strtotime($ym . '-01 12:00:00');
     return $ts ? date_i18n('F Y', $ts) : $ym;
 }
@@ -333,9 +337,21 @@ function tsvp_kann_abrechnung_status($u, $row, $neu)
 /** Auszahlungsantrag: Entscheidung durch den Vorstand (auch über eigene Anträge). */
 function tsvp_kann_antrag_status($u, $row, $neu)
 {
-    if (!$u || !$row || !tsvp_is_vorstand($u)) {
+    if (!$u || !$row) {
         return false;
     }
+    $eigene = (int) $row->benutzer_id === (int) $u->id;
+    // Anträge von Übungsleitern: erst befürwortet die Abteilungsleitung.
+    if ($row->status === 'pruefung_al' && in_array($neu, ['eingereicht', 'abgelehnt'], true)) {
+        if ($eigene) {
+            return false;
+        }
+        return tsvp_is_vorstand($u) || (tsvp_is_al($u) && $u->abteilung_id && (int) $row->abteilung_id === (int) $u->abteilung_id);
+    }
+    if (!tsvp_is_vorstand($u)) {
+        return false;
+    }
+    // Der Vorstand darf auch über eigene Anträge entscheiden.
     if (in_array($neu, ['genehmigt', 'abgelehnt'], true)) {
         return $row->status === 'eingereicht';
     }
@@ -353,7 +369,7 @@ function tsvp_kann_loeschen($u, $row)
     if (tsvp_is_vorstand($u)) {
         return true;
     }
-    return (int) $row->benutzer_id === (int) $u->id && $row->status === 'eingereicht';
+    return (int) $row->benutzer_id === (int) $u->id && in_array($row->status, ['eingereicht', 'pruefung_al'], true);
 }
 
 /* ------------------------------------------------------------------ */

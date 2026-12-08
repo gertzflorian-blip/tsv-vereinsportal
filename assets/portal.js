@@ -7,27 +7,114 @@
         return v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
     };
 
+    var zahl = function (v) { return parseFloat(String(v || '').replace(',', '.')) || 0; };
+
+    function stundenAus(von, bis) {
+        if (!von || !bis) return 0;
+        var a = von.split(':'), b = bis.split(':');
+        var min = (parseInt(b[0], 10) * 60 + parseInt(b[1], 10)) - (parseInt(a[0], 10) * 60 + parseInt(a[1], 10));
+        return min > 0 ? Math.round(min / 60 * 100) / 100 : 0;
+    }
+
     function updateSumme(form) {
-        if (!form || !form.hasAttribute('data-tsvp-abrechnung')) return;
-        var satz = parseFloat(form.getAttribute('data-satz')) || 0;
-        var h = 0;
-        form.querySelectorAll('input[name="stunden[]"]').forEach(function (i) {
-            h += parseFloat(String(i.value).replace(',', '.')) || 0;
-        });
-        form.querySelector('[data-sum-h]').textContent = h.toLocaleString('de-DE');
-        form.querySelector('[data-sum-eur]').textContent = euro(h * satz);
+        if (!form) return;
+        if (form.hasAttribute('data-tsvp-abrechnung')) {
+            var satz = parseFloat(form.getAttribute('data-satz')) || 0;
+            var km = parseFloat(form.getAttribute('data-km')) || 0;
+            var h = 0, tage = 0;
+            form.querySelectorAll('[data-row]').forEach(function (r) {
+                var std = stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
+                var out = r.querySelector('[data-std]');
+                if (out) out.textContent = std ? std.toLocaleString('de-DE') : '–';
+                if (std) { h += std; tage++; }
+            });
+            var fahrt = 0;
+            var an = form.querySelector('[data-fahrt]');
+            var felder = form.querySelector('[data-fahrt-felder]');
+            if (an && felder) {
+                felder.hidden = !an.checked;
+                var t = felder.querySelector('[data-fahrt-tage]');
+                t.required = an.checked;
+                felder.querySelector('[data-fahrt-km]').required = an.checked;
+                if (an.checked && !t.dataset.manuell) t.value = tage || '';
+                t.max = Math.max(tage, 1);
+                if (an.checked) fahrt = zahl(t.value) * zahl(felder.querySelector('[data-fahrt-km]').value) * km;
+            }
+            form.querySelector('[data-sum-h]').textContent = h.toLocaleString('de-DE');
+            var fz = form.querySelector('[data-sum-fahrt-zeile]');
+            if (fz) { fz.hidden = !fahrt; form.querySelector('[data-sum-fahrt]').textContent = euro(fahrt); }
+            form.querySelector('[data-sum-eur]').textContent = euro(h * satz + fahrt);
+        }
+        if (form.hasAttribute('data-tsvp-antrag')) {
+            var summe = 0;
+            form.querySelectorAll('[name="pos_betrag[]"]').forEach(function (i) { summe += zahl(i.value); });
+            form.querySelector('[data-antrag-summe]').textContent = euro(summe);
+        }
+        if (form.hasAttribute('data-tsvp-kurs')) {
+            var gesamt = 0;
+            form.querySelectorAll('.tsvp-einnahme').forEach(function (z) {
+                var w = zahl(z.querySelector('[data-kurs-anz]').value) * zahl(z.querySelector('[data-kurs-betrag]').value);
+                z.querySelector('[data-kurs-zeile]').textContent = euro(w);
+                gesamt += w;
+            });
+            form.querySelector('[data-kurs-summe]').textContent = euro(gesamt);
+        }
     }
 
     function setMonatsgrenzen(form) {
-        var m = form && form.querySelector('[name="monat"]');
-        if (!m || !m.value) return;
-        var p = m.value.split('-');
-        var last = new Date(parseInt(p[0], 10), parseInt(p[1], 10), 0).getDate();
+        var q = form && form.querySelector('[data-quartal]');
+        if (!q) return;
+        var o = q.options[q.selectedIndex];
         form.querySelectorAll('input[name="datum[]"]').forEach(function (i) {
-            i.min = m.value + '-01';
-            i.max = m.value + '-' + String(last).padStart(2, '0');
+            i.min = o.getAttribute('data-von');
+            i.max = o.getAttribute('data-bis');
         });
     }
+
+    /* Unterschriftenfelder */
+    function initSig(box) {
+        var c = box.querySelector('canvas');
+        var input = box.querySelector('input[type=hidden]');
+        var ctx = c.getContext('2d');
+        var zeichnet = false, leer = true;
+        function groesse() {
+            var r = c.getBoundingClientRect();
+            if (!r.width) return;
+            var dpr = window.devicePixelRatio || 1;
+            c.width = Math.round(r.width * dpr);
+            c.height = Math.round(r.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f2b46';
+            leer = true; input.value = ''; box.classList.remove('is-voll');
+        }
+        function pos(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+        c.addEventListener('pointerdown', function (e) {
+            zeichnet = true; c.setPointerCapture(e.pointerId);
+            var p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + 0.1, p[1] + 0.1); ctx.stroke();
+            e.preventDefault();
+        });
+        c.addEventListener('pointermove', function (e) {
+            if (!zeichnet) return;
+            var p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); leer = false;
+            e.preventDefault();
+        });
+        function ende() {
+            if (!zeichnet) return;
+            zeichnet = false;
+            if (!leer) { input.value = c.toDataURL('image/png'); box.classList.add('is-voll'); box.classList.remove('is-fehlt'); }
+        }
+        c.addEventListener('pointerup', ende);
+        c.addEventListener('pointercancel', ende);
+        box.querySelector('[data-sig-clear]').addEventListener('click', function () { ctx.clearRect(0, 0, c.width, c.height); groesse(); });
+        groesse();
+        var b = c.getBoundingClientRect().width;
+        window.addEventListener('resize', function () { if (leer && c.getBoundingClientRect().width !== b) { b = c.getBoundingClientRect().width; groesse(); } });
+    }
+    root.querySelectorAll('[data-sig]').forEach(initSig);
+    // Beim Drucken alle Anleitungen aufklappen
+    window.addEventListener('beforeprint', function () {
+        root.querySelectorAll('details.tsvp-hilfe').forEach(function (d) { d.open = true; });
+    });
 
     root.addEventListener('click', function (e) {
         var t = e.target;
@@ -40,10 +127,14 @@
             var prev = all[all.length - 1];
             var clone = all[0].cloneNode(true);
             clone.querySelectorAll('input').forEach(function (i) { i.value = ''; });
-            // Praktisch: Gruppe und Stunden aus der letzten Zeile übernehmen
+            var std = clone.querySelector('[data-std]');
+            if (std) std.textContent = '–';
+            // Praktisch: Zeiten und Gruppe aus der letzten Zeile übernehmen
             if (prev) {
-                clone.querySelector('[name="stunden[]"]').value = prev.querySelector('[name="stunden[]"]').value;
-                clone.querySelector('[name="taetigkeit[]"]').value = prev.querySelector('[name="taetigkeit[]"]').value;
+                ['von[]', 'bis[]', 'taetigkeit[]'].forEach(function (n) {
+                    var a = prev.querySelector('[name="' + n + '"]'), b = clone.querySelector('[name="' + n + '"]');
+                    if (a && b) b.value = a.value;
+                });
             }
             rows.appendChild(clone);
             setMonatsgrenzen(form);
@@ -91,6 +182,17 @@
             return;
         }
 
+        var pflicht = t.closest('[data-sig-pflicht]');
+        if (pflicht && pflicht.form) {
+            var sig = pflicht.form.querySelector('[data-sig]');
+            if (sig && !sig.querySelector('input[type=hidden]').value) {
+                e.preventDefault();
+                sig.classList.add('is-fehlt');
+                sig.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+        }
+
         var conf = t.closest('[data-confirm]');
         if (conf && !window.confirm(conf.getAttribute('data-confirm'))) {
             e.preventDefault();
@@ -105,11 +207,22 @@
     });
 
     root.addEventListener('input', function (e) {
-        updateSumme(e.target.closest('[data-tsvp-abrechnung]'));
+        if (e.target.hasAttribute('data-fahrt-tage')) e.target.dataset.manuell = '1';
+        updateSumme(e.target.closest('form'));
     });
 
     root.addEventListener('change', function (e) {
-        if (e.target.name === 'monat') setMonatsgrenzen(e.target.closest('form'));
+        if (e.target.hasAttribute('data-quartal')) setMonatsgrenzen(e.target.closest('form'));
+        if (e.target.hasAttribute('data-fahrt')) updateSumme(e.target.closest('form'));
+        if (e.target.hasAttribute('data-lizenz')) {
+            var o = e.target.options[e.target.selectedIndex];
+            var feld = e.target.closest('form').querySelector('[data-lizenz-satz]');
+            if (feld) { feld.readOnly = !!o.value; if (o.value) feld.value = o.getAttribute('data-satz'); }
+        }
+        if (e.target.hasAttribute('data-max-dateien') && e.target.files.length > parseInt(e.target.getAttribute('data-max-dateien'), 10)) {
+            window.alert('Bitte höchstens ' + e.target.getAttribute('data-max-dateien') + ' Dateien auswählen.');
+            e.target.value = '';
+        }
         if (e.target.hasAttribute('data-sichtbarkeit')) toggleAbteilung(e.target);
     });
 
@@ -129,9 +242,13 @@
         setTimeout(function () { delete form.dataset.sent; }, 4000);
     });
 
-    root.querySelectorAll('[data-tsvp-abrechnung]').forEach(function (f) {
+    root.querySelectorAll('[data-tsvp-abrechnung], [data-tsvp-antrag], [data-tsvp-kurs]').forEach(function (f) {
         setMonatsgrenzen(f);
         updateSumme(f);
+    });
+    root.querySelectorAll('[data-lizenz]').forEach(function (sel) {
+        var feld = sel.closest('form').querySelector('[data-lizenz-satz]');
+        if (feld && sel.value) feld.readOnly = true;
     });
     root.querySelectorAll('[data-sichtbarkeit]').forEach(toggleAbteilung);
 

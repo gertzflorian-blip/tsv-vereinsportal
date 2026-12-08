@@ -56,10 +56,15 @@ function tsvp_notice()
         'hochgeladen'       => ['ok', 'Dokument hochgeladen.'],
         'keine_rechte'      => ['err', 'Dafür fehlen dir die Rechte.'],
         'pflicht'           => ['err', 'Bitte fülle alle Pflichtfelder aus.'],
-        'positionen'        => ['err', 'Bitte prüfe die Einheiten: Jede Zeile braucht ein Datum und 0,25–24 Stunden.'],
-        'monat_passt'       => ['err', 'Alle Einheiten müssen im gewählten Monat liegen.'],
+        'positionen'        => ['err', 'Bitte prüfe die Trainingstage: Jede Zeile braucht ein Datum sowie Beginn und Ende (höchstens 12 Stunden).'],
+        'monat_passt'       => ['err', 'Alle Trainingstage müssen im gewählten Quartal liegen.'],
+        'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
+        'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
+        'positionen_antrag' => ['err', 'Bitte gib für jeden Beleg einen Verwendungszweck und einen Betrag an.'],
+        'kurs_datum'        => ['err', 'Das Kursende liegt vor dem Kursbeginn.'],
+        'kurs_teilnehmer'   => ['err', 'Bitte gib mindestens eine teilnehmende Person an.'],
         'kein_satz'         => ['err', 'Für dich ist noch kein Stundensatz hinterlegt. Bitte wende dich an deine Abteilungsleitung.'],
-        'doppelt'           => ['err', 'Für diesen Monat hast du bereits eine Abrechnung eingereicht.'],
+        'doppelt'           => ['err', 'Für diesen Zeitraum hast du bereits eine Abrechnung eingereicht.'],
         'kommentar'         => ['err', 'Bitte gib bei einer Ablehnung eine kurze Begründung an.'],
         'upload'            => ['err', 'Die Datei konnte nicht hochgeladen werden. Erlaubt sind PDF, Bilder und Office-Dateien bis 20 MB.'],
         'iban'              => ['err', 'Die IBAN ist nicht gültig. Bitte prüfe sie noch einmal.'],
@@ -187,11 +192,8 @@ function tsvp_view_app($u)
 {
     $bereich = isset($_GET['bereich']) ? sanitize_key($_GET['bereich']) : 'start';
     $menu    = tsvp_menu($u);
-    if ($bereich === 'auszahlungen' && !tsvp_darf_verwalten($u)) {
-        $bereich = 'start';
-    }
-    $nav_aktiv = $bereich === 'auszahlungen' ? 'abrechnungen' : $bereich;
-    if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen'], true)) {
+    $nav_aktiv = in_array($bereich, ['auszahlungen', 'kurse'], true) ? 'abrechnungen' : $bereich;
+    if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen', 'kurse', 'hilfe'], true)) {
         $bereich = 'start';
     }
     $rolle = tsvp_rollen()[$u->rolle] ?? '';
@@ -212,6 +214,7 @@ function tsvp_view_app($u)
                 <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($u->name, 0, 1))); ?></span>
                 <span><?php echo esc_html($u->name); ?><small><?php echo esc_html($rolle); ?></small></span>
             </a>
+            <a class="tsvp-hilfe-btn<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" title="Anleitung" aria-label="Anleitung"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg></a>
             <?php if (tsvp_via_wordpress()) : ?>
                 <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo esc_url(wp_logout_url(tsvp_page_url(['tsvp_msg' => 'abgemeldet']))); ?>" title="Meldet dich auch bei WordPress ab">Abmelden</a>
             <?php else : ?>
@@ -237,6 +240,12 @@ function tsvp_view_app($u)
                 break;
             case 'aufnahmen':
                 tsvp_view_aufnahmen($u);
+                break;
+            case 'kurse':
+                tsvp_view_kurse($u);
+                break;
+            case 'hilfe':
+                tsvp_view_hilfe($u);
                 break;
             case 'dokumente':
                 tsvp_view_dokumente($u);
@@ -315,6 +324,26 @@ function tsvp_view_start($u)
         ));
     }
     $antraege_pruefen = [];
+    $kurse_pruefen    = [];
+    $kur = tsvp_t('kurse');
+    if (tsvp_is_al($u) && $u->abteilung_id) {
+        $antraege_pruefen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.*, b.name AS person FROM $ant x LEFT JOIN $ben b ON b.id = x.benutzer_id
+             WHERE x.status = 'pruefung_al' AND x.abteilung_id = %d AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
+            $u->abteilung_id,
+            $u->id
+        ));
+        $kurse_pruefen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.* FROM $kur x WHERE x.status = 'eingereicht' AND x.abteilung_id = %d AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
+            $u->abteilung_id,
+            $u->id
+        ));
+    } elseif (tsvp_is_vorstand($u)) {
+        $kurse_pruefen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.* FROM $kur x WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
+            $u->id
+        ));
+    }
     $auszahlen_n = 0;
     $auszahlen_summe = 0.0;
     if (tsvp_is_vorstand($u)) {
@@ -340,9 +369,8 @@ function tsvp_view_start($u)
         </div>
         <div class="tsvp-pagehead__actions">
             <a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Abrechnung</a>
-            <?php if (tsvp_darf_verwalten($u)) : ?>
-                <a class="tsvp-btn" href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'neu' => 1]); ?>">+ Auszahlung</a>
-            <?php endif; ?>
+            <a class="tsvp-btn" href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'neu' => 1]); ?>">+ Auszahlung</a>
+            <a class="tsvp-btn" href="<?php echo tsvp_link(['bereich' => 'kurse', 'neu' => 1]); ?>">+ Kurs</a>
         </div>
     </div>
     <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
@@ -357,8 +385,8 @@ function tsvp_view_start($u)
             <span>Mir ausgezahlt <?php echo esc_html(current_time('Y')); ?></span><strong><?php echo esc_html(tsvp_money($meine_summe)); ?></strong>
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
-            <div class="tsvp-stat<?php echo (count($pruefen) + count($antraege_pruefen)) ? ' tsvp-stat--hot' : ''; ?>">
-                <span>Warten auf deine Prüfung</span><strong><?php echo count($pruefen) + count($antraege_pruefen); ?></strong>
+            <div class="tsvp-stat<?php echo (count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen)) ? ' tsvp-stat--hot' : ''; ?>">
+                <span>Warten auf deine Prüfung</span><strong><?php echo count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen); ?></strong>
             </div>
         <?php endif; ?>
         <?php if (tsvp_is_vorstand($u)) : ?>
@@ -371,7 +399,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_darf_verwalten($u)) : ?>
         <section class="tsvp-section">
             <h3>Zu prüfen</h3>
-            <?php if (!$pruefen && !$antraege_pruefen) : ?>
+            <?php if (!$pruefen && !$antraege_pruefen && !$kurse_pruefen) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
             <?php else : ?>
                 <ul class="tsvp-list">
@@ -389,6 +417,14 @@ function tsvp_view_start($u)
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->zweck); ?></strong>
                                 <small><?php echo esc_html($r->person . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
+                        </a></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($kurse_pruefen as $r) : ?>
+                        <li><a href="<?php echo tsvp_link(['bereich' => 'kurse', 'id' => $r->id]); ?>">
+                            <span class="tsvp-tag tsvp-tag--kurs">Kurs</span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($r->bezeichnung); ?></strong>
+                                <small><?php echo esc_html($r->kursleiter . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
+                            <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->gesamt)); ?></span>
                         </a></li>
                     <?php endforeach; ?>
                 </ul>
@@ -418,12 +454,10 @@ function tsvp_view_start($u)
 /** Umschalter zwischen Übungsleiter-Abrechnungen und Auszahlungsanträgen. */
 function tsvp_abrechnung_umschalter($u, $aktiv)
 {
-    if (!tsvp_darf_verwalten($u)) {
-        return;
-    }
     $teile = [
-        'abrechnungen' => '<span class="tsvp-seg__lang">Übungsleiter-Abrechnungen</span><span class="tsvp-seg__kurz">ÜL-Abrechnungen</span>',
-        'auszahlungen' => 'Auszahlungsanträge',
+        'abrechnungen' => '<span class="tsvp-seg__lang">Übungsleiter-Abrechnungen</span><span class="tsvp-seg__kurz">Stunden</span>',
+        'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
+        'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
     ];
     echo '<div class="tsvp-seg" role="tablist">';
     foreach ($teile as $k => $l) {
@@ -471,7 +505,7 @@ function tsvp_view_abrechnungen($u)
     ?>
     <div class="tsvp-pagehead">
         <div><h2>Abrechnungen</h2>
-            <p class="tsvp-muted"><?php echo tsvp_darf_verwalten($u) ? 'Übungsleiterabrechnungen einreichen, prüfen und freigeben.' : 'Reiche deine geleisteten Stunden einmal im Monat ein.'; ?></p></div>
+            <p class="tsvp-muted"><?php echo tsvp_darf_verwalten($u) ? 'Übungsleiterabrechnungen einreichen, prüfen und freigeben.' : 'Reiche deine geleisteten Stunden einmal im Quartal ein.'; ?></p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
     </div>
     <?php tsvp_abrechnung_umschalter($u, 'abrechnungen'); ?>
@@ -488,7 +522,7 @@ function tsvp_view_abrechnungen($u)
     $mit_person = tsvp_darf_verwalten($u);
     ?>
     <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Monat</th><?php if ($mit_person) : ?><th>Person</th><?php endif; ?><th class="tsvp-hide-sm">Abteilung</th><th class="num tsvp-hide-sm">Stunden</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+        <thead><tr><th>Zeitraum</th><?php if ($mit_person) : ?><th>Person</th><?php endif; ?><th class="tsvp-hide-sm">Abteilung</th><th class="num tsvp-hide-sm">Stunden</th><th class="num">Betrag</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $r) : $link = tsvp_link(['bereich' => 'abrechnungen', 'id' => $r->id]); ?>
             <tr data-href="<?php echo $link; ?>">
@@ -507,45 +541,63 @@ function tsvp_view_abrechnungen($u)
 
 function tsvp_view_abrechnung_form($u)
 {
-    $satz  = (float) $u->stundensatz;
-    $monat = current_time('Y-m');
+    $satz   = (float) $u->stundensatz;
+    $lizenz = tsvp_lizenz_label($u->lizenz ?? '');
     tsvp_back('Abrechnungen', ['bereich' => 'abrechnungen']);
     ?>
-    <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Trag jede Trainingseinheit als eigene Zeile ein.</p></div></div>
+    <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Pro Quartal: trag jeden Trainingstag mit Beginn und Ende ein.</p></div></div>
     <?php if ($satz <= 0) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand ihn eingetragen hat.</div>
+        <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand deine Lizenz eingetragen hat.</div>
     <?php endif; ?>
-    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung data-satz="<?php echo esc_attr($satz); ?>">
+    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
-            <label>Monat<input type="month" name="monat" value="<?php echo esc_attr($monat); ?>" max="<?php echo esc_attr($monat); ?>" required></label>
+            <label>Quartal<select name="quartal" required data-quartal>
+                <?php foreach (tsvp_quartal_auswahl() as $k => $l) : list($v, $b) = tsvp_quartal_grenzen($k); ?>
+                    <option value="<?php echo esc_attr($k); ?>" data-von="<?php echo esc_attr($v); ?>" data-bis="<?php echo esc_attr($b); ?>"><?php echo esc_html($l); ?></option>
+                <?php endforeach; ?>
+            </select></label>
             <?php if ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
             <?php elseif (tsvp_abteilungen()) : ?>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options(0); ?></select></label>
             <?php endif; ?>
-            <div class="tsvp-field"><span>Dein Stundensatz</span><strong><?php echo esc_html(tsvp_money($satz)); ?></strong></div>
+            <div class="tsvp-field"><span>Dein Stundensatz</span><strong><?php echo esc_html(tsvp_money($satz)); ?></strong><?php if ($lizenz) : ?><small class="tsvp-muted"><?php echo esc_html($lizenz); ?></small><?php endif; ?></div>
         </div>
 
-        <div class="tsvp-rows__head"><span>Datum</span><span>Stunden</span><span>Gruppe / Tätigkeit</span><span></span></div>
+        <h3 class="tsvp-sec">Trainingstage</h3>
+        <div class="tsvp-rows__head tsvp-rows__head--zeit"><span>Datum</span><span>Beginn</span><span>Ende</span><span>Std.</span><span>Gruppe / Tätigkeit</span><span></span></div>
         <div class="tsvp-rows" data-rows>
-            <div class="tsvp-row" data-row>
+            <div class="tsvp-row tsvp-row--zeit" data-row>
                 <input type="date" name="datum[]" required aria-label="Datum">
-                <input type="number" name="stunden[]" step="0.25" min="0.25" max="24" inputmode="decimal" placeholder="1,5" required aria-label="Stunden">
+                <input type="time" name="von[]" required aria-label="Beginn">
+                <input type="time" name="bis[]" required aria-label="Ende">
+                <output class="tsvp-row__std" data-std>–</output>
                 <input type="text" name="taetigkeit[]" maxlength="120" placeholder="z. B. Kinderturnen" aria-label="Gruppe oder Tätigkeit">
                 <button type="button" class="tsvp-iconbtn" data-remove aria-label="Zeile entfernen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
             </div>
         </div>
-        <button type="button" class="tsvp-btn tsvp-btn--ghost" data-add>+ Einheit hinzufügen</button>
+        <button type="button" class="tsvp-btn tsvp-btn--ghost" data-add>+ Trainingstag hinzufügen</button>
 
-        <div class="tsvp-total">
-            <span><strong data-sum-h>0</strong> Stunden × <?php echo esc_html(tsvp_money($satz)); ?></span>
+        <h3 class="tsvp-sec">Fahrtkosten</h3>
+        <label class="tsvp-check"><input type="checkbox" name="fahrt" value="1" data-fahrt> Fahrtkosten abrechnen</label>
+        <div class="tsvp-fahrt" data-fahrt-felder hidden>
+            <p class="tsvp-muted tsvp-small">Erstattet werden <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> € je km (einfache Strecke), wenn der Weg vom Wohnort zum Übungsort mehr als 10 km beträgt.</p>
+            <div class="tsvp-grid">
+                <label>Anzahl Trainingstage<input type="number" name="fahrt_tage" min="1" max="92" data-fahrt-tage></label>
+                <label>Einfache Strecke (km)<input type="number" name="fahrt_km" min="0" max="300" step="0.5" inputmode="decimal" placeholder="z. B. 15" data-fahrt-km></label>
+            </div>
+        </div>
+
+        <div class="tsvp-total tsvp-total--mehr">
+            <div><span><strong data-sum-h>0</strong> Std. × <?php echo esc_html(tsvp_money($satz)); ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
             <strong class="tsvp-total__eur" data-sum-eur><?php echo esc_html(tsvp_money(0)); ?></strong>
         </div>
 
         <label>Bemerkung <small>optional</small><textarea name="bemerkung" rows="3" placeholder="z. B. Vertretung für …"></textarea></label>
+        <?php tsvp_sig_feld('Unterschrift Übungsleitung – ' . $u->name); ?>
         <label class="tsvp-check"><input type="checkbox" required> Ich bestätige, dass meine Angaben vollständig und richtig sind.</label>
-        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary"<?php disabled($satz <= 0); ?>>Abrechnung einreichen</button></div>
+        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht<?php disabled($satz <= 0); ?>>Abrechnung einreichen</button></div>
     </form>
     <?php
 }
@@ -563,15 +615,16 @@ function tsvp_view_abrechnung_detail($u, $id)
     $bearb  = $row->bearbeitet_von ? tsvp_get_benutzer($row->bearbeitet_von) : null;
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Abrechnung <?php echo esc_html(tsvp_monat($row->monat)); ?></h2>
+        <div><h2>Abrechnung <?php echo esc_html(tsvp_ist_quartal($row->monat) ? tsvp_quartal_label($row->monat) : tsvp_monat($row->monat)); ?></h2>
             <p class="tsvp-muted"><?php echo esc_html($row->person . ' · ' . tsvp_abteilung_name($row->abteilung_id)); ?></p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
-            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken</button></div>
+            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
 
     <div class="tsvp-card">
         <dl class="tsvp-meta">
             <div><dt>Person</dt><dd><?php echo esc_html($row->person); ?></dd></div>
+            <?php if (!empty($row->lizenz)) : ?><div><dt>Lizenz</dt><dd><?php echo esc_html($row->lizenz); ?></dd></div><?php endif; ?>
             <div><dt>Abteilung</dt><dd><?php echo esc_html(tsvp_abteilung_name($row->abteilung_id)); ?></dd></div>
             <div><dt>Eingereicht</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Stundensatz</dt><dd><?php echo esc_html(tsvp_money($row->stundensatz)); ?></dd></div>
@@ -581,15 +634,18 @@ function tsvp_view_abrechnung_detail($u, $id)
         </dl>
 
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
-            <thead><tr><th>Datum</th><th>Gruppe / Tätigkeit</th><th class="num">Stunden</th></tr></thead>
+            <thead><tr><th>Datum</th><th>Zeit</th><th>Gruppe / Tätigkeit</th><th class="num">Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="2">Summe</td><td class="num"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.</td></tr>
-                <tr class="tsvp-table__total"><td colspan="2">Betrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
+                <tr><td colspan="3"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std. × <?php echo esc_html(tsvp_money($row->stundensatz)); ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
+                    <tr><td colspan="3">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
+                <?php endif; ?>
+                <tr class="tsvp-table__total"><td colspan="3">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
             </tfoot>
         </table></div>
 
@@ -600,6 +656,15 @@ function tsvp_view_abrechnung_detail($u, $id)
             <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html($labels[$row->status] ?? ''); ?><?php echo $bearb ? ' von ' . esc_html($bearb->name) . ' am ' . esc_html(tsvp_datum_utc($row->bearbeitet_am)) : ''; ?></strong>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
+        <?php if (!empty($row->unterschrift)) : $frei = !empty($row->freigabe_von) ? tsvp_get_benutzer($row->freigabe_von) : null; ?>
+            <h3 class="tsvp-sec">Unterschriften</h3>
+            <div class="tsvp-sigs">
+                <?php
+                tsvp_sig_anzeige($row->unterschrift, 'Übungsleitung', $row->person . ', ' . tsvp_datum_utc($row->created_at));
+                tsvp_sig_anzeige($row->unterschrift_freigabe ?? '', 'Freigabe', $frei ? $frei->name . ', ' . tsvp_datum_utc($row->freigabe_am) : 'noch offen');
+                ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <?php tsvp_status_box($u, $row, 'abrechnung'); ?>
@@ -609,49 +674,72 @@ function tsvp_view_abrechnung_detail($u, $id)
 /** Entscheidungs-Box für Abrechnungen und Anträge. */
 function tsvp_status_box($u, $row, $typ)
 {
+    $sig_label = 'Unterschrift ' . $u->name;
     if ($typ === 'abrechnung') {
         $ok_status = 'freigegeben';
         $ok_label  = 'Freigeben';
         $kann_ok   = tsvp_kann_abrechnung_status($u, $row, 'freigegeben');
         $kann_aus  = tsvp_kann_abrechnung_status($u, $row, 'ausgezahlt');
+        $aus_status = 'ausgezahlt';
+    } elseif ($typ === 'kurs') {
+        $ok_status = 'freigegeben';
+        $ok_label  = 'Freigeben';
+        $kann_ok   = tsvp_kann_kurs_status($u, $row, 'freigegeben');
+        $kann_aus  = tsvp_kann_kurs_status($u, $row, 'verbucht');
+        $aus_status = 'verbucht';
+    } elseif ($row->status === 'pruefung_al') {
+        $ok_status = 'eingereicht';
+        $ok_label  = 'Befürworten & an Vorstand';
+        $kann_ok   = tsvp_kann_antrag_status($u, $row, 'eingereicht');
+        $kann_aus  = false;
+        $aus_status = 'ausgezahlt';
     } else {
         $ok_status = 'genehmigt';
         $ok_label  = 'Genehmigen';
         $kann_ok   = tsvp_kann_antrag_status($u, $row, 'genehmigt');
         $kann_aus  = tsvp_kann_antrag_status($u, $row, 'ausgezahlt');
+        $aus_status = 'ausgezahlt';
     }
     $kann_del = tsvp_kann_loeschen($u, $row);
     if (!$kann_ok && !$kann_aus && !$kann_del) {
         return;
     }
+    $aktion = $typ === 'abrechnung' ? 'abrechnung' : ($typ === 'kurs' ? 'kurs' : 'antrag');
     echo '<div class="tsvp-card tsvp-decide">';
     if ($kann_ok) { ?>
         <form method="post" class="tsvp-form">
-            <?php tsvp_form_fields($typ . '_status'); ?>
+            <?php tsvp_form_fields($aktion . '_status'); ?>
             <input type="hidden" name="id" value="<?php echo (int) $row->id; ?>">
             <h3>Prüfen</h3>
+            <?php tsvp_sig_feld($sig_label, 'unterschrift', 'Zum Freigeben unterschreiben – zum Ablehnen nicht nötig'); ?>
             <label>Kommentar <small>bei Ablehnung Pflicht</small><textarea name="kommentar" rows="2"></textarea></label>
             <div class="tsvp-actions">
-                <button class="tsvp-btn tsvp-btn--primary" name="status" value="<?php echo esc_attr($ok_status); ?>"><?php echo esc_html($ok_label); ?></button>
+                <button class="tsvp-btn tsvp-btn--primary" name="status" value="<?php echo esc_attr($ok_status); ?>" data-sig-pflicht><?php echo esc_html($ok_label); ?></button>
                 <button class="tsvp-btn tsvp-btn--danger" name="status" value="abgelehnt">Ablehnen</button>
             </div>
         </form>
     <?php }
     if ($kann_aus) { ?>
         <form method="post" class="tsvp-form">
-            <?php tsvp_form_fields($typ . '_status'); ?>
+            <?php tsvp_form_fields($aktion . '_status'); ?>
             <input type="hidden" name="id" value="<?php echo (int) $row->id; ?>">
-            <h3>Auszahlung</h3>
-            <p class="tsvp-muted">Markiere den Vorgang als erledigt, sobald das Geld überwiesen ist.</p>
-            <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" name="status" value="ausgezahlt">Als ausgezahlt markieren</button></div>
+            <?php if ($typ === 'kurs') : ?>
+                <h3>Verbuchen</h3>
+                <p class="tsvp-muted">Markiere die Kursabrechnung als erledigt, sobald die Einnahmen auf dem Vereinskonto eingegangen sind.</p>
+                <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" name="status" value="verbucht">Als verbucht markieren</button></div>
+            <?php else : ?>
+                <h3>Auszahlung</h3>
+                <p class="tsvp-muted">Markiere den Vorgang als erledigt, sobald das Geld überwiesen ist.</p>
+                <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" name="status" value="<?php echo esc_attr($aus_status); ?>">Als ausgezahlt markieren</button></div>
+            <?php endif; ?>
         </form>
     <?php }
     if ($kann_del) { ?>
         <form method="post" class="tsvp-form tsvp-form--inline">
-            <?php tsvp_form_fields($typ === 'abrechnung' ? 'abrechnung_loeschen' : 'antrag_loeschen'); ?>
+            <?php tsvp_form_fields($aktion . '_loeschen'); ?>
             <input type="hidden" name="id" value="<?php echo (int) $row->id; ?>">
             <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" data-confirm="Wirklich löschen? Das lässt sich nicht rückgängig machen.">
-                <?php echo (int) $row->benutzer_id === (int) $u->id && $row->status === 'eingereicht' ? 'Zurückziehen & löschen' : 'Löschen'; ?></button>
+                <?php echo (int) $row->benutzer_id === (int) $u->id && in_array($row->status, ['eingereicht', 'pruefung_al'], true) ? 'Zurückziehen & löschen' : 'Löschen'; ?></button>
         </form>
     <?php }
     echo '</div>';
@@ -686,7 +774,7 @@ function tsvp_view_auszahlungen($u)
     );
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Abrechnungen</h2><p class="tsvp-muted">Auszahlungsanträge für Anschaffungen, Fahrtkosten, Startgelder & Co. – der Vorstand entscheidet.</p></div>
+        <div><h2>Abrechnungen</h2><p class="tsvp-muted">Auszahlungsanträge für Auslagen, Anschaffungen, Startgelder & Co. – der Vorstand entscheidet.</p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'neu' => 1]); ?>">+ Neuer Antrag</a></div>
     </div>
     <?php tsvp_abrechnung_umschalter($u, 'auszahlungen'); ?>
@@ -722,29 +810,47 @@ function tsvp_view_auszahlungen($u)
 function tsvp_view_antrag_form($u)
 {
     tsvp_back('Auszahlungsanträge', ['bereich' => 'auszahlungen']);
+    $ul = !tsvp_darf_verwalten($u);
     ?>
-    <div class="tsvp-pagehead"><div><h2>Neuer Auszahlungsantrag</h2><p class="tsvp-muted">Der Vorstand wird automatisch per E-Mail informiert.</p></div></div>
-    <form method="post" enctype="multipart/form-data" class="tsvp-card tsvp-form">
+    <div class="tsvp-pagehead"><div><h2>Neuer Auszahlungsantrag</h2>
+        <p class="tsvp-muted"><?php echo $ul ? 'Deine Abteilungsleitung prüft und unterschreibt, danach entscheidet der Vorstand.' : 'Der Vorstand wird automatisch per E-Mail informiert.'; ?></p></div></div>
+    <form method="post" enctype="multipart/form-data" class="tsvp-card tsvp-form" data-tsvp-antrag>
         <?php tsvp_form_fields('antrag_speichern'); ?>
-        <label>Wofür? <input type="text" name="zweck" maxlength="255" required placeholder="z. B. Neue Bälle für die E-Jugend"></label>
         <div class="tsvp-grid">
-            <label>Betrag (€)<input type="number" name="betrag" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></label>
-            <?php if (tsvp_is_al($u)) : ?>
+            <label>Wofür? <input type="text" name="zweck" maxlength="255" required placeholder="z. B. Material für die E-Jugend"></label>
+            <?php if ($u->abteilung_id && !tsvp_is_vorstand($u)) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
             <?php else : ?>
-                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options(0); ?></select></label>
+                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options((int) $u->abteilung_id); ?></select></label>
             <?php endif; ?>
         </div>
-        <label>Beschreibung <small>optional</small><textarea name="beschreibung" rows="3" placeholder="Hintergrund, Händler, Anzahl …"></textarea></label>
+
+        <h3 class="tsvp-sec">Belege</h3>
+        <div class="tsvp-rows__head tsvp-rows__head--beleg"><span>Belegdatum</span><span>Art der Ausgabe / Aussteller / Verwendungszweck</span><span>Betrag (€)</span><span></span></div>
+        <div class="tsvp-rows" data-rows>
+            <div class="tsvp-row tsvp-row--beleg" data-row>
+                <input type="date" name="pos_datum[]" aria-label="Belegdatum">
+                <input type="text" name="pos_text[]" maxlength="190" required placeholder="z. B. Sporthaus Müller – 10 Bälle" aria-label="Verwendungszweck">
+                <input type="number" name="pos_betrag[]" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" aria-label="Betrag">
+                <button type="button" class="tsvp-iconbtn" data-remove aria-label="Zeile entfernen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
+            </div>
+        </div>
+        <button type="button" class="tsvp-btn tsvp-btn--ghost" data-add>+ Beleg hinzufügen</button>
+        <div class="tsvp-total"><span>Gesamtbetrag</span><strong class="tsvp-total__eur" data-antrag-summe>0,00 €</strong></div>
+
+        <label>Belegdateien <small>bis zu 10 Dateien (PDF, Fotos, Office), je max. 20 MB</small><input type="file" name="belege[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.odt,.ods" data-max-dateien="10"></label>
+        <label>Beschreibung <small>optional</small><textarea name="beschreibung" rows="2" placeholder="Hintergrund, Anlass …"></textarea></label>
+
         <fieldset class="tsvp-fieldset">
             <legend>Auszahlung an</legend>
             <div class="tsvp-grid">
-                <label>Empfänger*in<input type="text" name="empfaenger" maxlength="190" required value="<?php echo esc_attr($u->name); ?>"></label>
-                <label>IBAN <small>optional</small><input type="text" name="iban" maxlength="42" autocomplete="off" value="<?php echo esc_attr(tsvp_iban_format($u->iban)); ?>" placeholder="DE00 0000 0000 0000 0000 00"></label>
+                <label>Kontoinhaber*in<input type="text" name="empfaenger" maxlength="190" required value="<?php echo esc_attr($u->name); ?>"></label>
+                <label>IBAN<input type="text" name="iban" maxlength="42" required autocomplete="off" value="<?php echo esc_attr(tsvp_iban_format($u->iban)); ?>" placeholder="DE00 0000 0000 0000 0000 00"></label>
             </div>
         </fieldset>
-        <label>Beleg / Rechnung <small>PDF oder Foto, max. 20 MB</small><input type="file" name="beleg" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.odt,.ods"></label>
-        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Antrag stellen</button></div>
+        <?php tsvp_sig_feld('Unterschrift Antragsteller*in – ' . $u->name); ?>
+        <label class="tsvp-check"><input type="checkbox" required> Ich bestätige, dass die Angaben richtig sind und die Belege vorliegen.</label>
+        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht>Antrag stellen</button></div>
     </form>
     <?php
 }
@@ -763,7 +869,7 @@ function tsvp_view_antrag_detail($u, $id)
     <div class="tsvp-pagehead">
         <div><h2><?php echo esc_html($row->zweck); ?></h2><p class="tsvp-muted"><?php echo esc_html('Antrag von ' . $row->person . ' · ' . tsvp_abteilung_name($row->abteilung_id)); ?></p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
-            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken</button></div>
+            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
     <div class="tsvp-card">
         <div class="tsvp-amount"><?php echo esc_html(tsvp_money($row->betrag)); ?></div>
@@ -773,16 +879,44 @@ function tsvp_view_antrag_detail($u, $id)
             <div><dt>Gestellt am</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Empfänger*in</dt><dd><?php echo esc_html($row->empfaenger); ?></dd></div>
             <?php if ($row->iban) : ?><div><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->iban)); ?></dd></div><?php endif; ?>
-            <?php if ($row->beleg_datei) : ?>
-                <div><dt>Beleg</dt><dd><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'beleg', 'id' => $row->id], tsvp_page_url())); ?>" target="_blank" rel="noopener"><?php echo esc_html($row->beleg_name); ?></a></dd></div>
-            <?php endif; ?>
         </dl>
+        <?php $pos = tsvp_antrag_positionen($row); if ($pos) : ?>
+            <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
+                <thead><tr><th>Belegdatum</th><th>Verwendungszweck</th><th class="num">Betrag</th></tr></thead>
+                <tbody><?php foreach ($pos as $p) : ?>
+                    <tr><td><?php echo !empty($p['datum']) ? esc_html(tsvp_datum($p['datum'])) : '–'; ?></td><td><?php echo esc_html($p['text'] ?? ''); ?></td><td class="num"><?php echo esc_html(tsvp_money($p['betrag'] ?? 0)); ?></td></tr>
+                <?php endforeach; ?></tbody>
+                <tfoot><tr class="tsvp-table__total"><td colspan="2">Gesamtbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr></tfoot>
+            </table></div>
+        <?php endif; ?>
+        <?php $belege = tsvp_antrag_belege($row); if ($belege) : ?>
+            <h3 class="tsvp-sec">Belegdateien</h3>
+            <ul class="tsvp-dateien">
+                <?php foreach ($belege as $n => $b) : ?>
+                    <li><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'beleg', 'id' => $row->id, 'n' => $n], tsvp_page_url())); ?>" target="_blank" rel="noopener"><?php echo esc_html($b['name']); ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
         <?php if ($row->beschreibung !== '') : ?>
             <div class="tsvp-note"><strong>Beschreibung</strong><p><?php echo nl2br(esc_html($row->beschreibung)); ?></p></div>
         <?php endif; ?>
         <?php if ($row->kommentar !== '' || $bearb) : ?>
             <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html($labels[$row->status] ?? ''); ?><?php echo $bearb ? ' von ' . esc_html($bearb->name) . ' am ' . esc_html(tsvp_datum_utc($row->bearbeitet_am)) : ''; ?></strong>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
+        <?php endif; ?>
+        <?php if (!empty($row->unterschrift)) :
+            $al   = !empty($row->al_von) ? tsvp_get_benutzer($row->al_von) : null;
+            $frei = !empty($row->freigabe_von) ? tsvp_get_benutzer($row->freigabe_von) : null; ?>
+            <h3 class="tsvp-sec">Unterschriften</h3>
+            <div class="tsvp-sigs">
+                <?php
+                tsvp_sig_anzeige($row->unterschrift, 'Antragsteller*in', $row->person . ', ' . tsvp_datum_utc($row->created_at));
+                if (!empty($row->unterschrift_al) || $row->status === 'pruefung_al') {
+                    tsvp_sig_anzeige($row->unterschrift_al ?? '', 'Abteilungsleitung', $al ? $al->name . ', ' . tsvp_datum_utc($row->al_am) : 'noch offen');
+                }
+                tsvp_sig_anzeige($row->unterschrift_freigabe ?? '', 'Vorstand', $frei ? $frei->name . ', ' . tsvp_datum_utc($row->freigabe_am) : 'noch offen');
+                ?>
+            </div>
         <?php endif; ?>
     </div>
     <?php
@@ -1098,7 +1232,10 @@ function tsvp_view_person_form($u, $id)
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
             <?php endif; ?>
-            <label>Stundensatz (€)<input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? (float) $p->stundensatz : ''); ?>" placeholder="0,00"></label>
+        </div>
+        <div class="tsvp-grid" data-lizenz-wahl>
+            <label>Lizenz / Qualifikation<select name="lizenz" data-lizenz><?php echo tsvp_lizenz_options($p->lizenz ?? ''); ?></select></label>
+            <label>Stundensatz (€)<input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? (float) $p->stundensatz : ''); ?>" placeholder="0,00" data-lizenz-satz></label>
         </div>
         <?php if ($p) : ?>
             <label class="tsvp-check"><input type="checkbox" name="aktiv" value="1"<?php checked((int) $p->aktiv, 1); ?><?php disabled($selbst); ?>> Zugang aktiv</label>

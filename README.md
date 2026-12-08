@@ -23,14 +23,18 @@ Auf dem Handy lässt sie sich auf den Startbildschirm legen:
 ## Rollen
 | | Übungsleitung | Abteilungsleitung | Vorstand |
 |---|---|---|---|
-| Eigene Abrechnungen einreichen | ✓ | ✓ | ✓ |
+| Eigene Abrechnungen einreichen (pro Quartal, mit Fahrtkosten & Unterschrift) | ✓ | ✓ | ✓ |
 | Abrechnungen freigeben | – | eigene Abteilung (nicht die eigene) | alle (nicht die eigene) |
 | Als ausgezahlt markieren | – | – | ✓ |
-| Auszahlungsanträge stellen | – | ✓ | ✓ |
+| Auszahlungsanträge stellen (mehrere Belege) | ✓ | ✓ | ✓ |
+| Auszahlungsanträge befürworten | – | eigene Abteilung (nicht die eigene) | ✓ |
 | Auszahlungsanträge genehmigen | – | – | ✓ (auch eigene) |
+| Kursabrechnungen einreichen | ✓ | ✓ | ✓ |
+| Kursabrechnungen freigeben | – | eigene Abteilung (nicht die eigene) | alle (nicht die eigene), verbuchen |
 | Protokolle sehen & hochladen | – | ✓ | ✓ |
 | Aufnahmeanträge sehen & freigeben | – | eigene Abteilung | alle (Status, PDF, Löschen) |
-| Personen verwalten | – | Übungsleiter der Abteilung | alle |
+| Personen verwalten (inkl. Lizenz → Stundensatz) | – | Übungsleiter der Abteilung | alle |
+| Anleitungen („?“) | ✓ | ✓ | ✓ |
 
 ## Dokumente
 Nur Protokolle der **Jahreshauptversammlung** und der **Vereinsratssitzungen** (das sind die beiden Kategorien). Sichtbar ausschließlich für Vorstand und Abteilungsleitungen – Übungsleiter sehen den Bereich nicht.
