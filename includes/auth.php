@@ -37,6 +37,9 @@ function tsvp_current_user()
         $user = tsvp_wp_admin_user();
     }
 
+    // Vorstand in der Vorschau einer Abteilungsleitung?
+    $user = tsvp_ansicht_anwenden($user);
+
     return $user;
 }
 
@@ -166,6 +169,7 @@ function tsvp_logout()
         $wpdb->delete(tsvp_t('sessions'), ['token_hash' => $hash]);
     }
     tsvp_set_cookie('', time() - YEAR_IN_SECONDS);
+    tsvp_ansicht_cookie('', time() - YEAR_IN_SECONDS);
 }
 
 /** Beendet alle Sitzungen einer Person (z. B. nach Deaktivierung oder Passwortänderung). */

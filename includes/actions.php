@@ -53,9 +53,16 @@ function tsvp_handle_requests()
         'benutzer_speichern', 'benutzer_einladen',
         'abteilung_speichern', 'abteilung_loeschen',
         'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen',
+        'ansicht',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
+    }
+    // In der Vorschau (Vorstand sieht das Portal als Abteilungsleitung) nur lesen.
+    if (tsvp_in_ansicht($u) && $action !== 'ansicht') {
+        $ziel = wp_get_referer() ?: tsvp_page_url();
+        wp_safe_redirect(add_query_arg('tsvp_msg', 'ansicht_gesperrt', remove_query_arg('tsvp_msg', $ziel)));
+        exit;
     }
     call_user_func('tsvp_action_' . $action, $u);
     exit;

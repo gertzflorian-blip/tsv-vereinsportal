@@ -98,6 +98,23 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp .tsvp-iconbtn:hover { background: var(--tsvp-danger-soft) !important; color: var(--tsvp-danger) !important; }
 
 /* Chips -------------------------------------------------------------- */
+/* Ansicht wechseln (Vorschau als Abteilungsleitung) */
+.tsvp-ansicht { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin: 0 0 1.25rem; padding: .85rem 1rem; border-radius: 12px; background: #fff6d6; border: 1px solid #f0d27a; color: #5c4700; }
+.tsvp-ansicht__text { display: flex; align-items: flex-start; gap: .6rem; flex: 1 1 320px; }
+.tsvp-ansicht__text svg { flex: none; margin-top: .1rem; }
+.tsvp-ansicht__aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.tsvp-ansicht__aktionen form { margin: 0; }
+.tsvp-ansicht-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.tsvp-ansicht-wahl label { margin: 0; font-size: .88rem; font-weight: 600; color: var(--tsvp-muted); }
+.tsvp .tsvp-ansicht-wahl select { width: auto; min-width: 160px; margin: 0; padding-top: .4rem; padding-bottom: .4rem; }
+.tsvp-ansicht .tsvp-ansicht-wahl label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tsvp-ansicht-start { display: flex; justify-content: flex-end; margin: -.5rem 0 1rem; }
+.tsvp-abt__ansicht { margin: .5rem 0 0; border-top: 1px solid var(--tsvp-line); }
+.tsvp-abt__ansicht + .tsvp-abt__add { margin-top: 0; }
+.tsvp .tsvp-abt__ansicht button { -webkit-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; margin: 0; padding: .6rem; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--tsvp-muted) !important; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; box-shadow: none !important; }
+.tsvp .tsvp-abt__ansicht button:hover { background: var(--tsvp-accent-soft) !important; color: var(--tsvp-accent) !important; }
+@media (max-width: 640px) { .tsvp-ansicht-start { justify-content: stretch; } .tsvp-ansicht-wahl { width: 100%; } .tsvp .tsvp-ansicht-wahl select { flex: 1; } }
+
 /* Aufnahmen */
 .tsvp-block { display: block; }
 .tsvp-chips__n { display: inline-block; min-width: 1.3em; margin-left: .2rem; padding: 0 .35rem; border-radius: 999px; background: #edf1f6; color: var(--tsvp-muted); font-size: .78rem; font-weight: 700; text-align: center; }

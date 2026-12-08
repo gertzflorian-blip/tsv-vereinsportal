@@ -72,6 +72,9 @@ function tsvp_notice()
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
         'selbst'            => ['err', 'Du kannst dich nicht selbst deaktivieren oder deine eigene Rolle ändern.'],
+        'ansicht_an'        => ['ok', 'Du siehst das Portal jetzt wie die Abteilungsleitung. Oben kannst du jederzeit zurückwechseln.'],
+        'ansicht_aus'       => ['ok', 'Du bist wieder in der Vorstandsansicht.'],
+        'ansicht_gesperrt'  => ['err', 'In der Vorschau kannst du nichts ändern. Wechsle zurück zur Vorstandsansicht, um zu speichern.'],
         'aufnahme_frei'     => ['ok', 'Antrag vollständig freigegeben – der Vorstand (info@tsv-much.de) wurde per E-Mail informiert.'],
         'aufnahme_teil'     => ['ok', 'Deine Freigabe ist gespeichert. Es fehlt noch die Zustimmung weiterer Abteilungen.'],
         'aufnahme_fehler'   => ['err', 'Der Antrag konnte nicht gespeichert werden. Bitte versuche es noch einmal.'],
@@ -195,6 +198,9 @@ function tsvp_view_app($u)
     if ($u->abteilung_id) {
         $rolle .= ' · ' . tsvp_abteilung_name($u->abteilung_id);
     }
+    if (tsvp_in_ansicht($u)) {
+        $rolle .= ' (Vorschau)';
+    }
     ?>
     <header class="tsvp-header">
         <a class="tsvp-brand" href="<?php echo tsvp_link(); ?>">
@@ -220,6 +226,7 @@ function tsvp_view_app($u)
     </nav>
     <main class="tsvp-main">
         <?php
+        tsvp_ansicht_balken($u);
         tsvp_notice();
         switch ($bereich) {
             case 'abrechnungen':
@@ -338,6 +345,9 @@ function tsvp_view_start($u)
             <?php endif; ?>
         </div>
     </div>
+    <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+        <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
+    <?php endif; ?>
 
     <div class="tsvp-stats">
         <a class="tsvp-stat" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'filter' => 'meine']); ?>">
@@ -1294,6 +1304,11 @@ function tsvp_abteilung_karte($id, $name, $leute)
         </div>
 
         <?php if ($id) : ?>
+            <form method="post" class="tsvp-abt__ansicht">
+                <?php tsvp_form_fields('ansicht'); ?>
+                <input type="hidden" name="abteilung_id" value="<?php echo (int) $id; ?>">
+                <button type="submit" title="Das Portal so ansehen, wie es die Abteilungsleitung sieht"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> Als Leitung ansehen</button>
+            </form>
             <a class="tsvp-abt__add" href="<?php echo $link('uebungsleiter'); ?>"><span>+</span> Übungsleiter anlegen</a>
         <?php endif; ?>
     </section>
