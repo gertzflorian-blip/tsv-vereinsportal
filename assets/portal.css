@@ -461,3 +461,9 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp-footer, .tsvp-header .tsvp-user, .tsvp-nav, .tsvp-back, .tsvp-pagehead__actions .tsvp-btn, .tsvp-decide, .tsvp-notice { display: none !important; }
     .tsvp-card, .tsvp-tablewrap { border: 0; padding: 0; }
 }
+
+.tsvp .tsvp-sig__fuss { flex-wrap: wrap; }
+.tsvp .tsvp-sig__aktionen { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.tsvp .tsvp-sig__aktionen .tsvp-btn { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.2; margin: 0; }
+.tsvp .tsvp-sig__upload { cursor: pointer; }
+.tsvp .tsvp-sig__upload input { display: none; }

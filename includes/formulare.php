@@ -126,7 +126,7 @@ function tsvp_stunden_aus_zeit($von, $bis)
 /* ------------------------------------------------------------------ */
 
 /** Unterschriftenfeld (Finger oder Maus). */
-function tsvp_sig_feld($label, $name = 'unterschrift', $hinweis = 'Mit Finger oder Maus unterschreiben')
+function tsvp_sig_feld($label, $name = 'unterschrift', $hinweis = 'Mit Finger oder Maus unterschreiben oder ein Foto hochladen')
 {
     ?>
     <div class="tsvp-sig" data-sig>
@@ -134,7 +134,11 @@ function tsvp_sig_feld($label, $name = 'unterschrift', $hinweis = 'Mit Finger od
         <canvas class="tsvp-sig__flaeche" aria-label="<?php echo esc_attr($label); ?>"></canvas>
         <input type="hidden" name="<?php echo esc_attr($name); ?>" value="">
         <div class="tsvp-sig__fuss"><span class="tsvp-muted"><?php echo esc_html($hinweis); ?></span>
-            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-sig-clear>Löschen</button></div>
+            <span class="tsvp-sig__aktionen">
+                <label class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-sig__upload">Foto hochladen
+                    <input type="file" accept="image/*" data-sig-datei hidden></label>
+                <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-sig-clear>Löschen</button>
+            </span></div>
     </div>
     <?php
 }

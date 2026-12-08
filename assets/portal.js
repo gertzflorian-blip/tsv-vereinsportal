@@ -106,6 +106,42 @@
         c.addEventListener('pointerup', ende);
         c.addEventListener('pointercancel', ende);
         box.querySelector('[data-sig-clear]').addEventListener('click', function () { ctx.clearRect(0, 0, c.width, c.height); groesse(); });
+        // Foto oder Bilddatei einer Unterschrift übernehmen: Papier-Hintergrund wird
+        // transparent, die Schrift dunkel – so bleibt die Datei klein und sieht aus wie gezeichnet.
+        var datei = box.querySelector('[data-sig-datei]');
+        if (datei) datei.addEventListener('change', function () {
+            var f = datei.files && datei.files[0];
+            datei.value = '';
+            if (!f) return;
+            if (!/^image\//.test(f.type)) { alert('Bitte ein Bild (Foto, JPG oder PNG) der Unterschrift wählen.'); return; }
+            var url = URL.createObjectURL(f), img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                var max = 900, s = Math.min(1, max / img.width, 300 / img.height);
+                var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+                var o = document.createElement('canvas'); o.width = w; o.height = h;
+                var octx = o.getContext('2d'); octx.drawImage(img, 0, 0, w, h);
+                var d = octx.getImageData(0, 0, w, h), px = d.data, summe = 0, n = 0;
+                for (var i = 0; i < px.length; i += 4) { summe += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++; }
+                var grenze = Math.min(200, (summe / n) * 0.8), tinte = 0;
+                for (var j = 0; j < px.length; j += 4) {
+                    var l = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+                    var a = l >= grenze ? 0 : Math.min(255, Math.round((grenze - l) / grenze * 255 * 1.6));
+                    if (a > 40) tinte++;
+                    px[j] = 15; px[j + 1] = 43; px[j + 2] = 70; px[j + 3] = a;
+                }
+                if (tinte < 30) { alert('Auf dem Bild ist keine Unterschrift zu erkennen. Bitte dunkle Schrift auf hellem Papier fotografieren.'); return; }
+                octx.putImageData(d, 0, 0);
+                groesse();
+                var r = c.getBoundingClientRect(), k = Math.min(r.width / w, r.height / h) * 0.92;
+                ctx.drawImage(o, (r.width - w * k) / 2, (r.height - h * k) / 2, w * k, h * k);
+                leer = false;
+                input.value = o.toDataURL('image/png');
+                box.classList.add('is-voll'); box.classList.remove('is-fehlt');
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); alert('Das Bild konnte nicht gelesen werden. Bitte als JPG oder PNG versuchen.'); };
+            img.src = url;
+        });
         groesse();
         var b = c.getBoundingClientRect().width;
         window.addEventListener('resize', function () { if (leer && c.getBoundingClientRect().width !== b) { b = c.getBoundingClientRect().width; groesse(); } });
