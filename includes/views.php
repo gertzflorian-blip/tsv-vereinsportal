@@ -163,10 +163,8 @@ function tsvp_menu($u)
     if (tsvp_is_vorstand($u)) {
         $m['abteilungen'] = 'Abteilungen';
     }
+    // Auszahlungsanträge liegen mit im Reiter „Abrechnungen“ (Umschalter oben).
     $m['abrechnungen'] = 'Abrechnungen';
-    if (tsvp_darf_verwalten($u)) {
-        $m['auszahlungen'] = 'Auszahlungen';
-    }
     if (tsvp_darf_dokumente($u)) {
         $m['dokumente'] = 'Protokolle';
     }
@@ -180,7 +178,11 @@ function tsvp_view_app($u)
 {
     $bereich = isset($_GET['bereich']) ? sanitize_key($_GET['bereich']) : 'start';
     $menu    = tsvp_menu($u);
-    if (!isset($menu[$bereich]) && $bereich !== 'konto') {
+    if ($bereich === 'auszahlungen' && !tsvp_darf_verwalten($u)) {
+        $bereich = 'start';
+    }
+    $nav_aktiv = $bereich === 'auszahlungen' ? 'abrechnungen' : $bereich;
+    if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen'], true)) {
         $bereich = 'start';
     }
     $rolle = tsvp_rollen()[$u->rolle] ?? '';
@@ -207,7 +209,7 @@ function tsvp_view_app($u)
     </header>
     <nav class="tsvp-nav" aria-label="Bereiche">
         <?php foreach ($menu as $key => $label) : ?>
-            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $bereich ? 'is-active' : ''; ?>"<?php echo $key === $bereich ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'auszahlungen' => 'Auszahlung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
+            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
         <?php endforeach; ?>
     </nav>
     <main class="tsvp-main">
@@ -393,6 +395,29 @@ function tsvp_view_start($u)
 /* Abrechnungen                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Umschalter zwischen Übungsleiter-Abrechnungen und Auszahlungsanträgen. */
+function tsvp_abrechnung_umschalter($u, $aktiv)
+{
+    if (!tsvp_darf_verwalten($u)) {
+        return;
+    }
+    $teile = [
+        'abrechnungen' => '<span class="tsvp-seg__lang">Übungsleiter-Abrechnungen</span><span class="tsvp-seg__kurz">ÜL-Abrechnungen</span>',
+        'auszahlungen' => 'Auszahlungsanträge',
+    ];
+    echo '<div class="tsvp-seg" role="tablist">';
+    foreach ($teile as $k => $l) {
+        printf(
+            '<a href="%s" class="%s"%s>%s</a>',
+            tsvp_link(['bereich' => $k]),
+            $k === $aktiv ? 'is-active' : '',
+            $k === $aktiv ? ' aria-current="page"' : '',
+            $l
+        );
+    }
+    echo '</div>';
+}
+
 function tsvp_view_abrechnungen($u)
 {
     if (!empty($_GET['neu'])) {
@@ -429,6 +454,7 @@ function tsvp_view_abrechnungen($u)
             <p class="tsvp-muted"><?php echo tsvp_darf_verwalten($u) ? 'Übungsleiterabrechnungen einreichen, prüfen und freigeben.' : 'Reiche deine geleisteten Stunden einmal im Monat ein.'; ?></p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
     </div>
+    <?php tsvp_abrechnung_umschalter($u, 'abrechnungen'); ?>
     <div class="tsvp-chips">
         <?php foreach ($chips as $k => $l) : ?>
             <a class="<?php echo $k === $filter ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(array_filter(['bereich' => 'abrechnungen', 'filter' => $k])); ?>"><?php echo esc_html($l); ?></a>
@@ -640,9 +666,10 @@ function tsvp_view_auszahlungen($u)
     );
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Auszahlungen</h2><p class="tsvp-muted">Anträge für Anschaffungen, Fahrtkosten, Startgelder & Co. – der Vorstand entscheidet.</p></div>
+        <div><h2>Abrechnungen</h2><p class="tsvp-muted">Auszahlungsanträge für Anschaffungen, Fahrtkosten, Startgelder & Co. – der Vorstand entscheidet.</p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'neu' => 1]); ?>">+ Neuer Antrag</a></div>
     </div>
+    <?php tsvp_abrechnung_umschalter($u, 'auszahlungen'); ?>
     <div class="tsvp-chips">
         <?php foreach (['' => 'Alle'] + $labels as $k => $l) : ?>
             <a class="<?php echo $k === $filter ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(array_filter(['bereich' => 'auszahlungen', 'filter' => $k])); ?>"><?php echo esc_html($l); ?></a>
@@ -674,7 +701,7 @@ function tsvp_view_auszahlungen($u)
 
 function tsvp_view_antrag_form($u)
 {
-    tsvp_back('Auszahlungen', ['bereich' => 'auszahlungen']);
+    tsvp_back('Auszahlungsanträge', ['bereich' => 'auszahlungen']);
     ?>
     <div class="tsvp-pagehead"><div><h2>Neuer Auszahlungsantrag</h2><p class="tsvp-muted">Der Vorstand wird automatisch per E-Mail informiert.</p></div></div>
     <form method="post" enctype="multipart/form-data" class="tsvp-card tsvp-form">
@@ -705,7 +732,7 @@ function tsvp_view_antrag_form($u)
 function tsvp_view_antrag_detail($u, $id)
 {
     $row = tsvp_get_antrag($id);
-    tsvp_back('Auszahlungen', ['bereich' => 'auszahlungen']);
+    tsvp_back('Auszahlungsanträge', ['bereich' => 'auszahlungen']);
     if (!tsvp_kann_sehen($u, $row)) {
         tsvp_empty('Nicht gefunden', 'Diesen Antrag gibt es nicht oder du darfst ihn nicht sehen.');
         return;

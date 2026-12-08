@@ -50,7 +50,7 @@ function tsvp_send_manifest()
     $manifest = [
         'name'             => tsvp_app_name(),
         'short_name'       => 'Vereinsportal',
-        'description'      => 'Abrechnungen, Auszahlungen und Dokumente für den Verein.',
+        'description'      => 'Abrechnungen, Auszahlungsanträge und Protokolle für den Verein.',
         'lang'             => 'de',
         'start_url'        => tsvp_page_url(),
         'scope'            => tsvp_app_scope(),
