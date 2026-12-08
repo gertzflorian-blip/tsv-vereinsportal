@@ -825,22 +825,25 @@ function tsvp_view_dokumente($u)
         </details>
     <?php endif; ?>
 
-    <div class="tsvp-toolbar">
-        <div class="tsvp-chips">
-            <a class="<?php echo $kat === '' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">Alle</a>
-            <?php foreach ($kats as $k => $l) : ?>
-                <a class="<?php echo $k === $kat ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'dokumente', 'kategorie' => $k]); ?>"><?php echo esc_html($l); ?></a>
-            <?php endforeach; ?>
-        </div>
-        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-search">
-            <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
-            <input type="hidden" name="bereich" value="dokumente">
-            <?php if ($kat) : ?><input type="hidden" name="kategorie" value="<?php echo esc_attr($kat); ?>"><?php endif; ?>
-            <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="Suchen …" aria-label="Dokumente durchsuchen">
-        </form>
-    </div>
-
     <?php
+    // Startansicht: Kategorien als Kacheln.
+    if (!isset($kats[$kat]) && $suche === '') {
+        tsvp_dokument_suche($kat, $suche);
+        tsvp_dokument_kacheln($u, $kats);
+        return;
+    }
+
+    if (isset($kats[$kat])) : ?>
+        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
+        <div class="tsvp-doctitel tsvp-doctitel--<?php echo esc_attr($kat); ?>">
+            <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($kat); ?></span>
+            <h3><?php echo esc_html($kats[$kat]); ?></h3>
+        </div>
+    <?php else : ?>
+        <a class="tsvp-back" href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">← Alle Kategorien</a>
+    <?php endif;
+    tsvp_dokument_suche($kat, $suche);
+
     if (!$docs) {
         tsvp_empty($suche !== '' ? 'Nichts gefunden' : 'Noch keine Protokolle', $suche !== '' ? 'Versuch es mit einem anderen Suchbegriff.' : '');
         return;
@@ -850,6 +853,62 @@ function tsvp_view_dokumente($u)
         tsvp_dokument_item($u, $d);
     }
     echo '</ul>';
+}
+
+/** Suchfeld für die Dokumente. */
+function tsvp_dokument_suche($kat, $suche)
+{
+    ?>
+    <div class="tsvp-toolbar">
+        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-search">
+            <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+            <input type="hidden" name="bereich" value="dokumente">
+            <?php if ($kat) : ?><input type="hidden" name="kategorie" value="<?php echo esc_attr($kat); ?>"><?php endif; ?>
+            <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="<?php echo $kat ? 'In dieser Kategorie suchen …' : 'Alle Dokumente durchsuchen …'; ?>" aria-label="Dokumente durchsuchen">
+        </form>
+    </div>
+    <?php
+}
+
+/** Symbol je Dokumenten-Kategorie. */
+function tsvp_kategorie_icon($kat)
+{
+    $icons = [
+        // Versammlung: Rednerpult mit Publikum
+        'jahreshauptversammlung' => '<path d="M9 4h6v5H9z"/><path d="M12 9v4"/><path d="M8 13h8"/><circle cx="5" cy="17" r="1.6"/><circle cx="12" cy="17.5" r="1.6"/><circle cx="19" cy="17" r="1.6"/><path d="M2.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M9.5 22c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M16.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2"/>',
+        // Sitzung: runder Tisch mit Stühlen
+        'vereinsratssitzung'     => '<ellipse cx="12" cy="12" rx="5" ry="3.5"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="3.8" cy="12" r="1.6"/><circle cx="20.2" cy="12" r="1.6"/><circle cx="6" cy="6.5" r="1.4"/><circle cx="18" cy="6.5" r="1.4"/>',
+    ];
+    $svg = $icons[$kat] ?? '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>';
+    return '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $svg . '</svg>';
+}
+
+/** Kachel-Übersicht der Kategorien. */
+function tsvp_dokument_kacheln($u, $kats)
+{
+    global $wpdb;
+    $rows  = $wpdb->get_results('SELECT x.kategorie, COUNT(*) AS anzahl, MAX(x.sitzung_datum) AS letzte FROM ' . tsvp_t('dokumente') . ' x WHERE ' . tsvp_dokument_scope_sql($u) . ' GROUP BY x.kategorie');
+    $infos = [];
+    foreach ($rows as $r) {
+        $infos[$r->kategorie] = $r;
+    }
+    echo '<div class="tsvp-kacheln">';
+    foreach ($kats as $k => $l) {
+        $anzahl = isset($infos[$k]) ? (int) $infos[$k]->anzahl : 0;
+        $letzte = isset($infos[$k]) && !empty($infos[$k]->letzte) ? $infos[$k]->letzte : '';
+        ?>
+        <a class="tsvp-kachel tsvp-kachel--<?php echo esc_attr($k); ?>" href="<?php echo tsvp_link(['bereich' => 'dokumente', 'kategorie' => $k]); ?>">
+            <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($k); ?></span>
+            <span class="tsvp-kachel__text">
+                <strong><?php echo str_replace(['Jahreshauptversammlung', 'Vereinsratssitzung'], ['Jahres&shy;haupt&shy;versammlung', 'Vereins&shy;rats&shy;sitzung'], esc_html($l)); ?></strong>
+                <span class="tsvp-kachel__anzahl"><?php echo $anzahl === 1 ? '1 Protokoll' : $anzahl . ' Protokolle'; ?></span>
+                <small><?php echo $letzte ? 'Letzte Sitzung: ' . esc_html(tsvp_datum_de($letzte)) : 'Noch nichts hochgeladen'; ?></small>
+            </span>
+            <span class="tsvp-kachel__pfeil" aria-hidden="true">›</span>
+        </a>
+        <?php
+    }
+    echo '</div>';
 }
 
 /* ------------------------------------------------------------------ */
