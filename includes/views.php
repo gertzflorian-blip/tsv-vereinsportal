@@ -301,11 +301,11 @@ function tsvp_view_start($u)
     $auszahlen_n = 0;
     $auszahlen_summe = 0.0;
     if (tsvp_is_vorstand($u)) {
-        $antraege_pruefen = $wpdb->get_results($wpdb->prepare(
+        // Der Vorstand darf auch eigene Anträge genehmigen – daher alle offenen.
+        $antraege_pruefen = $wpdb->get_results(
             "SELECT x.*, b.name AS person FROM $ant x LEFT JOIN $ben b ON b.id = x.benutzer_id
-             WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
-            $u->id
-        ));
+             WHERE x.status = 'eingereicht' ORDER BY x.created_at ASC LIMIT 20"
+        );
         $a = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $abr WHERE status = 'freigegeben'");
         $b = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $ant WHERE status = 'genehmigt'");
         $auszahlen_n     = (int) $a->n + (int) $b->n;
