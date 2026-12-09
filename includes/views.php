@@ -40,6 +40,8 @@ function tsvp_notice()
     $m = [
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
         'vertrag_vorhanden'    => ['warn', 'Es gibt schon einen laufenden Vertrag. Lösche ihn zuerst, wenn ein neuer abgeschlossen werden soll.'],
+        'anliegen_gesendet'    => ['ok', 'Dein Anliegen ist beim Vorstand – alle Vorstandsmitglieder wurden per E-Mail informiert.'],
+        'anliegen_antwort'     => ['ok', 'Gesendet.'],
         'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],
         'nachweis_geloescht'   => ['ok', 'Kopie gelöscht.'],
         'registriert'       => ['ok', 'Danke für deine Registrierung! Deine Abteilungsleitung bzw. der Vorstand schaltet deinen Zugang frei – du bekommst dann eine E-Mail.'],
@@ -219,6 +221,9 @@ function tsvp_menu($u)
     if (tsvp_darf_dokumente($u)) {
         $m['dokumente'] = 'Protokolle';
     }
+    if (tsvp_darf_anliegen($u)) {
+        $m['anliegen'] = 'Anliegen';
+    }
     if (tsvp_darf_verwalten($u)) {
         $m['verwaltung'] = 'Verwaltung';
     }
@@ -260,8 +265,9 @@ function tsvp_view_app($u)
         </div>
     </header>
     <nav class="tsvp-nav" aria-label="Bereiche">
-        <?php foreach ($menu as $key => $label) : ?>
-            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
+        <?php $anl_neu = isset($menu['anliegen']) ? tsvp_anliegen_ungelesen_anzahl($u) : 0;
+        foreach ($menu as $key => $label) : ?>
+            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
         <?php endforeach; ?>
         <a href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" class="tsvp-nav__hilfe<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>"<?php echo $bereich === 'hilfe' ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon('hilfe'); ?><span class="tsvp-nav__lang">Anleitung</span></a>
     </nav>
@@ -303,6 +309,9 @@ function tsvp_view_app($u)
             case 'hallen':
                 tsvp_view_hallen($u);
                 break;
+            case 'anliegen':
+                tsvp_view_anliegen($u);
+                break;
             default:
                 tsvp_view_start($u);
         }
@@ -323,6 +332,7 @@ function tsvp_nav_icon($key)
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
         'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+        'anliegen'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8h7M8.5 11.5h4.5"/>',
         'hilfe'        => '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',
         'verwaltung'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
     ];
@@ -551,6 +561,23 @@ function tsvp_view_start($u)
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php $anl_start = tsvp_in_ansicht($u) ? [] : tsvp_anliegen_startliste($u);
+    if ($anl_start) : ?>
+        <section class="tsvp-section">
+            <div class="tsvp-section__head"><h3><?php echo tsvp_is_vorstand($u) ? 'Offene Anliegen' : 'Anliegen – Antwort vom Vorstand'; ?></h3><a href="<?php echo tsvp_link(['bereich' => 'anliegen']); ?>">Alle anzeigen</a></div>
+            <ul class="tsvp-list">
+                <?php foreach ($anl_start as $r) : ?>
+                    <li class="<?php echo (int) $r->ungelesen ? 'is-ungelesen' : ''; ?>"><a href="<?php echo tsvp_link(['bereich' => 'anliegen', 'id' => $r->id]); ?>">
+                        <span class="tsvp-tag tsvp-tag--anl-<?php echo esc_attr($r->art); ?>"><?php echo esc_html(tsvp_anliegen_arten()[$r->art] ?? $r->art); ?></span>
+                        <span class="tsvp-list__main"><strong><?php if ((int) $r->ungelesen) : ?><i class="tsvp-punkt"></i><?php endif; ?><?php echo esc_html($r->betreff); ?></strong>
+                            <small><?php echo esc_html(($r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : 'Gesamtverein') . ' · ' . $r->person . ($r->frist ? ' · bis ' . tsvp_datum($r->frist) : '')); ?></small></span>
+                        <span class="tsvp-list__end"><?php echo tsvp_anliegen_badge($r->status); ?></span>
+                    </a></li>
+                <?php endforeach; ?>
+            </ul>
         </section>
     <?php endif; ?>
 

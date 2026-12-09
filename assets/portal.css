@@ -924,3 +924,53 @@ html.tsvp-laedt, html.tsvp-laedt * { cursor: progress; }
 form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opacity: .7; }
 @keyframes tsvp-laden { 0% { background-position: -50% 0; } 100% { background-position: 150% 0; } }
 @media print { html.tsvp-laedt::before { display: none; } }
+
+/* Anliegen ------------------------------------------------------------- */
+.tsvp .tsvp-badge--rueckfrage { background: #fde7d6; color: #9a3f00; }
+.tsvp .tsvp-tag--anl-frage { background: #e3eefc; color: #1d4f91; }
+.tsvp .tsvp-tag--anl-antrag { background: #fff3d6; color: #8a5a00; }
+.tsvp .tsvp-tag--anl-todo { background: #fde2e1; color: #a1261b; }
+.tsvp .tsvp-tag--anl-hallen { background: #e6f4ea; color: #1e6b3a; }
+.tsvp .tsvp-tag--anl-sonstiges { background: #eceff3; color: #4a5565; }
+.tsvp .tsvp-anl-filter { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tsvp .tsvp-anl-filter .tsvp-chips { margin-bottom: 0; }
+.tsvp .tsvp-anl-art { margin: 0; }
+.tsvp .tsvp-anl-art select { margin: 0; min-width: 180px; }
+.tsvp .tsvp-list > li.is-ungelesen > a { background: #f5f9ff; }
+.tsvp .tsvp-list > li.is-ungelesen strong { font-weight: 750; }
+.tsvp .tsvp-punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tsvp-accent); margin-right: 6px; vertical-align: 2px; }
+.tsvp .tsvp-anl-alle { font-size: .85em; }
+.tsvp .tsvp-anl-ueber { color: var(--tsvp-danger, #b42318); font-weight: 650; }
+.tsvp .tsvp-anl-text { white-space: normal; line-height: 1.55; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-anl-dateien { list-style: none; margin: .75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .92rem; }
+.tsvp .tsvp-anl-verlauf-titel { margin: 1.5rem 0 .6rem; }
+.tsvp .tsvp-anl-verlauf { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.tsvp .tsvp-anl-beitrag { padding: .8rem 1rem; border-radius: 12px; border: 1px solid var(--tsvp-line); background: var(--tsvp-card); max-width: 92%; }
+.tsvp .tsvp-anl-beitrag.is-vorstand { background: #eef5ff; border-color: #c9d8ee; margin-left: auto; }
+.tsvp .tsvp-anl-beitrag.is-intern { background: #fff8e6; border-color: #f0d78c; border-style: dashed; margin-left: auto; }
+.tsvp .tsvp-anl-beitrag__kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; margin-bottom: .3rem; }
+.tsvp .tsvp-anl-beitrag__kopf span { font-size: .82rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-anl-intern { font-weight: 700; color: #8a5a00 !important; }
+.tsvp .tsvp-anl-beitrag__text { line-height: 1.55; }
+.tsvp .tsvp-anl-statuswechsel { font-size: .85rem; color: var(--tsvp-muted); margin: .2rem 0 .4rem; }
+.tsvp .tsvp-anl-antwort h3 { margin-top: 0; }
+.tsvp .tsvp-anl-internwahl { align-self: end; }
+.tsvp .tsvp-anl-loeschen { margin-top: .5rem; }
+.tsvp-nav a { position: relative; }
+.tsvp-nav__zahl { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #d93b2b; color: #fff; font-size: .7rem; font-weight: 700; line-height: 1; margin-left: 4px; }
+@media (min-width: 1000px) { .tsvp-body .tsvp-nav a .tsvp-nav__zahl { order: 3; margin-left: auto; } }
+@media (max-width: 640px) {
+    .tsvp-body .tsvp-nav a .tsvp-nav__zahl { position: absolute; top: 3px; left: calc(50% + 6px); margin: 0; min-width: 16px; height: 16px; font-size: .6rem; padding: 0 4px; }
+    .tsvp .tsvp-anl-beitrag { max-width: 100%; }
+    .tsvp .tsvp-anl-art, .tsvp .tsvp-anl-art select { width: 100%; }
+}
+.tsvp .tsvp-anl-loeschen .tsvp-btn { background: transparent; color: var(--tsvp-danger, #b42318) !important; border-color: #f5c2bd; }
+.tsvp .tsvp-anl-loeschen .tsvp-btn:hover { background: var(--tsvp-danger-soft, #fdecea); }
+@media (max-width: 640px) {
+    /* Acht Menüpunkte (Vorstand): noch etwas kompakter, damit alle Namen ganz passen */
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(8)) a { font-size: .54rem; letter-spacing: -.035em; }
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(8)) .tsvp-nav__icon { width: 20px; height: 20px; }
+}
+@media (max-width: 375px) {
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(8)) a { font-size: .5rem; letter-spacing: -.045em; }
+}

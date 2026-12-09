@@ -221,6 +221,51 @@ function tsvp_install()
         update_option('tsvp_page_id', (int) $page_id);
     }
 
+    dbDelta("CREATE TABLE " . tsvp_t('anliegen') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        benutzer_id bigint(20) unsigned NOT NULL,
+        abteilung_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        art varchar(20) NOT NULL DEFAULT 'frage',
+        betreff varchar(190) NOT NULL,
+        text longtext NOT NULL,
+        betrag decimal(10,2) NULL,
+        frist date NULL,
+        status varchar(20) NOT NULL DEFAULT 'neu',
+        oeffentlich tinyint(1) NOT NULL DEFAULT 0,
+        dateien longtext NULL,
+        letzte_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        aktiv_am datetime NULL,
+        letzte_oeff_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        aktiv_oeff_am datetime NULL,
+        erledigt_am datetime NULL,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY benutzer_id (benutzer_id),
+        KEY abteilung_id (abteilung_id),
+        KEY status (status)
+    ) $c;");
+
+    dbDelta("CREATE TABLE " . tsvp_t('anliegen_beitraege') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        anliegen_id bigint(20) unsigned NOT NULL,
+        benutzer_id bigint(20) unsigned NOT NULL,
+        text longtext NOT NULL,
+        intern tinyint(1) NOT NULL DEFAULT 0,
+        status_alt varchar(20) NOT NULL DEFAULT '',
+        status_neu varchar(20) NOT NULL DEFAULT '',
+        dateien longtext NULL,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY anliegen_id (anliegen_id)
+    ) $c;");
+
+    dbDelta("CREATE TABLE " . tsvp_t('anliegen_gelesen') . " (
+        benutzer_id bigint(20) unsigned NOT NULL,
+        anliegen_id bigint(20) unsigned NOT NULL,
+        am datetime NOT NULL,
+        PRIMARY KEY  (benutzer_id,anliegen_id)
+    ) $c;");
+
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
     tsvp_migration_al_antraege();

@@ -373,6 +373,16 @@
         });
     })();
 
+    // Anliegen: Betragsfeld nur bei „Antrag“
+    function anlArt(sel) {
+        var f = sel.closest('form'), b = f && f.querySelector('[data-anl-betrag]');
+        if (b) b.hidden = sel.value !== 'antrag';
+    }
+    root.querySelectorAll('[data-anl-art]').forEach(anlArt);
+    document.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('[data-anl-art]')) anlArt(e.target);
+    });
+
     // Datei gewählt → Formular gleich absenden (z. B. Lizenzkopie)
     document.addEventListener('change', function (e) {
         if (e.target.matches && e.target.matches('input[type=file][data-auto-submit]') && e.target.files.length) {

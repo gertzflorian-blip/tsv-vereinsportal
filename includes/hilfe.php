@@ -158,6 +158,14 @@ function tsvp_view_hilfe($u)
             ['Zugang', 'Haken bei <strong>„Zugang aktiv“</strong> und <strong>„Einladung (erneut) per E-Mail senden“</strong> – die Person bekommt einen Link für ihr Passwort. In der Liste siehst du, ob sie eingeladen ist und wann sie zuletzt angemeldet war.'],
         ], false, '', 'al');
 
+        tsvp_hilfe_abschnitt('Anliegen an den Vorstand', [
+            ['Wofür?', 'Statt per E-Mail stellst du Fragen, Anträge (z. B. Anschaffungen) und ToDos an den Vorstand unter <strong>„Anliegen“</strong> – Antworten und Verlauf bleiben an einem Ort.'],
+            ['Neues Anliegen', '<strong>„+ Neues Anliegen“</strong>, Art wählen (Frage, Antrag, ToDo, Hallen & Termine, Sonstiges), Betreff und Beschreibung, optional Betrag, „Erledigen bis“ und Anhänge.'],
+            ['Wer sieht es?', 'Du entscheidest: nur der Vorstand (und die Leitung deiner Abteilung) – oder zusätzlich <strong>alle Abteilungsleitungen</strong> (sie können lesen, aber nicht antworten).'],
+            ['Antworten', 'Alle Vorstandsmitglieder bekommen eine E-Mail. Die Antwort kommt im Portal – du bekommst dazu eine E-Mail. Bei einer <strong>Rückfrage</strong> antwortest du direkt im Anliegen.'],
+            ['Überblick', 'Neue Antworten sind mit einem blauen Punkt markiert, die Zahl am Menüpunkt zeigt, wie viele neu sind. Hat sich etwas erledigt: Haken bei <strong>„Mein Anliegen hat sich erledigt“</strong>.'],
+        ], false, '', 'al');
+
         tsvp_hilfe_abschnitt('Neue Registrierungen freischalten', [
             ['Benachrichtigung', 'Registriert sich jemand für deine Abteilung, bekommst du eine E-Mail. Die Registrierung steht auch auf der <strong>Startseite unter „Zu prüfen“</strong> und in der <strong>Verwaltung</strong> ganz oben (gelb).'],
             ['Prüfen und ergänzen', 'Person öffnen, Angaben prüfen und <strong>Lizenz</strong> (und ggf. Führungszeugnis) eintragen.'],
@@ -203,6 +211,13 @@ function tsvp_view_hilfe($u)
             ['Kursabrechnungen', 'Sind die Einnahmen auf dem Vereinskonto: <strong>„Als verbucht markieren“</strong>.'],
             ['Ablehnen', 'Mit Kommentar <strong>„Ablehnen“</strong> – die Person bekommt den Grund per E-Mail.'],
             ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Anliegen der Abteilungsleitungen', [
+            ['Überblick', 'Unter <strong>„Anliegen“</strong> stehen alle Fragen, Anträge und ToDos der Abteilungsleitungen. Neue Anliegen kommen auch per E-Mail an alle Vorstandsmitglieder und stehen auf der Startseite.'],
+            ['Antworten', 'Anliegen öffnen, Nachricht schreiben und den <strong>Status</strong> setzen: In Bearbeitung, Rückfrage an Abteilung, Genehmigt, Abgelehnt oder Erledigt. Die Abteilungsleitung bekommt eine E-Mail.'],
+            ['Interne Notiz', 'Haken bei <strong>„Interne Notiz“</strong> – nur der Vorstand sieht sie, z. B. für Absprachen untereinander.'],
+            ['Fristen', 'Ist „Erledigen bis“ überschritten, ist das Anliegen rot als überfällig markiert.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Aufnahmeanträge', [

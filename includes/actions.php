@@ -68,6 +68,7 @@ function tsvp_handle_requests()
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
+        'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -116,7 +117,7 @@ function tsvp_login_ziel($q)
 {
     $ziel = [];
     $bereich = isset($q['bereich']) ? sanitize_key($q['bereich']) : '';
-    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe', 'hallen'], true)) {
+    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe', 'hallen', 'anliegen'], true)) {
         $ziel['bereich'] = $bereich;
         if (!empty($q['id'])) {
             $ziel['id'] = absint($q['id']);
@@ -947,6 +948,8 @@ function tsvp_handle_download()
         $mime  = $ft['type'] ?: 'application/octet-stream';
     } elseif ($art === 'vertrag') {
         list($datei, $name, $mime) = tsvp_vertrag_download($u, $id);
+    } elseif ($art === 'anliegen') {
+        list($datei, $name, $mime) = tsvp_anliegen_download($u, $id);
     } elseif ($art === 'lizenz') {
         list($datei, $name, $mime) = tsvp_lizenz_nachweis_download($u, $id);
     } else {
