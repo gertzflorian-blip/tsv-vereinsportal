@@ -1221,48 +1221,198 @@ function tsvp_view_personen($u)
         tsvp_empty('Noch niemand angelegt');
         return;
     }
-    $rollen = tsvp_rollen();
-    ?>
-    <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Name</th><th>Rolle</th><th class="tsvp-hide-sm">Abteilung</th><th class="num tsvp-hide-sm">Stundensatz</th><th>Zugang</th><th></th></tr></thead>
-        <tbody>
-        <?php foreach ($rows as $r) :
-            if (!(int) $r->aktiv) {
-                $zugang = ['inaktiv', 'Deaktiviert'];
-            } elseif ($r->pass_hash === '' && !$r->wp_user_id) {
-                $zugang = ['eingereicht', 'Eingeladen'];
-            } else {
-                $zugang = ['freigegeben', $r->wp_user_id && $r->pass_hash === '' ? 'Über WordPress' : 'Aktiv'];
+
+    // Status je Person berechnen
+    $personen = [];
+    foreach ($rows as $r) {
+        $personen[] = ['p' => $r, 'st' => tsvp_person_status($r)];
+    }
+
+    // Kennzahlen (nur aktive Personen)
+    $kz = ['vertrag' => 0, 'fz' => 0, 'lizenz' => 0, 'nutzung' => 0, 'zugang' => 0];
+    foreach ($personen as $x) {
+        if (!(int) $x['p']->aktiv) {
+            continue;
+        }
+        foreach ($kz as $k => $n) {
+            if (in_array($x['st'][$k][0], ['rot', 'gelb'], true)) {
+                $kz[$k]++;
             }
-            $edit = tsvp_kann_person_bearbeiten($u, $r) || (int) $r->id === (int) $u->id; ?>
-            <tr>
-                <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small>
-                    <?php $vh = tsvp_vertrag_hinweis($r);
-                    $nh = (int) $r->aktiv && (int) ($r->zustimmung_version ?? 0) < tsvp_nutzung_version()
-                        ? ['eingereicht', (int) ($r->zustimmung_version ?? 0) > 0 ? 'Neue Nutzungsbedingungen noch nicht akzeptiert' : 'Nutzungsbedingungen noch nicht akzeptiert']
-                        : null;
-                    foreach (array_merge($nh ? [$nh] : [], $vh ? [$vh] : [], tsvp_nachweis_hinweise($r)) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
-                <td><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
-                <td class="tsvp-hide-sm"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : '–'; ?></td>
-                <td class="num tsvp-hide-sm"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
-                <td><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($zugang[0]); ?>"><?php echo esc_html($zugang[1]); ?></span></td>
-                <td class="tsvp-rowactions">
-                    <?php if ($edit && (tsvp_kann_person_bearbeiten($u, $r))) : ?>
-                        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]); ?>">Bearbeiten</a>
-                        <?php if ((int) $r->aktiv && (int) $r->id !== (int) $u->id) : ?>
-                            <form method="post" class="tsvp-form--inline">
-                                <?php tsvp_form_fields('benutzer_einladen'); ?>
-                                <input type="hidden" name="id" value="<?php echo (int) $r->id; ?>">
-                                <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="<?php echo $r->pass_hash === '' ? 'Einladung erneut senden' : 'Link zum Passwort-Zurücksetzen senden'; ?>"><?php echo $r->pass_hash === '' ? 'Einladen' : 'Passwort-Link'; ?></button>
-                            </form>
-                        <?php endif; ?>
+        }
+    }
+    $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';
+    $abt    = isset($_GET['abt']) ? absint($_GET['abt']) : 0;
+    $suche  = isset($_GET['suche']) ? sanitize_text_field(wp_unslash($_GET['suche'])) : '';
+    $liste  = array_filter($personen, function ($x) use ($filter, $abt, $suche) {
+        if ($filter === 'inaktiv') {
+            return !(int) $x['p']->aktiv;
+        }
+        if ($filter !== '' && (!(int) $x['p']->aktiv || !in_array($x['st'][$filter][0] ?? '', ['rot', 'gelb'], true))) {
+            return false;
+        }
+        if ($abt && (int) $x['p']->abteilung_id !== $abt) {
+            return false;
+        }
+        if ($suche !== '' && mb_stripos($x['p']->name . ' ' . $x['p']->email, $suche) === false) {
+            return false;
+        }
+        return true;
+    });
+    $kacheln = [
+        'vertrag' => ['Vertrag fehlt / offen', 'Übungsleitervertrag fehlt, ist noch nicht unterschrieben oder läuft ab'],
+        'fz'      => ['Führungszeugnis', 'fehlt, abgelaufen oder läuft in 60 Tagen ab'],
+        'lizenz'  => ['Lizenz läuft ab', 'abgelaufen oder läuft in 60 Tagen ab'],
+        'nutzung' => ['Nutzungsbedingungen offen', 'noch nicht akzeptiert'],
+        'zugang'  => ['Noch nicht angemeldet', 'eingeladen, aber noch kein Passwort festgelegt'],
+    ];
+    $basis = function ($extra = []) use ($abt, $suche) {
+        return tsvp_link(array_filter(['bereich' => 'verwaltung', 'abt' => $abt, 'suche' => $suche] + $extra));
+    };
+    ?>
+    <div class="tsvp-pkacheln">
+        <a class="tsvp-pkachel<?php echo $filter === '' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(); ?>">
+            <strong><?php echo count(array_filter($personen, function ($x) { return (int) $x['p']->aktiv; })); ?></strong><span>Aktive Personen</span></a>
+        <?php foreach ($kacheln as $k => $t) : ?>
+            <a class="tsvp-pkachel<?php echo $kz[$k] ? ' is-warn' : ' is-ok'; ?><?php echo $filter === $k ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === $k ? '' : $k]); ?>" title="<?php echo esc_attr($t[1]); ?>">
+                <strong><?php echo (int) $kz[$k]; ?></strong><span><?php echo esc_html($t[0]); ?></span></a>
+        <?php endforeach; ?>
+    </div>
+
+    <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-pfilter">
+        <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+        <input type="hidden" name="bereich" value="verwaltung">
+        <?php if ($filter) : ?><input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>"><?php endif; ?>
+        <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="Name oder E-Mail suchen …" aria-label="Personen suchen">
+        <?php if (tsvp_is_vorstand($u) && tsvp_abteilungen()) : ?>
+            <select name="abt" onchange="this.form.submit()" aria-label="Abteilung">
+                <option value="0">Alle Abteilungen</option>
+                <?php foreach (tsvp_abteilungen() as $id => $name) : ?><option value="<?php echo (int) $id; ?>"<?php selected($abt, $id); ?>><?php echo esc_html($name); ?></option><?php endforeach; ?>
+            </select>
+        <?php endif; ?>
+        <a class="tsvp-pfilter__inaktiv<?php echo $filter === 'inaktiv' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === 'inaktiv' ? '' : 'inaktiv']); ?>">Deaktivierte</a>
+        <?php if ($filter || $abt || $suche) : ?><a class="tsvp-pfilter__reset" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Filter zurücksetzen</a><?php endif; ?>
+    </form>
+
+    <?php if (!$liste) {
+        tsvp_empty('Niemand gefunden', 'Für diesen Filter gibt es keine Personen.');
+        return;
+    } ?>
+    <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
+        <thead><tr>
+            <th>Person</th><th>Rolle</th><th class="num">Satz</th>
+            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($liste as $x) :
+            $r    = $x['p'];
+            $st   = $x['st'];
+            $edit = tsvp_kann_person_bearbeiten($u, $r);
+            $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : ''; ?>
+            <tr class="<?php echo (int) $r->aktiv ? '' : 'is-inaktiv'; ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
+                <td class="tsvp-ptabelle__person"><div>
+                    <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($r->name, 0, 1))); ?></span>
+                    <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
+                        <small><?php echo esc_html($r->email); ?></small></span>
+                </div></td>
+                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><small class="tsvp-block tsvp-muted"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Gesamtverein'; ?></small></td>
+                <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
+                <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
+                    <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
+                <?php endforeach; ?>
+                <td data-label="Zugang">
+                    <span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span>
+                    <?php if ($edit && (int) $r->aktiv && (int) $r->id !== (int) $u->id) : ?>
+                        <form method="post" class="tsvp-form--inline tsvp-ptabelle__einladen">
+                            <?php tsvp_form_fields('benutzer_einladen'); ?>
+                            <input type="hidden" name="id" value="<?php echo (int) $r->id; ?>">
+                            <button class="tsvp-linkbtn" title="<?php echo $r->pass_hash === '' ? 'Einladung erneut per E-Mail senden' : 'Link zum Passwort-Zurücksetzen senden'; ?>"><?php echo $r->pass_hash === '' ? 'Einladen' : 'Passwort-Link'; ?></button>
+                        </form>
                     <?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>
+    <p class="tsvp-legende"><span class="tsvp-st tsvp-st--gruen">in Ordnung</span> <span class="tsvp-st tsvp-st--gelb">bald fällig / offen</span> <span class="tsvp-st tsvp-st--rot">fehlt / abgelaufen</span> <span class="tsvp-st tsvp-st--na">nicht nötig</span></p>
     <?php
+}
+
+/**
+ * Ampel je Person: [farbe, kurztext, langtext] für vertrag, fz, lizenz, nutzung, zugang.
+ * farbe: gruen | gelb | rot | na
+ */
+function tsvp_person_status($r)
+{
+    $heute = current_time('Y-m-d');
+    $bald  = date('Y-m-d', strtotime($heute . ' +60 days'));
+    $kurz  = function ($ymd) {
+        return date_i18n('d.m.y', strtotime($ymd));
+    };
+    $uebt = in_array($r->rolle, ['uebungsleiter', 'al_ul'], true);
+    $st   = [];
+
+    // Vertrag
+    if (!tsvp_braucht_vertrag($r->rolle)) {
+        $st['vertrag'] = ['na', '–', 'Für diese Rolle nicht nötig'];
+    } else {
+        $v = tsvp_vertrag_aktuell($r->id);
+        if (!$v) {
+            $st['vertrag'] = ['rot', 'fehlt', 'Kein Übungsleitervertrag hinterlegt'];
+        } elseif ($v->status !== 'gueltig') {
+            $st['vertrag'] = ['gelb', 'in Arbeit', tsvp_vertrag_status_labels()[$v->status] ?? ''];
+        } elseif ($v->gueltig_bis && $v->gueltig_bis < $heute) {
+            $st['vertrag'] = ['rot', 'abgelaufen', 'Abgelaufen am ' . tsvp_datum($v->gueltig_bis)];
+        } elseif ($v->gueltig_bis && $v->gueltig_bis <= $bald) {
+            $st['vertrag'] = ['gelb', 'bis ' . $kurz($v->gueltig_bis), 'Läuft am ' . tsvp_datum($v->gueltig_bis) . ' ab'];
+        } else {
+            $st['vertrag'] = ['gruen', '✓ gültig', $v->gueltig_bis ? 'Gültig bis ' . tsvp_datum($v->gueltig_bis) : 'Gültig'];
+        }
+    }
+
+    // Führungszeugnis
+    if (!empty($r->fz_gesehen) && !empty($r->fz_bis)) {
+        if ($r->fz_bis < $heute) {
+            $st['fz'] = ['rot', 'abgelaufen', 'Abgelaufen am ' . tsvp_datum($r->fz_bis)];
+        } elseif ($r->fz_bis <= $bald) {
+            $st['fz'] = ['gelb', 'bis ' . $kurz($r->fz_bis), 'Läuft am ' . tsvp_datum($r->fz_bis) . ' ab'];
+        } else {
+            $st['fz'] = ['gruen', 'bis ' . $kurz($r->fz_bis), 'Eingesehen am ' . tsvp_datum($r->fz_am) . ', gültig bis ' . tsvp_datum($r->fz_bis)];
+        }
+    } else {
+        $st['fz'] = $uebt ? ['rot', 'fehlt', 'Erweitertes Führungszeugnis nicht eingesehen'] : ['na', '–', 'Für diese Rolle nicht nötig'];
+    }
+
+    // Lizenz
+    $l = tsvp_lizenzen()[$r->lizenz ?? ''][0] ?? '';
+    if (!empty($r->lizenz_bis)) {
+        if ($r->lizenz_bis < $heute) {
+            $st['lizenz'] = ['rot', 'abgelaufen', trim($l . ' – abgelaufen am ' . tsvp_datum($r->lizenz_bis), ' –')];
+        } elseif ($r->lizenz_bis <= $bald) {
+            $st['lizenz'] = ['gelb', 'bis ' . $kurz($r->lizenz_bis), trim($l . ' – läuft am ' . tsvp_datum($r->lizenz_bis) . ' ab', ' –')];
+        } else {
+            $st['lizenz'] = ['gruen', 'bis ' . $kurz($r->lizenz_bis), trim($l . ' – gültig bis ' . tsvp_datum($r->lizenz_bis), ' –')];
+        }
+    } else {
+        $st['lizenz'] = ['na', $l ? 'ohne Datum' : '–', $l ?: 'Keine Lizenz hinterlegt'];
+    }
+
+    // Nutzungsbedingungen
+    $zv = (int) ($r->zustimmung_version ?? 0);
+    if ($zv >= tsvp_nutzung_version()) {
+        $st['nutzung'] = ['gruen', '✓', 'Akzeptiert am ' . tsvp_datum_utc($r->zustimmung_am)];
+    } else {
+        $st['nutzung'] = ['gelb', $zv ? 'neu offen' : 'offen', $zv ? 'Neue Fassung noch nicht akzeptiert' : 'Noch nicht akzeptiert'];
+    }
+
+    // Zugang
+    if (!(int) $r->aktiv) {
+        $st['zugang'] = ['na', 'deaktiviert'];
+    } elseif ($r->pass_hash === '' && !$r->wp_user_id) {
+        $st['zugang'] = ['gelb', 'eingeladen'];
+    } else {
+        $st['zugang'] = ['gruen', $r->wp_user_id && $r->pass_hash === '' ? 'über WordPress' : 'aktiv'];
+    }
+    return $st;
 }
 
 function tsvp_view_person_form($u, $id)

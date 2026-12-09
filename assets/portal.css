@@ -566,3 +566,46 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-nutzung-edit { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
 .tsvp .tsvp-zustimmung .tsvp-check { align-items: flex-start; }
 .tsvp .tsvp-zustimmung .tsvp-check input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; }
+
+/* Personenliste: Kennzahlen, Filter, Ampel-Tabelle */
+.tsvp .tsvp-pkacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: 0 0 .9rem; }
+.tsvp .tsvp-pkachel { display: block; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--tsvp-line); background: var(--tsvp-card); text-decoration: none !important; color: var(--tsvp-ink) !important; transition: border-color .15s; }
+.tsvp .tsvp-pkachel strong { display: block; font-size: 1.45rem; line-height: 1.2; }
+.tsvp .tsvp-pkachel span { display: block; font-size: .82rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-pkachel.is-warn strong { color: #b4560b; }
+.tsvp .tsvp-pkachel.is-ok strong { color: #2e8b57; }
+.tsvp .tsvp-pkachel:hover { border-color: var(--tsvp-accent); }
+.tsvp .tsvp-pkachel.is-aktiv { border-color: var(--tsvp-accent); box-shadow: inset 0 0 0 1px var(--tsvp-accent); background: var(--tsvp-accent-soft); }
+.tsvp .tsvp-pfilter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .8rem; }
+.tsvp .tsvp-pfilter input[type=search] { flex: 1 1 220px; margin: 0; }
+.tsvp .tsvp-pfilter select { flex: 0 1 200px; margin: 0; }
+.tsvp .tsvp-pfilter a { font-size: .88rem; padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--tsvp-line); text-decoration: none; }
+.tsvp .tsvp-pfilter a.is-aktiv { background: var(--tsvp-accent); color: #fff; border-color: var(--tsvp-accent); }
+.tsvp .tsvp-pfilter__reset { border: 0 !important; }
+.tsvp .tsvp-ptabelle th, .tsvp .tsvp-ptabelle td { padding: .6rem .7rem; }
+.tsvp .tsvp-ptabelle th { font-size: .72rem; }
+.tsvp .tsvp-ptabelle tr.is-klickbar { cursor: pointer; }
+.tsvp .tsvp-ptabelle tr.is-klickbar:hover td { background: #f6f9fd; }
+.tsvp .tsvp-ptabelle tr.is-inaktiv td { opacity: .55; }
+.tsvp .tsvp-ptabelle__person > div { display: flex; align-items: center; gap: .6rem; min-width: 210px; }
+.tsvp .tsvp-ptabelle__person small { display: block; color: var(--tsvp-muted); font-size: .8rem; word-break: break-all; }
+.tsvp .tsvp-ptabelle__person a { text-decoration: none; color: var(--tsvp-ink); }
+.tsvp .tsvp-ptabelle td .tsvp-block { font-size: .8rem; }
+.tsvp .tsvp-st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; line-height: 1.5; }
+.tsvp .tsvp-st--gruen { background: #e3f4ea; color: #1f6b43; }
+.tsvp .tsvp-st--gelb { background: #fff1cc; color: #8a5a00; }
+.tsvp .tsvp-st--rot { background: #fde4e1; color: #b02a1c; }
+.tsvp .tsvp-st--na { background: #eef1f5; color: #7b8898; font-weight: 500; }
+.tsvp .tsvp-ptabelle__einladen { display: block; margin-top: 2px; }
+.tsvp .tsvp-linkbtn { background: none; border: 0; padding: 0; color: var(--tsvp-accent); font-size: .78rem; cursor: pointer; text-decoration: underline; }
+.tsvp .tsvp-legende { font-size: .8rem; color: var(--tsvp-muted); margin-top: .6rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+@media (max-width: 860px) {
+    .tsvp .tsvp-ptabelle thead { display: none; }
+    .tsvp .tsvp-ptabelle, .tsvp .tsvp-ptabelle tbody { display: block; }
+    .tsvp .tsvp-ptabelle tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .8rem; padding: .8rem .9rem; border-bottom: 1px solid var(--tsvp-line); }
+    .tsvp .tsvp-ptabelle td.num { text-align: left; }
+    .tsvp .tsvp-ptabelle td { display: block; padding: 0; border: 0; text-align: left; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__person { grid-column: 1 / -1; }
+    .tsvp .tsvp-ptabelle__person > div { min-width: 0; }
+    .tsvp .tsvp-ptabelle td[data-label]::before { content: attr(data-label); display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tsvp-muted); margin-bottom: 1px; }
+}
