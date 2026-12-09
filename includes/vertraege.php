@@ -724,6 +724,13 @@ function tsvp_view_vertrag($u, $id, $token = '')
         <?php endif; ?>
     <?php elseif ($v->status === 'verein_offen' && $verein) : ?>
         <div class="tsvp-notice tsvp-notice--ok tsvp-noprint">Bitte prüfe die Angaben und unterschreibe unten für den Verein.</div>
+    <?php elseif ($v->status === 'ul_offen' && !$eigen) : ?>
+        <div class="tsvp-notice tsvp-notice--warn tsvp-noprint"><strong>Zuerst unterschreibt <?php echo esc_html($v->person); ?>.</strong>
+            Der Vertrag wurde per E-Mail zum Ausfüllen verschickt<?php echo $v->ul_am ? '' : ' und ist noch nicht unterschrieben'; ?>. Sobald das passiert ist, bekommt die Abteilungsleitung eine E-Mail und hier erscheint das Unterschriftsfeld für den Verein.</div>
+    <?php elseif ($v->status === 'verein_offen' && $eigen && !$ausfuellen) : ?>
+        <div class="tsvp-notice tsvp-notice--warn tsvp-noprint">Das ist dein eigener Vertrag – für den Verein unterschreibt die Abteilungsleitung bzw. ein anderes Vorstandsmitglied.</div>
+    <?php elseif ($v->status === 'verein_offen' && !empty($u->ansicht)) : ?>
+        <div class="tsvp-notice tsvp-notice--warn tsvp-noprint">Du bist in der Vorschau einer Abteilungsleitung – hier kannst du nur lesen. Wechsle zurück in deine Vorstandsansicht, um zu unterschreiben.</div>
     <?php endif; ?>
 
     <article class="tsvp-card tsvp-vertrag">
