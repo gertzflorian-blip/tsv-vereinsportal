@@ -84,6 +84,8 @@ function tsvp_notice()
         'vertrag_unterschrieben' => ['ok', 'Danke! Dein Vertrag ist unterschrieben – jetzt unterschreibt die Abteilungsleitung für den Verein.'],
         'vertrag_gueltig'        => ['ok', 'Unterschrieben – der Vertrag ist jetzt gültig.'],
         'vertrag_hochgeladen'    => ['ok', 'Der Vertrag wurde hinterlegt.'],
+        'zustimmung_fehlt'  => ['err', 'Bitte setze beide Häkchen, um das Portal zu nutzen.'],
+        'zustimmung_ok'     => ['ok', 'Danke! Viel Spaß mit dem Vereinsportal.'],
         'fz_datum'          => ['err', 'Bitte gib an, wann das Führungszeugnis eingesehen wurde (nicht in der Zukunft).'],
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
@@ -205,6 +207,10 @@ function tsvp_menu($u)
 
 function tsvp_view_app($u)
 {
+    if (tsvp_braucht_zustimmung($u)) {
+        tsvp_view_zustimmung($u);
+        return;
+    }
     $bereich = isset($_GET['bereich']) ? sanitize_key($_GET['bereich']) : 'start';
     $menu    = tsvp_menu($u);
     $nav_aktiv = in_array($bereich, ['auszahlungen', 'kurse'], true) ? 'abrechnungen' : $bereich;
@@ -1168,7 +1174,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if ($tab === 'abteilungen' && !tsvp_is_vorstand($u)) {
+    if (in_array($tab, ['abteilungen', 'nutzung'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1186,10 +1192,13 @@ function tsvp_view_verwaltung($u)
         <div class="tsvp-chips">
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
             <a class="<?php echo $tab === 'abteilungen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']); ?>">Abteilungen</a>
+            <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
         </div>
     <?php endif;
 
-    if ($tab === 'abteilungen') {
+    if ($tab === 'nutzung') {
+        tsvp_view_nutzung_verwaltung($u);
+    } elseif ($tab === 'abteilungen') {
         tsvp_view_abteilungen();
     } else {
         tsvp_view_personen($u);

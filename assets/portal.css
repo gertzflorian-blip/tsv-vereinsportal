@@ -554,3 +554,15 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 @media print { .tsvp .tsvp-linkseite__brand { display: none; } }
 
 .tsvp [data-nur-vorstand][hidden] { display: none; }
+
+/* Nutzungsbedingungen */
+.tsvp .tsvp-zustimmung { max-width: 760px; margin: 0 auto; padding: 16px 12px 40px; }
+.tsvp .tsvp-zustimmung .tsvp-auth__brand { margin: 4px 0 18px; }
+.tsvp .tsvp-nutzungstext { max-height: 50vh; overflow-y: auto; margin: 1rem 0; padding: 14px 18px; border: 1px solid #d7e1ef; border-radius: 10px; background: #fafcff; font-size: 14.5px; line-height: 1.55; }
+.tsvp .tsvp-nutzungstext h3 { font-size: 1.05rem; margin: 1rem 0 .4rem; color: #173a6b; }
+.tsvp .tsvp-nutzungstext h3:first-child { margin-top: 0; }
+.tsvp .tsvp-nutzungstext ul { padding-left: 1.2rem; }
+.tsvp .tsvp-nutzungstext li { margin-bottom: .35rem; }
+.tsvp .tsvp-nutzung-edit { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.tsvp .tsvp-zustimmung .tsvp-check { align-items: flex-start; }
+.tsvp .tsvp-zustimmung .tsvp-check input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; }

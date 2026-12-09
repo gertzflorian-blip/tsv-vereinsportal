@@ -56,8 +56,13 @@ function tsvp_handle_requests()
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
+        'zustimmung', 'nutzung_speichern',
     ];
     if (!in_array($action, $erlaubt, true)) {
+        tsvp_redirect();
+    }
+    // Ohne Zustimmung zu den Nutzungsbedingungen geht nichts außer der Zustimmung selbst.
+    if (tsvp_braucht_zustimmung($u) && $action !== 'zustimmung') {
         tsvp_redirect();
     }
     // In der Vorschau (Vorstand sieht das Portal als Abteilungsleitung) nur lesen.

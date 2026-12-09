@@ -24,6 +24,8 @@ function tsvp_install()
         pass_hash varchar(255) NOT NULL DEFAULT '',
         rolle varchar(20) NOT NULL DEFAULT 'uebungsleiter',
         funktion varchar(30) NOT NULL DEFAULT '',
+        zustimmung_version int(11) NOT NULL DEFAULT 0,
+        zustimmung_am datetime NULL,
         abteilung_id bigint(20) unsigned NOT NULL DEFAULT 0,
         stundensatz decimal(8,2) NOT NULL DEFAULT 0,
         lizenz varchar(40) NOT NULL DEFAULT '',
