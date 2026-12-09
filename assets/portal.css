@@ -467,3 +467,6 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-sig__aktionen .tsvp-btn { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.2; margin: 0; }
 .tsvp .tsvp-sig__upload { cursor: pointer; }
 .tsvp .tsvp-sig__upload input { display: none; }
+
+.tsvp .tsvp-badge--klein { font-size: 11px; padding: 1px 7px; margin-top: 4px; display: inline-block; }
+.tsvp [data-fz-feld][hidden] { display: none; }

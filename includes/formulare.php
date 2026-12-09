@@ -33,6 +33,49 @@ function tsvp_lizenzen()
     ]);
 }
 
+/** Erweitertes Führungszeugnis: gültig 3 Jahre ab dem Tag der Einsichtnahme. */
+function tsvp_fz_bis($am)
+{
+    $d = DateTime::createFromFormat('!Y-m-d', (string) $am);
+    return $d ? $d->modify('+3 years')->format('Y-m-d') : '';
+}
+
+/** Ist $ymd ein echtes Datum (JJJJ-MM-TT)? */
+function tsvp_ist_datum($ymd)
+{
+    $d = DateTime::createFromFormat('!Y-m-d', (string) $ymd);
+    return $d && $d->format('Y-m-d') === $ymd;
+}
+
+/**
+ * Hinweise zu Lizenz und Führungszeugnis einer Person, z. B. für die Personenliste.
+ * Liefert [[badge-klasse, text], …] – leer, wenn alles in Ordnung ist.
+ */
+function tsvp_nachweis_hinweise($p)
+{
+    $heute = current_time('Y-m-d');
+    $bald  = date('Y-m-d', strtotime($heute . ' +60 days'));
+    $out   = [];
+    if (!empty($p->lizenz_bis)) {
+        if ($p->lizenz_bis < $heute) {
+            $out[] = ['abgelehnt', 'Lizenz abgelaufen'];
+        } elseif ($p->lizenz_bis <= $bald) {
+            $out[] = ['eingereicht', 'Lizenz läuft bis ' . tsvp_datum($p->lizenz_bis)];
+        }
+    }
+    $uebt = in_array($p->rolle ?? '', ['uebungsleiter', 'al_ul'], true);
+    if (empty($p->fz_gesehen) || empty($p->fz_bis)) {
+        if ($uebt) {
+            $out[] = ['abgelehnt', 'Führungszeugnis fehlt'];
+        }
+    } elseif ($p->fz_bis < $heute) {
+        $out[] = ['abgelehnt', 'Führungszeugnis abgelaufen'];
+    } elseif ($p->fz_bis <= $bald) {
+        $out[] = ['eingereicht', 'Führungszeugnis bis ' . tsvp_datum($p->fz_bis)];
+    }
+    return $out;
+}
+
 function tsvp_lizenz_label($key)
 {
     $l = tsvp_lizenzen();

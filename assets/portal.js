@@ -260,7 +260,26 @@
             e.target.value = '';
         }
         if (e.target.hasAttribute('data-sichtbarkeit')) toggleAbteilung(e.target);
+        if (e.target.hasAttribute('data-fz-wahl')) toggleFz(e.target.closest('[data-fz]'));
+        if (e.target.hasAttribute('data-fz-am')) fzBis(e.target.closest('[data-fz]'));
     });
+
+    // Führungszeugnis: Datumsfelder nur bei „Ja“, gültig bis = eingesehen + 3 Jahre
+    function toggleFz(box) {
+        if (!box) return;
+        var an = box.querySelector('[data-fz-wahl]').value === '1';
+        box.querySelectorAll('[data-fz-feld]').forEach(function (f) { f.hidden = !an; });
+        box.querySelector('[data-fz-am]').required = an;
+        fzBis(box);
+    }
+    function fzBis(box) {
+        var am = box.querySelector('[data-fz-am]').value, aus = box.querySelector('[data-fz-bis]');
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(am);
+        if (!m) { aus.textContent = '–'; return; }
+        var d = new Date(+m[1] + 3, +m[2] - 1, +m[3]);
+        if (d.getMonth() !== +m[2] - 1) d = new Date(+m[1] + 3, +m[2], 1); // 29.02. → 01.03.
+        aus.textContent = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+    }
 
     function toggleAbteilung(sel) {
         var wahl = sel.closest('form').querySelector('[data-abteilung-wahl]');
@@ -287,6 +306,7 @@
         if (feld && sel.value) feld.readOnly = true;
     });
     root.querySelectorAll('[data-sichtbarkeit]').forEach(toggleAbteilung);
+    root.querySelectorAll('[data-fz]').forEach(toggleFz);
 
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt
     var head = root.querySelector('.tsvp-header');

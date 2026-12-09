@@ -74,6 +74,8 @@ function tsvp_notice()
         'mail_fehler'       => ['err', 'Gespeichert, aber die E-Mail konnte nicht verschickt werden. Prüfe den Mailversand von WordPress (z. B. mit einem SMTP-Plugin).'],
         'abteilung_belegt'  => ['err', 'Der Abteilung sind noch Personen zugeordnet – sie kann nicht gelöscht werden.'],
         'abteilung_fehlt'   => ['err', 'Eine Abteilungsleitung braucht eine Abteilung.'],
+        'datum'             => ['err', 'Bitte ein gültiges Datum eingeben.'],
+        'fz_datum'          => ['err', 'Bitte gib an, wann das Führungszeugnis eingesehen wurde (nicht in der Zukunft).'],
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
         'selbst'            => ['err', 'Du kannst dich nicht selbst deaktivieren oder deine eigene Rolle ändern.'],
@@ -1169,7 +1171,8 @@ function tsvp_view_personen($u)
             }
             $edit = tsvp_kann_person_bearbeiten($u, $r) || (int) $r->id === (int) $u->id; ?>
             <tr>
-                <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small></td>
+                <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small>
+                    <?php foreach (tsvp_nachweis_hinweise($r) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
                 <td><?php echo esc_html($rollen[$r->rolle] ?? $r->rolle); ?></td>
                 <td class="tsvp-hide-sm"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : '–'; ?></td>
                 <td class="num tsvp-hide-sm"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
@@ -1236,6 +1239,18 @@ function tsvp_view_person_form($u, $id)
         <div class="tsvp-grid" data-lizenz-wahl>
             <label>Lizenz / Qualifikation<select name="lizenz" data-lizenz><?php echo tsvp_lizenz_options($p->lizenz ?? ''); ?></select></label>
             <label>Stundensatz (€)<input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? (float) $p->stundensatz : ''); ?>" placeholder="0,00" data-lizenz-satz></label>
+            <label>Lizenz gültig bis<input type="date" name="lizenz_bis" value="<?php echo esc_attr($p->lizenz_bis ?? ''); ?>"></label>
+        </div>
+        <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
+        <div class="tsvp-grid" data-fz>
+            <label>Erweitertes Führungszeugnis gesehen
+                <select name="fz_gesehen" data-fz-wahl>
+                    <option value="0"<?php selected($fz, 0); ?>>Nein</option>
+                    <option value="1"<?php selected($fz, 1); ?>>Ja</option>
+                </select>
+            </label>
+            <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
+            <div class="tsvp-field" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Gültig bis <small>(eingesehen + 3 Jahre)</small></span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong></div>
         </div>
         <?php if ($p) : ?>
             <label class="tsvp-check"><input type="checkbox" name="aktiv" value="1"<?php checked((int) $p->aktiv, 1); ?><?php disabled($selbst); ?>> Zugang aktiv</label>

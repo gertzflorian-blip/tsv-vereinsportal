@@ -646,6 +646,16 @@ function tsvp_action_benutzer_speichern($u)
     }
     $aktiv = $id ? (tsvp_post('aktiv') ? 1 : 0) : 1;
 
+    $lizenz_bis = sanitize_text_field(tsvp_post('lizenz_bis'));
+    if ($lizenz_bis !== '' && !tsvp_ist_datum($lizenz_bis)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
+    }
+    $fz_gesehen = tsvp_post('fz_gesehen') === '1' ? 1 : 0;
+    $fz_am      = $fz_gesehen ? sanitize_text_field(tsvp_post('fz_am')) : '';
+    if ($fz_gesehen && (!tsvp_ist_datum($fz_am) || $fz_am > current_time('Y-m-d'))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'fz_datum']);
+    }
+
     if ($name === '') {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
     }
@@ -685,6 +695,10 @@ function tsvp_action_benutzer_speichern($u)
         'abteilung_id' => $abteilung,
         'stundensatz'  => $satz,
         'lizenz'       => $lizenz,
+        'lizenz_bis'   => $lizenz_bis !== '' ? $lizenz_bis : null,
+        'fz_gesehen'   => $fz_gesehen,
+        'fz_am'        => $fz_am !== '' ? $fz_am : null,
+        'fz_bis'       => $fz_am !== '' ? tsvp_fz_bis($fz_am) : null,
         'aktiv'        => $aktiv,
     ];
 
