@@ -343,6 +343,16 @@
     }
     root.querySelectorAll('[data-lizenz-wahl]').forEach(function (b) { lizenzFilter(b.closest('form')); });
 
+    // Datei gewählt → Formular gleich absenden (z. B. Lizenzkopie)
+    document.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('input[type=file][data-auto-submit]') && e.target.files.length) {
+            var f = e.target.closest('form');
+            var l = f.querySelector('.tsvp-lnachweis__wahl');
+            if (l) l.classList.add('is-laedt');
+            f.submit();
+        }
+    });
+
     // „Keine Lizenz“: kein Gültig-bis-Datum nötig – Feld leeren und sperren
     function lizenzDatum(sel) {
         var zeile = sel && sel.closest('.tsvp-lizenzen__zeile');

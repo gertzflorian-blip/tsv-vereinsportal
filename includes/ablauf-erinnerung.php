@@ -112,7 +112,9 @@ function tsvp_ablauf_erinnerung_senden()
         if ($hat_liz) {
             $tipps[] = 'Lizenz: Für die Verlängerung buchst du rechtzeitig eine Fortbildung beim Fachverband bzw. Landessportbund.';
         }
-        $tipps[] = 'Sobald du den neuen Nachweis hast, zeig ihn bitte deiner Abteilungsleitung – sie trägt das neue Datum im Portal ein.';
+        $tipps[] = $hat_liz
+            ? 'Sobald du die neue Lizenz hast, lade bitte eine Kopie im Portal unter „Mein Konto“ hoch – deine Abteilungsleitung trägt dann das neue Datum ein. Das neue Führungszeugnis zeigst du deiner Abteilungsleitung.'
+            : 'Sobald du den neuen Nachweis hast, zeig ihn bitte deiner Abteilungsleitung – sie trägt das neue Datum im Portal ein.';
 
         if (!empty($p->email)) {
             $ok = tsvp_mail($p->email, $abgelaufen ? 'Dein Nachweis ist abgelaufen – bitte erneuern' : 'Bitte rechtzeitig erneuern: Lizenz / Führungszeugnis', [

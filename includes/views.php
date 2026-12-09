@@ -39,6 +39,8 @@ function tsvp_notice()
     }
     $m = [
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
+        'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],
+        'nachweis_geloescht'   => ['ok', 'Kopie gelöscht.'],
         'registriert'       => ['ok', 'Danke für deine Registrierung! Deine Abteilungsleitung bzw. der Vorstand schaltet deinen Zugang frei – du bekommst dann eine E-Mail.'],
         'reg_wartet'        => ['warn', 'Deine Registrierung ist eingegangen, wurde aber noch nicht freigeschaltet. Du bekommst eine E-Mail, sobald es so weit ist.'],
         'reg_vorhanden'     => ['err', 'Für diese E-Mail-Adresse gibt es schon einen Zugang. Melde dich an oder nutze „Passwort vergessen?“.'],
@@ -1570,7 +1572,11 @@ function tsvp_person_status($r)
     $alle_l = tsvp_person_lizenzen($r);
     $mit_bis = array_values(array_filter($alle_l, function ($q) { return $q[3] !== ''; }));
     usort($mit_bis, function ($a, $b) { return strcmp($a[3], $b[3]); });
-    $info = implode("\n", array_map(function ($q) { return $q[1] . ($q[3] !== '' ? ' – bis ' . tsvp_datum($q[3]) : ''); }, $alle_l));
+    $kopien = tsvp_lizenz_nachweise($r);
+    $info = implode("\n", array_map(function ($q) use ($kopien) {
+        return $q[1] . ($q[3] !== '' ? ' – bis ' . tsvp_datum($q[3]) : '')
+            . ($q[0] !== '' && !tsvp_lizenz_ohne_nachweis($q[0]) ? (isset($kopien[$q[0]]) ? ' (Kopie vorhanden)' : ' (Kopie fehlt)') : '');
+    }, $alle_l));
     $mehr = count($alle_l) > 1 ? ' (+' . (count($alle_l) - 1) . ')' : '';
     if ($mit_bis) {
         $bis = $mit_bis[0][3];
@@ -1712,6 +1718,7 @@ function tsvp_view_person_form($u, $id)
         tsvp_registrierung_ablehnen_form($p);
         return;
     }
+    tsvp_view_lizenz_nachweise($u, $p);
     tsvp_view_person_vertrag($u, $p);
 }
 
@@ -2109,6 +2116,7 @@ function tsvp_view_konto($u)
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
     </form>
     <?php
+    tsvp_view_lizenz_nachweise($u, $u, true);
     tsvp_view_konto_vertrag($u);
     tsvp_app_installieren_karte();
 }

@@ -67,7 +67,7 @@ function tsvp_handle_requests()
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
-        'registrierung_ablehnen',
+        'registrierung_ablehnen', 'lizenz_nachweis',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -947,6 +947,8 @@ function tsvp_handle_download()
         $mime  = $ft['type'] ?: 'application/octet-stream';
     } elseif ($art === 'vertrag') {
         list($datei, $name, $mime) = tsvp_vertrag_download($u, $id);
+    } elseif ($art === 'lizenz') {
+        list($datei, $name, $mime) = tsvp_lizenz_nachweis_download($u, $id);
     } else {
         wp_die('Ungültige Anfrage.', 'Vereinsportal', ['response' => 400]);
     }

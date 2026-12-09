@@ -898,3 +898,20 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-ptabelle tr.is-registrierung td { background: #fffbea; }
 
 .tsvp .tsvp-lizenzen__zeile input.is-nicht-noetig { background: #f1f4f9; color: var(--tsvp-muted); font-style: italic; cursor: default; }
+
+/* Kopien der Lizenzen -------------------------------------------------- */
+.tsvp .tsvp-lnachweise__liste { list-style: none; margin: .5rem 0 0; padding: 0; }
+.tsvp .tsvp-lnachweis { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-lnachweis:first-child { border-top: 0; }
+.tsvp .tsvp-lnachweis__info { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; min-width: 0; }
+.tsvp .tsvp-lnachweis__info strong { flex-basis: 100%; }
+.tsvp .tsvp-lnachweis__info small { color: var(--tsvp-muted); }
+.tsvp .tsvp-lnachweis__datei { font-size: .9rem; overflow-wrap: anywhere; }
+.tsvp .tsvp-lnachweis__form { display: flex; align-items: center; gap: .75rem; flex: none; margin: 0; }
+.tsvp .tsvp-lnachweis__wahl { cursor: pointer; margin: 0; white-space: nowrap; }
+.tsvp .tsvp-lnachweis__wahl.is-laedt { opacity: .6; pointer-events: none; }
+.tsvp .tsvp-lnachweis__weg { color: var(--tsvp-danger, #b42318) !important; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-lnachweis { flex-direction: column; align-items: stretch; }
+    .tsvp .tsvp-lnachweis__form { justify-content: space-between; }
+}
