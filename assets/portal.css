@@ -673,3 +673,53 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-abt__liste { display: block; margin-top: .4rem; font-size: .82rem; text-align: center; text-decoration: none; color: var(--tsvp-muted); }
 .tsvp .tsvp-abt__liste:hover { color: var(--tsvp-accent); }
 .tsvp .tsvp-abt__person .tsvp-badge { font-size: .7rem; padding: 2px 7px; white-space: nowrap; }
+
+/* Abteilungen als aufklappbare Liste */
+.tsvp .tsvp-abtkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 0 .9rem; }
+.tsvp .tsvp-abtkopf .tsvp-abtstats { margin: 0; }
+.tsvp .tsvp-abtliste__werkzeug { display: flex; gap: .5rem; }
+.tsvp .tsvp-abtliste { display: grid; gap: .6rem; }
+.tsvp .tsvp-abtzeile { background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-radius: 12px; overflow: hidden; }
+.tsvp .tsvp-abtzeile[open] { box-shadow: 0 2px 10px rgba(16,42,84,.06); }
+.tsvp .tsvp-abtzeile__kopf { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 20px; gap: .9rem; align-items: center; padding: .8rem 1rem; cursor: pointer; list-style: none; }
+.tsvp .tsvp-abtzeile__kopf::-webkit-details-marker { display: none; }
+.tsvp .tsvp-abtzeile__kopf:hover { background: #f8fafd; }
+.tsvp .tsvp-abtzeile__icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--tsvp-accent-soft); color: var(--tsvp-accent); }
+.tsvp .tsvp-abtzeile__icon svg { width: 24px; height: 24px; }
+.tsvp .tsvp-abtzeile__titel strong { display: block; font-size: 1.05rem; }
+.tsvp .tsvp-abtzeile__titel small { display: block; color: var(--tsvp-muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsvp .tsvp-abtzeile__warn { color: #b4560b; font-weight: 600; }
+.tsvp .tsvp-abtzeile__zahlen { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
+.tsvp .tsvp-abtzeile__zahl { font-size: .88rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-abtzeile__zahl strong { color: var(--tsvp-ink); font-size: 1rem; }
+.tsvp .tsvp-abtzeile__pfeil { width: 10px; height: 10px; border-right: 2px solid var(--tsvp-muted); border-bottom: 2px solid var(--tsvp-muted); transform: rotate(45deg); margin-top: -4px; transition: transform .15s; }
+.tsvp .tsvp-abtzeile[open] .tsvp-abtzeile__pfeil { transform: rotate(-135deg); margin-top: 4px; }
+.tsvp .tsvp-abtzeile__inhalt { border-top: 1px solid var(--tsvp-line); padding: .4rem 1rem 1rem; }
+.tsvp .tsvp-abttabelle th, .tsvp .tsvp-abttabelle td { padding: .55rem .6rem; }
+.tsvp .tsvp-abttabelle td a { color: var(--tsvp-ink); text-decoration: none; }
+.tsvp .tsvp-abttabelle tr.is-klickbar { cursor: pointer; }
+.tsvp .tsvp-abttabelle tr.is-klickbar:hover td { background: #f6f9fd; }
+.tsvp .tsvp-abttabelle tr.is-inaktiv td { opacity: .55; }
+.tsvp .tsvp-abtzeile__aktionen { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; align-items: center; }
+.tsvp .tsvp-abtzeile__aktionen form { margin: 0; }
+.tsvp .tsvp-abtzeile__leer { margin: .6rem 0 0; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-abtzeile__kopf { grid-template-columns: 40px minmax(0, 1fr) 16px; gap: .7rem; }
+    .tsvp .tsvp-abtzeile__zahlen { grid-column: 2; grid-row: 2; flex-wrap: wrap; white-space: normal; }
+    .tsvp .tsvp-abtzeile__pfeil { grid-column: 3; grid-row: 1; }
+    /* Handy: eine kompakte Zeile pro Person */
+    .tsvp .tsvp-abttabelle thead { display: none; }
+    .tsvp .tsvp-abttabelle, .tsvp .tsvp-abttabelle tbody { display: block; }
+    .tsvp .tsvp-abttabelle tr { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .35rem; padding: .6rem .1rem; border-bottom: 1px solid var(--tsvp-line); }
+    .tsvp .tsvp-abttabelle td { display: inline; padding: 0; border: 0; text-align: left; background: none !important; }
+    .tsvp .tsvp-abttabelle td:first-child { flex-basis: 100%; }
+    .tsvp .tsvp-abttabelle__rolle, .tsvp .tsvp-abttabelle__satz { font-size: .8rem; color: var(--tsvp-muted); }
+    .tsvp .tsvp-abttabelle__rolle { flex-basis: auto; }
+    .tsvp .tsvp-abttabelle__satz::before { content: '· '; }
+    .tsvp .tsvp-abttabelle__rolle + .tsvp-abttabelle__satz { margin-right: auto; }
+    .tsvp .tsvp-abttabelle__st { order: 5; }
+    .tsvp .tsvp-abttabelle__st:first-of-type { margin-left: 0; }
+    .tsvp .tsvp-abttabelle tr::after { content: ''; flex-basis: 100%; order: 4; }
+    .tsvp .tsvp-abttabelle .tsvp-st[data-kurz]::before { content: attr(data-kurz) ': '; font-weight: 500; }
+    .tsvp .tsvp-abttabelle .tsvp-st { font-size: .72rem; }
+}
