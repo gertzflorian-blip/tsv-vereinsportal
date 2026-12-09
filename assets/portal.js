@@ -430,7 +430,7 @@
             : /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Edg\//.test(ua) ? 'mac'
             : 'pc';
         var leisteZu = false;
-        try { leisteZu = localStorage.getItem('tsvp_app_leiste_zu') === '1'; } catch (e) {}
+        try { leisteZu = localStorage.getItem('tsvp_app_leiste_zu2') === '1'; } catch (e) {}
 
         function zeigen() {
             var kann = !!window.tsvpInstallEvt;
@@ -444,7 +444,13 @@
                 var meins = liste && liste.querySelector('[data-app-geraet="' + geraet + '"]');
                 if (meins) { liste.insertBefore(meins, liste.firstChild); meins.classList.add('is-meins'); }
             });
-            root.querySelectorAll('[data-app-leiste]').forEach(function (l) { l.hidden = installiert || !kann || leisteZu; });
+            // Leiste auf der Startseite: mit Knopf, wenn der Browser es kann – sonst „So geht’s“ (z. B. iPhone)
+            root.querySelectorAll('[data-app-leiste]').forEach(function (l) {
+                l.hidden = installiert || leisteZu;
+                var k = l.querySelector('[data-app-installieren]'), g = l.querySelector('[data-app-sogehts]');
+                if (k) k.hidden = !kann;
+                if (g) g.hidden = kann;
+            });
         }
         root.addEventListener('click', function (e) {
             if (e.target.closest('[data-app-installieren]') && window.tsvpInstallEvt) {
@@ -456,7 +462,7 @@
             }
             if (e.target.closest('[data-app-leiste-zu]')) {
                 leisteZu = true;
-                try { localStorage.setItem('tsvp_app_leiste_zu', '1'); } catch (err) {}
+                try { localStorage.setItem('tsvp_app_leiste_zu2', '1'); } catch (err) {}
                 zeigen();
             }
         });

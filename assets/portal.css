@@ -878,3 +878,9 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-appkarte__text p { clear: left; }
     .tsvp .tsvp-appkarte__wege { clear: left; }
 }
+@media (max-width: 560px) {
+    .tsvp .tsvp-appleiste { position: relative; padding-right: 40px; }
+    .tsvp .tsvp-appleiste > div { flex-basis: calc(100% - 52px); }
+    .tsvp .tsvp-appleiste [data-app-installieren], .tsvp .tsvp-appleiste [data-app-sogehts] { margin-left: 52px; }
+    .tsvp .tsvp-appleiste__zu { position: absolute; top: 8px; right: 8px; }
+}

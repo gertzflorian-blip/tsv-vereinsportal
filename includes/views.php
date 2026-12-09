@@ -2003,12 +2003,13 @@ function tsvp_app_installieren_karte($start = false)
             <img src="<?php echo esc_url(TSVP_URL . 'assets/icons/icon-192.png'); ?>" alt="" width="40" height="40">
             <div><strong>Vereinsportal als App installieren</strong><span>Eigenes Symbol auf dem Desktop bzw. Startbildschirm, öffnet in einem eigenen Fenster.</span></div>
             <button type="button" class="tsvp-btn tsvp-btn--primary tsvp-btn--sm" data-app-installieren>Installieren</button>
+            <a class="tsvp-btn tsvp-btn--primary tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'konto']); ?>#tsvp-app" data-app-sogehts hidden>So geht’s</a>
             <button type="button" class="tsvp-appleiste__zu" data-app-leiste-zu aria-label="Ausblenden">✕</button>
         </div>
         <?php
         return;
     } ?>
-    <section class="tsvp-card tsvp-appkarte" data-app-karte>
+    <section class="tsvp-card tsvp-appkarte" id="tsvp-app" data-app-karte>
         <img src="<?php echo esc_url(TSVP_URL . 'assets/icons/icon-192.png'); ?>" alt="" width="56" height="56">
         <div class="tsvp-appkarte__text">
             <h3>Als App installieren</h3>
