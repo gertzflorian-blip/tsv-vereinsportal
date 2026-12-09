@@ -1277,7 +1277,7 @@ function tsvp_view_personen($u)
         'fz'      => ['Führungszeugnis', 'fehlt, abgelaufen oder läuft in 60 Tagen ab'],
         'lizenz'  => ['Lizenz läuft ab', 'abgelaufen oder läuft in 60 Tagen ab'],
         'nutzung' => ['Nutzungsbedingungen offen', 'noch nicht akzeptiert'],
-        'zugang'  => ['Noch nicht angemeldet', 'eingeladen, aber noch kein Passwort festgelegt'],
+        'zugang'  => ['Einladung offen', 'eingeladen, aber noch kein Passwort festgelegt'],
     ];
     $basis = function ($extra = []) use ($abt, $suche) {
         return tsvp_link(array_filter(['bereich' => 'verwaltung', 'abt' => $abt, 'suche' => $suche] + $extra));
@@ -1335,9 +1335,14 @@ function tsvp_view_personen($u)
                 <?php endforeach; ?>
                 <td data-label="Zugang">
                     <span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span>
-                    <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php echo !empty($r->last_login)
-                        ? 'zuletzt ' . esc_html(tsvp_datum_utc($r->last_login, 'd.m.y H:i'))
-                        : 'noch nie angemeldet'; ?></small>
+                    <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php
+                        if (!empty($r->last_login)) {
+                            echo 'zuletzt ' . esc_html(tsvp_datum_utc($r->last_login, 'd.m.y H:i'));
+                        } elseif (!empty($r->eingeladen_am)) {
+                            echo 'Einladung am ' . esc_html(tsvp_datum_utc($r->eingeladen_am, 'd.m.y'));
+                        } else {
+                            echo 'noch nie angemeldet';
+                        } ?></small>
                     <?php if ($edit && (int) $r->aktiv && (int) $r->id !== (int) $u->id) : ?>
                         <form method="post" class="tsvp-form--inline tsvp-ptabelle__einladen">
                             <?php tsvp_form_fields('benutzer_einladen'); ?>
@@ -1425,7 +1430,10 @@ function tsvp_person_status($r)
     if (!(int) $r->aktiv) {
         $st['zugang'] = ['na', 'deaktiviert'];
     } elseif ($r->pass_hash === '' && !$r->wp_user_id) {
-        $st['zugang'] = ['gelb', 'eingeladen'];
+        // Eingeladen = Einladung verschickt (oder ein noch offener Link); sonst noch kein Zugang
+        $st['zugang'] = !empty($r->eingeladen_am) || (string) ($r->token_hash ?? '') !== ''
+            ? ['gelb', 'eingeladen']
+            : ['na', 'nicht eingeladen'];
     } else {
         $st['zugang'] = ['gruen', $r->wp_user_id && $r->pass_hash === '' ? 'über WordPress' : 'aktiv'];
     }

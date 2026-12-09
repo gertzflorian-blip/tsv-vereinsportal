@@ -38,6 +38,7 @@ function tsvp_install()
         token_hash varchar(64) NOT NULL DEFAULT '',
         token_expires datetime NULL,
         last_login datetime NULL,
+        eingeladen_am datetime NULL,
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
         UNIQUE KEY email (email),

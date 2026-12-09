@@ -219,6 +219,7 @@ function tsvp_send_link($u, $art = 'einladung')
     $verein = get_bloginfo('name');
 
     if ($art === 'einladung') {
+        $GLOBALS['wpdb']->update(tsvp_t('benutzer'), ['eingeladen_am' => tsvp_now()], ['id' => $u->id]);
         $subject = 'Willkommen im Vereinsportal';
         $text    = [
             'titel'   => 'Willkommen im Vereinsportal!',
