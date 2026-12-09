@@ -23,8 +23,15 @@ function tsvp_rollen()
     return [
         'vorstand'         => 'Vorstand',
         'abteilungsleiter' => 'Abteilungsleitung',
+        'al_ul'            => 'Abteilungsleitung & Übungsleitung',
         'uebungsleiter'    => 'Übungsleitung',
     ];
+}
+
+/** Rollen mit den Rechten einer Abteilungsleitung. */
+function tsvp_al_rollen()
+{
+    return ['abteilungsleiter', 'al_ul'];
 }
 
 function tsvp_status_abrechnung()
@@ -72,7 +79,7 @@ function tsvp_is_vorstand($u)
 
 function tsvp_is_al($u)
 {
-    return $u && $u->rolle === 'abteilungsleiter';
+    return $u && in_array($u->rolle, tsvp_al_rollen(), true);
 }
 
 function tsvp_darf_verwalten($u)
@@ -490,7 +497,11 @@ function tsvp_mail_log($an, $betreff, $ok, $fehler = '')
 function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
 {
     global $wpdb;
-    $sql = $wpdb->prepare('SELECT name, email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle = %s AND id <> %d', $rolle, $exclude_id);
+    $rollen = $rolle === 'abteilungsleiter' ? tsvp_al_rollen() : [$rolle];
+    $sql = $wpdb->prepare(
+        'SELECT name, email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ') AND id <> %d',
+        array_merge($rollen, [$exclude_id])
+    );
     if ($abteilung_id !== null) {
         $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
     }

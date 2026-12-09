@@ -1150,9 +1150,9 @@ function tsvp_view_personen($u)
     }
     $tab = tsvp_t('benutzer');
     if (tsvp_is_vorstand($u)) {
-        $rows = $wpdb->get_results("SELECT * FROM $tab ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','uebungsleiter'), name");
+        $rows = $wpdb->get_results("SELECT * FROM $tab ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name");
     } else {
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','uebungsleiter'), name", (int) $u->abteilung_id));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
     }
     if (!$rows) {
         tsvp_empty('Noch niemand angelegt');
@@ -1358,16 +1358,20 @@ function tsvp_view_abteilungen_uebersicht($u)
     }
     $abteilungen = tsvp_abteilungen();
     $personen    = $wpdb->get_results(
-        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','uebungsleiter') ORDER BY aktiv DESC, name"
+        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','al_ul','uebungsleiter') ORDER BY aktiv DESC, name"
     );
     $nach = [];
     $n_al = 0;
     $n_uel = 0;
     foreach ($personen as $p) {
         $a = isset($abteilungen[(int) $p->abteilung_id]) ? (int) $p->abteilung_id : 0;
-        $nach[$a][$p->rolle][] = $p;
-        if ((int) $p->aktiv) {
-            $p->rolle === 'abteilungsleiter' ? $n_al++ : $n_uel++;
+        // „Abteilungsleitung & Übungsleitung“ erscheint bei der Leitung und bei den Übungsleitern.
+        $als = $p->rolle === 'al_ul' ? ['abteilungsleiter', 'uebungsleiter'] : [$p->rolle];
+        foreach ($als as $r) {
+            $nach[$a][$r][] = $p;
+            if ((int) $p->aktiv) {
+                $r === 'abteilungsleiter' ? $n_al++ : $n_uel++;
+            }
         }
     }
     $verwalten = tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']);
@@ -1462,7 +1466,7 @@ function tsvp_abteilung_person($p, $mit_satz = false)
     ?>
     <a class="tsvp-abt__person<?php echo (int) $p->aktiv ? '' : ' is-inaktiv'; ?>" href="<?php echo $url; ?>">
         <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($p->name, 0, 1))); ?></span>
-        <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($mit_satz && (float) $p->stundensatz > 0) : ?><small><?php echo esc_html(tsvp_money($p->stundensatz)); ?> pro Stunde</small><?php endif; ?></span>
+        <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($p->rolle === 'al_ul') : ?><small>Leitung &amp; Übungsleitung</small><?php endif; ?><?php if ($mit_satz && (float) $p->stundensatz > 0) : ?><small><?php echo esc_html(tsvp_money($p->stundensatz)); ?> pro Stunde</small><?php endif; ?></span>
         <?php if (!(int) $p->aktiv) : ?>
             <span class="tsvp-badge tsvp-badge--inaktiv">Deaktiviert</span>
         <?php elseif ($p->pass_hash === '' && !$p->wp_user_id) : ?>

@@ -416,7 +416,7 @@ function tsvp_action_antrag_speichern($u)
     $status = 'eingereicht';
     if (!tsvp_darf_verwalten($u) && $abteilung) {
         $al = (int) $wpdb->get_var($wpdb->prepare(
-            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle = 'abteilungsleiter' AND abteilung_id = %d",
+            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle IN ('abteilungsleiter','al_ul') AND abteilung_id = %d",
             $abteilung
         ));
         if ($al) {
@@ -644,7 +644,7 @@ function tsvp_action_benutzer_speichern($u)
         if ($abteilung && !isset(tsvp_abteilungen()[$abteilung])) {
             $abteilung = 0;
         }
-        if ($rolle === 'abteilungsleiter' && !$abteilung) {
+        if (in_array($rolle, tsvp_al_rollen(), true) && !$abteilung) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'abteilung_fehlt']);
         }
     } else {
