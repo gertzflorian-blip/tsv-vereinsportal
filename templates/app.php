@@ -23,6 +23,7 @@ $tsvp_sw    = add_query_arg('tsvp_sw', 1, tsvp_page_url());
     <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url($tsvp_icons . 'favicon-32.png'); ?>">
     <link rel="apple-touch-icon" href="<?php echo esc_url($tsvp_icons . 'apple-touch-icon.png'); ?>">
     <link rel="stylesheet" href="<?php echo esc_url(TSVP_URL . 'assets/portal.css?ver=' . TSVP_VERSION); ?>">
+    <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.tsvpInstallEvt = e; document.documentElement.classList.add('tsvp-kann-installieren'); });</script>
 </head>
 <body class="tsvp-body">
 <?php echo tsvp_render_portal(); // phpcs:ignore WordPress.Security.EscapeOutput -- Ausgabe ist intern escaped. ?>

@@ -31,13 +31,15 @@ function tsvp_view_hilfe($u)
     <div class="tsvp-pagehead"><div><h2>Anleitung</h2><p class="tsvp-muted">So funktioniert das Vereinsportal – Schritt für Schritt. Tippe auf ein Thema, um es aufzuklappen.</p></div>
         <div class="tsvp-pagehead__actions"><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
 
+    <?php tsvp_app_installieren_karte(); ?>
+
     <section class="tsvp-section">
         <h3>Für alle</h3>
         <?php
         tsvp_hilfe_abschnitt('Anmelden und als App aufs Handy legen', [
             ['Portal öffnen', 'Rufe <strong>tsv-much.de/vereinsportal</strong> auf und melde dich mit deiner E-Mail-Adresse und deinem Passwort an.'],
             ['Passwort vergessen?', 'Auf der Anmeldeseite auf <strong>„Passwort vergessen?“</strong> tippen. Du bekommst einen Link per E-Mail.'],
-            ['Als App speichern', 'iPhone: in Safari auf <strong>Teilen → „Zum Home-Bildschirm“</strong>. Android: in Chrome über <strong>⋮ → „App installieren“</strong>.'],
+            ['Als App speichern', 'iPhone: in Safari auf <strong>Teilen → „Zum Home-Bildschirm“</strong>. Android: in Chrome über <strong>⋮ → „App installieren“</strong>. Am PC: oben auf dieser Seite <strong>„Jetzt installieren“</strong> (Chrome oder Edge).'],
             ['Deine Daten', 'Unter <strong>„Mein Konto“</strong> (oben auf deinen Namen tippen) hinterlegst du deine IBAN und änderst dein Passwort.'],
         ], true);
 

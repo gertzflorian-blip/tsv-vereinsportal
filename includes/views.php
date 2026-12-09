@@ -455,6 +455,8 @@ function tsvp_view_start($u)
         <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
     <?php endif; ?>
 
+    <?php tsvp_app_installieren_karte(true); ?>
+
     <?php if ($mein_vertrag_offen) : ?>
         <a class="tsvp-hinweiskarte" href="<?php echo tsvp_link(['bereich' => 'vertrag', 'id' => $mein_vertrag_offen]); ?>">
             <strong>Dein Übungsleitervertrag wartet auf dich</strong>
@@ -1990,6 +1992,46 @@ function tsvp_abteilung_person($p, $mit_satz = false)
 /* Mein Konto                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * „Als App installieren“: Button, wenn der Browser es anbietet (Chrome/Edge), sonst kurze Anleitung
+ * passend zum Gerät. $start = kleine, wegklickbare Leiste auf der Startseite (nur wenn installierbar).
+ */
+function tsvp_app_installieren_karte($start = false)
+{
+    if ($start) { ?>
+        <div class="tsvp-appleiste" data-app-leiste hidden>
+            <img src="<?php echo esc_url(TSVP_URL . 'assets/icons/icon-192.png'); ?>" alt="" width="40" height="40">
+            <div><strong>Vereinsportal als App installieren</strong><span>Eigenes Symbol auf dem Desktop bzw. Startbildschirm, öffnet in einem eigenen Fenster.</span></div>
+            <button type="button" class="tsvp-btn tsvp-btn--primary tsvp-btn--sm" data-app-installieren>Installieren</button>
+            <button type="button" class="tsvp-appleiste__zu" data-app-leiste-zu aria-label="Ausblenden">✕</button>
+        </div>
+        <?php
+        return;
+    } ?>
+    <section class="tsvp-card tsvp-appkarte" data-app-karte>
+        <img src="<?php echo esc_url(TSVP_URL . 'assets/icons/icon-192.png'); ?>" alt="" width="56" height="56">
+        <div class="tsvp-appkarte__text">
+            <h3>Als App installieren</h3>
+            <p class="tsvp-muted" data-app-zustand="installiert" hidden>Du nutzt das Vereinsportal gerade schon als App. 👍</p>
+            <div data-app-zustand="knopf" hidden>
+                <p class="tsvp-muted">Das Portal bekommt ein eigenes Symbol auf dem Desktop bzw. Startbildschirm und öffnet sich in einem eigenen Fenster – wie ein normales Programm. Es bleibt immer online und aktuell.</p>
+                <button type="button" class="tsvp-btn tsvp-btn--primary" data-app-installieren>Jetzt installieren</button>
+            </div>
+            <div data-app-zustand="anleitung">
+                <p class="tsvp-muted">Das Portal bekommt ein eigenes Symbol und öffnet sich in einem eigenen Fenster. Es bleibt immer online und aktuell.</p>
+                <ul class="tsvp-appkarte__wege">
+                    <li data-app-geraet="ios"><strong>iPhone / iPad (Safari):</strong> unten auf <em>Teilen</em> <span aria-hidden="true">⬆︎</span> → „Zum Home-Bildschirm“.</li>
+                    <li data-app-geraet="android"><strong>Android (Chrome):</strong> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</li>
+                    <li data-app-geraet="pc"><strong>PC (Chrome oder Edge):</strong> in der Adressleiste rechts auf das Installieren-Symbol klicken – oder Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“ (Edge: … → „Apps“ → „Diese Website als App installieren“).</li>
+                    <li data-app-geraet="mac"><strong>Mac (Safari):</strong> Menü <em>Ablage</em> → „Zum Dock hinzufügen“.</li>
+                    <li data-app-geraet="firefox"><strong>Firefox:</strong> kann keine Apps installieren – bitte Chrome oder Edge verwenden.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+    <?php
+}
+
 function tsvp_view_konto($u)
 {
     ?>
@@ -2021,6 +2063,7 @@ function tsvp_view_konto($u)
     </form>
     <?php
     tsvp_view_konto_vertrag($u);
+    tsvp_app_installieren_karte();
 }
 
 function tsvp_view_mail_einstellungen($u)

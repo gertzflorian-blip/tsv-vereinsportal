@@ -745,3 +745,31 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp-body .tsvp-main { grid-area: inhalt; width: 100%; max-width: 1200px; padding: 28px 36px 0; }
     .tsvp-body .tsvp-footer { grid-area: fuss; padding: 1.5rem 36px 1.5rem; }
 }
+
+/* Als App installieren --------------------------------------------------- */
+.tsvp .tsvp-appleiste { display: flex; align-items: center; gap: 12px; margin: 0 0 1rem; padding: 12px 14px; border-radius: 12px; background: var(--tsvp-accent-soft); border: 1px solid #c9d8ee; }
+.tsvp .tsvp-appleiste[hidden] { display: none; }
+.tsvp .tsvp-appleiste img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.tsvp .tsvp-appleiste > div { flex: 1 1 auto; min-width: 0; }
+.tsvp .tsvp-appleiste strong { display: block; }
+.tsvp .tsvp-appleiste span { display: block; font-size: .88rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-appleiste__zu { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--tsvp-muted); cursor: pointer; font-size: 1rem; }
+.tsvp .tsvp-appleiste__zu:hover { background: rgba(0, 0, 0, .06); }
+.tsvp .tsvp-appkarte { display: flex; gap: 16px; align-items: flex-start; margin: 0 0 1.5rem; }
+.tsvp .tsvp-appkarte img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.tsvp .tsvp-appkarte__text { flex: 1 1 auto; min-width: 0; }
+.tsvp .tsvp-appkarte h3 { margin: 0 0 .3rem; }
+.tsvp .tsvp-appkarte p { margin: 0 0 .7rem; }
+.tsvp .tsvp-appkarte [hidden] { display: none !important; }
+.tsvp .tsvp-appkarte__wege { margin: 0; padding: 0; list-style: none; font-size: .92rem; }
+.tsvp .tsvp-appkarte__wege li { padding: .5rem 0; border-top: 1px solid var(--tsvp-line); color: var(--tsvp-muted); }
+.tsvp .tsvp-appkarte__wege li strong { color: var(--tsvp-ink); }
+.tsvp .tsvp-appkarte__wege li.is-meins { color: var(--tsvp-ink); }
+.tsvp .tsvp-appkarte__wege li.is-meins strong { color: var(--tsvp-accent); }
+@media (max-width: 560px) {
+    .tsvp .tsvp-appleiste { flex-wrap: wrap; }
+    .tsvp .tsvp-appleiste > div { flex-basis: calc(100% - 96px); }
+    .tsvp .tsvp-appleiste [data-app-installieren] { margin-left: 52px; }
+    .tsvp .tsvp-appkarte img { width: 44px; height: 44px; }
+}
+@media print { .tsvp-appleiste, .tsvp-appkarte { display: none !important; } }

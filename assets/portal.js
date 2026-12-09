@@ -401,6 +401,51 @@
         feld.querySelector('input').required = an;
     }
 
+    // Als App installieren -------------------------------------------------
+    (function () {
+        var ua = navigator.userAgent || '';
+        var installiert = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        var geraet = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+            : /Android/.test(ua) ? 'android'
+            : /Firefox\//.test(ua) ? 'firefox'
+            : /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Edg\//.test(ua) ? 'mac'
+            : 'pc';
+        var leisteZu = false;
+        try { leisteZu = localStorage.getItem('tsvp_app_leiste_zu') === '1'; } catch (e) {}
+
+        function zeigen() {
+            var kann = !!window.tsvpInstallEvt;
+            root.querySelectorAll('[data-app-karte]').forEach(function (k) {
+                k.querySelectorAll('[data-app-zustand]').forEach(function (z) {
+                    var w = z.getAttribute('data-app-zustand');
+                    z.hidden = installiert ? w !== 'installiert' : (kann ? w !== 'knopf' : w !== 'anleitung');
+                });
+                // Eigenes Gerät zuerst, die anderen Wege darunter
+                var liste = k.querySelector('.tsvp-appkarte__wege');
+                var meins = liste && liste.querySelector('[data-app-geraet="' + geraet + '"]');
+                if (meins) { liste.insertBefore(meins, liste.firstChild); meins.classList.add('is-meins'); }
+            });
+            root.querySelectorAll('[data-app-leiste]').forEach(function (l) { l.hidden = installiert || !kann || leisteZu; });
+        }
+        root.addEventListener('click', function (e) {
+            if (e.target.closest('[data-app-installieren]') && window.tsvpInstallEvt) {
+                var evt = window.tsvpInstallEvt;
+                evt.prompt();
+                evt.userChoice.then(function (r) {
+                    if (r && r.outcome === 'accepted') { window.tsvpInstallEvt = null; installiert = true; zeigen(); }
+                });
+            }
+            if (e.target.closest('[data-app-leiste-zu]')) {
+                leisteZu = true;
+                try { localStorage.setItem('tsvp_app_leiste_zu', '1'); } catch (err) {}
+                zeigen();
+            }
+        });
+        window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.tsvpInstallEvt = e; zeigen(); });
+        window.addEventListener('appinstalled', function () { window.tsvpInstallEvt = null; installiert = true; zeigen(); });
+        zeigen();
+    })();
+
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt
     var head = root.querySelector('.tsvp-header');
     function setHeaderHoehe() {
