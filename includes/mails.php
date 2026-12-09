@@ -44,6 +44,7 @@ function tsvp_mail_einstellungen()
         'name'     => isset($e['name']) && $e['name'] !== '' ? $e['name'] : 'TSV Much Vereinsportal',
         'adresse'  => isset($e['adresse']) && is_email($e['adresse']) ? $e['adresse'] : 'noreply@tsv-much.de',
         'antwort'  => isset($e['antwort']) && is_email($e['antwort']) ? $e['antwort'] : '',
+        'kontakt'  => isset($e['kontakt']) && is_email($e['kontakt']) ? $e['kontakt'] : 'info@tsv-much.de',
     ];
 }
 
@@ -90,6 +91,8 @@ function tsvp_mail_html($m)
     $e      = function ($s) { return nl2br(esc_html((string) $s)); };
     $logo   = defined('TSVP_URL') ? TSVP_URL . 'assets/logo.png' : '';
     $verein = tsvp_mail_absender();
+    $noreply = tsvp_mail_einstellungen()['antwort'] === '';
+    $kontakt = tsvp_mail_einstellungen()['kontakt'];
 
     ob_start(); ?>
 <!DOCTYPE html>
@@ -105,6 +108,11 @@ function tsvp_mail_html($m)
         </tr></table>
     </td></tr>
     <tr><td style="height:4px;background:<?php echo $balken; ?>;font-size:0;line-height:0;">&nbsp;</td></tr>
+    <?php if ($noreply) : ?>
+    <tr><td style="padding:8px 20px;background:#fff4d6;border-bottom:1px solid #f0d78c;font-size:13px;font-weight:600;color:#7a5200;text-align:center;">
+        ✉ Automatische Nachricht – bitte nicht auf diese E‑Mail antworten
+    </td></tr>
+    <?php endif; ?>
     <tr><td style="padding:24px 20px 8px;">
         <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#173a6b;"><?php echo esc_html($m['titel']); ?></h1>
         <?php if (!empty($m['name'])) : ?><p style="margin:0 0 12px;font-size:15px;line-height:1.55;">Hallo <?php echo esc_html($m['name']); ?>,</p><?php endif; ?>
@@ -170,8 +178,17 @@ function tsvp_mail_html($m)
         <p style="margin:22px 0 0;font-size:15px;line-height:1.55;">Sportliche Grüße<br><?php echo esc_html($verein); ?></p>
     </td></tr>
     <tr><td style="padding:16px 20px 22px;">
+        <?php if ($noreply) : ?>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border-collapse:separate;">
+            <tr><td style="padding:12px 14px;border-radius:10px;background:#fff4d6;border:1px solid #f0d78c;">
+                <div style="font-size:14px;font-weight:700;color:#7a5200;">✉ Bitte nicht auf diese E‑Mail antworten</div>
+                <div style="font-size:13px;line-height:1.5;color:#5c4400;margin-top:3px;">Diese Nachricht wurde automatisch verschickt. Antworten an diese Adresse kommen nicht an.
+                    Bei Fragen wende dich bitte an deine Abteilungsleitung oder an <a href="mailto:<?php echo esc_attr($kontakt); ?>" style="color:#7a5200;font-weight:600;"><?php echo esc_html($kontakt); ?></a>.</div>
+            </td></tr>
+        </table>
+        <?php endif; ?>
         <p style="margin:0;font-size:12px;line-height:1.5;color:#8a97a8;border-top:1px solid #e6ebf2;padding-top:14px;">
-            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<?php echo tsvp_mail_einstellungen()['antwort'] ? '' : ' Bitte nicht auf diese E-Mail antworten.'; ?><br>
+            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<br>
             <a href="<?php echo esc_url(tsvp_page_url()); ?>" style="color:#2b5ba5;">Zum Vereinsportal</a>
         </p>
     </td></tr>
@@ -231,7 +248,10 @@ function tsvp_mail_klartext($m)
     if (!empty($m['hinweis'])) {
         $t .= $m['hinweis'] . "\n\n";
     }
-    return $t . "Sportliche Grüße\n" . tsvp_mail_absender() . "\n\n—\nAutomatische E-Mail des Vereinsportals: " . tsvp_page_url();
+    $hinweis = tsvp_mail_einstellungen()['antwort'] === ''
+        ? "\n\n*** BITTE NICHT AUF DIESE E-MAIL ANTWORTEN ***\nAntworten an diese Adresse kommen nicht an. Bei Fragen: deine Abteilungsleitung oder " . tsvp_mail_einstellungen()['kontakt']
+        : '';
+    return $t . "Sportliche Grüße\n" . tsvp_mail_absender() . $hinweis . "\n\n—\nAutomatische E-Mail des Vereinsportals: " . tsvp_page_url();
 }
 
 /* ------------------------------------------------------------------ */

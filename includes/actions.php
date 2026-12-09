@@ -875,13 +875,15 @@ function tsvp_action_mail_einstellungen($u)
     $zurueck = ['bereich' => 'verwaltung', 'tab' => 'email'];
     $adresse = strtolower(sanitize_email(tsvp_post('adresse')));
     $antwort = strtolower(sanitize_email(tsvp_post('antwort')));
-    if (!is_email($adresse) || ($antwort !== '' && !is_email($antwort))) {
+    $kontakt = strtolower(sanitize_email(tsvp_post('kontakt')));
+    if (!is_email($adresse) || ($antwort !== '' && !is_email($antwort)) || ($kontakt !== '' && !is_email($kontakt))) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'email']);
     }
     update_option('tsvp_mail_einstellungen', [
         'name'    => mb_substr(sanitize_text_field(tsvp_post('name')), 0, 80),
         'adresse' => $adresse,
         'antwort' => $antwort,
+        'kontakt' => $kontakt,
     ], false);
     if (tsvp_post('test') && $u->email) {
         $ok = tsvp_mail($u->email, 'Test des Absenders', [

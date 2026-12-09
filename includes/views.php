@@ -1777,6 +1777,7 @@ function tsvp_view_mail_einstellungen($u)
             <label>Absendername<input type="text" name="name" maxlength="80" value="<?php echo esc_attr($e['name']); ?>" required></label>
             <label>Absenderadresse<input type="email" name="adresse" value="<?php echo esc_attr($e['adresse']); ?>" required></label>
             <label>Antworten an <small>(optional)</small><input type="email" name="antwort" value="<?php echo esc_attr($e['antwort']); ?>" placeholder="leer = „Bitte nicht antworten“"></label>
+            <label>Kontakt bei Fragen <small>(steht im „Bitte nicht antworten“-Hinweis)</small><input type="email" name="kontakt" value="<?php echo esc_attr($e['kontakt']); ?>"></label>
         </div>
         <label class="tsvp-check"><input type="checkbox" name="test" value="1"> Nach dem Speichern eine Test-Mail an mich (<?php echo esc_html($u->email); ?>) senden</label>
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
