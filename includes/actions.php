@@ -56,7 +56,7 @@ function tsvp_handle_requests()
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
-        'zustimmung', 'nutzung_speichern', 'hallen_test', 'mail_einstellungen',
+        'zustimmung', 'nutzung_speichern', 'hallen_test', 'hallen_alle', 'mail_einstellungen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();

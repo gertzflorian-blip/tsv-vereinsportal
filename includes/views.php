@@ -86,6 +86,7 @@ function tsvp_notice()
         'vertrag_hochgeladen'    => ['ok', 'Der Vertrag wurde hinterlegt.'],
         'zustimmung_fehlt'  => ['err', 'Bitte setze beide Häkchen, um das Portal zu nutzen.'],
         'zustimmung_ok'     => ['ok', 'Danke! Viel Spaß mit dem Vereinsportal.'],
+        'hallen_alle_ok'        => ['ok', 'Die Übersicht wurde an alle Abteilungsleitungen verschickt.'],
         'hallen_test_ok'        => ['ok', 'Test-Mail verschickt. Schau bei der Abteilungsleitung (oder im Spam-Ordner) nach.'],
         'hallen_keine_daten'    => ['err', 'Im Hallenplan wurde im Portal noch nichts gespeichert. Trag zuerst eine Sperrung ein (oder importiere die Sperrliste).'],
         'hallen_keine_sperrung' => ['err', 'In den nächsten 60 Tagen gibt es keine Sperrung – für den Test bitte eine eintragen.'],

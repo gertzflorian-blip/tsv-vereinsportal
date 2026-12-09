@@ -250,25 +250,31 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
             ];
         }
         $bloecke[] = [
-            'titel'  => 'Weitere bevorstehende Sperrungen',
-            'text'   => 'Zur Info – alle Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage. Gelb markiert: Gruppen deiner Abteilung sind betroffen.',
+            'titel'  => $faellig ? 'Weitere bevorstehende Sperrungen' : 'Alle Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage',
+            'text'   => ($faellig ? 'Zur Info – alle Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage. ' : '') . 'Gelb markiert: Gruppen deiner Abteilung sind betroffen.',
             'eintraege' => $zeilen,
         ];
     }
-    $erste = DateTime::createFromFormat('!Y-m-d', $faellig[0]['von']);
-    $titel = count($faellig) === 1 ? 'Hallensperrung am ' . ($erste ? $erste->format('d.m.Y') : $faellig[0]['von']) : count($faellig) . ' bevorstehende Hallensperrungen';
+    if (!$faellig) {
+        $titel = 'Übersicht: bevorstehende Hallensperrungen';
+    } else {
+        $erste = DateTime::createFromFormat('!Y-m-d', $faellig[0]['von']);
+        $titel = count($faellig) === 1 ? 'Hallensperrung am ' . ($erste ? $erste->format('d.m.Y') : $faellig[0]['von']) : count($faellig) . ' bevorstehende Hallensperrungen';
+    }
     return [
         'titel'   => ($test ? '[Test] ' : '') . $titel,
         'name'    => $person->name,
         'text'    => [
-            $betrifft_mich
+            !$faellig
+                ? 'ab sofort bekommst du ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Hallensperrung automatisch eine Erinnerung aus dem Vereinsportal. Hier zum Start eine Übersicht aller Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage.'
+                : ($betrifft_mich
                 ? 'demnächst ist eine Halle gesperrt, in der Gruppen deiner Abteilung ' . $eigene . ' trainieren (gelb markiert). Bitte informiere die betroffenen Übungsleiter und Gruppen rechtzeitig.'
-                : 'zur Info: Demnächst ist folgende Halle gesperrt. Gruppen deiner Abteilung sind nach dem Hallenplan nicht betroffen.',
+                : 'zur Info: Demnächst ist folgende Halle gesperrt. Gruppen deiner Abteilung sind nach dem Hallenplan nicht betroffen.'),
         ],
         'bloecke' => $bloecke,
         'button'  => ['Hallenplan öffnen', tsvp_page_url(['bereich' => 'hallen'])],
-        'hinweis' => $test ? 'Dies ist eine Test-Mail aus dem Vereinsportal. Echte Erinnerungen kommen automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Sperrung.' : 'Diese Erinnerung kommt automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Hallensperrung.',
-        'ton'     => $betrifft_mich ? 'warn' : 'info',
+        'hinweis' => !$faellig ? 'Ab jetzt kommt die Erinnerung automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Sperrung.' : ($test ? 'Dies ist eine Test-Mail aus dem Vereinsportal. Echte Erinnerungen kommen automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Sperrung.' : 'Diese Erinnerung kommt automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Hallensperrung.'),
+        'ton'     => $faellig && $betrifft_mich ? 'warn' : 'info',
     ];
 }
 
@@ -362,6 +368,41 @@ function tsvp_action_hallen_test($u)
     tsvp_redirect($zurueck + ['tsvp_msg' => $ok ? 'hallen_test_ok' : 'mail_fehler']);
 }
 
+/** Vorstand: jetzt einmal an alle Abteilungsleitungen senden (Start/Übersicht). */
+function tsvp_action_hallen_alle($u)
+{
+    if (!tsvp_is_vorstand($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $zurueck = ['bereich' => 'hallen'];
+    $d = tsvp_hallen_daten();
+    if (!$d) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'hallen_keine_daten']);
+    }
+    $heute = current_time('Y-m-d');
+    $alle  = tsvp_hallen_sperrungen($d, $heute, date('Y-m-d', strtotime($heute . ' +' . TSVP_HALLEN_AUSBLICK . ' days')));
+    if (!$alle) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'hallen_keine_sperrung']);
+    }
+    // Sperrungen der nächsten 7 Tage oben als „demnächst“, der Rest als Übersicht
+    $grenze  = date('Y-m-d', strtotime($heute . ' +' . TSVP_HALLEN_VORLAUF . ' days'));
+    $faellig = array_values(array_filter($alle, function ($s) use ($grenze) { return $s['von'] <= $grenze; }));
+    $weitere = array_values(array_filter($alle, function ($s) use ($grenze) { return $s['von'] > $grenze; }));
+    $n = 0;
+    foreach (tsvp_hallen_empfaenger() as $p) {
+        $m = tsvp_hallen_mail($d, $p, $faellig, $weitere);
+        $n += tsvp_mail($p->email, $m['titel'], $m) ? 1 : 0;
+    }
+    // Die gerade gemeldeten Sperrungen nicht morgen noch einmal erinnern
+    $erinnert = (array) get_option('tsvp_hallen_erinnert', []);
+    foreach ($faellig as $s) {
+        $erinnert[($s['id'] ?? '') . '|' . $s['von']] = $heute;
+    }
+    update_option('tsvp_hallen_erinnert', $erinnert, false);
+    update_option('tsvp_hallen_rundmail', ['am' => tsvp_now(), 'von' => $u->name, 'an' => $n], false);
+    tsvp_redirect($zurueck + ['tsvp_msg' => $n ? 'hallen_alle_ok' : 'hallen_keine_al', 'n' => $n]);
+}
+
 /** Kasten im Reiter „Hallen“ (Vorstand). */
 function tsvp_view_hallen_erinnerung($u)
 {
@@ -381,6 +422,12 @@ function tsvp_view_hallen_erinnerung($u)
             <button class="tsvp-btn">Test-Mail senden</button>
         </form>
         <p class="tsvp-muted tsvp-small">Die Test-Mail nimmt die nächste anstehende Sperrung als Beispiel.</p>
+        <?php $r = get_option('tsvp_hallen_rundmail'); ?>
+        <form method="post" class="tsvp-form tsvp-form--row" onsubmit="return confirm('Jetzt eine Übersicht der bevorstehenden Sperrungen an ALLE Abteilungsleitungen senden?');">
+            <?php tsvp_form_fields('hallen_alle'); ?>
+            <button class="tsvp-btn tsvp-btn--primary">Jetzt an alle Abteilungsleitungen senden</button>
+            <span class="tsvp-muted tsvp-small"><?php echo is_array($r) ? 'Zuletzt am ' . esc_html(tsvp_datum_utc($r['am'], 'd.m.Y H:i')) . ' von ' . esc_html($r['von']) . ' an ' . (int) $r['an'] . ' Personen.' : 'Schickt einmalig eine Übersicht aller Sperrungen der nächsten ' . (int) TSVP_HALLEN_AUSBLICK . ' Tage.'; ?></span>
+        </form>
     </details>
     <?php
 }
