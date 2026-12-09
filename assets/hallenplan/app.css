@@ -173,3 +173,19 @@ dialog h2 { margin: 0; font-size: 18px; }
   .raster { min-width: 0; }
   .eintrag, .sperre, .art-tsv, .kopfzelle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* PDF-Import der Sperrliste (js/import.js) */
+dialog.dlg-import { width: min(1000px, 96vw); }
+.dlg-import .imp-info { margin: 0; color: var(--text-leise); font-size: 14px; }
+.dlg-import .imp-tabelle { max-height: 60vh; overflow: auto; border: 1px solid var(--rand); border-radius: var(--radius-klein); }
+.dlg-import table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.dlg-import th { position: sticky; top: 0; background: var(--bg-leise); text-align: left; padding: 8px; font-size: 12px; color: var(--text-leise); }
+.dlg-import td { padding: 8px; border-top: 1px solid var(--rand); vertical-align: top; }
+.dlg-import td small { display: block; color: var(--text-leise); font-size: 12px; }
+.dlg-import tr.aus td { opacity: .55; }
+.dlg-import input[type=text] { width: 100%; min-width: 160px; padding: 5px 7px; border: 1px solid var(--rand-neutral); border-radius: var(--radius-klein); background: var(--bg-eingabe); font: inherit; }
+.dlg-import .imp-ort { display: inline-flex; align-items: center; gap: 3px; margin: 0 8px 4px 0; white-space: nowrap; font-size: 12.5px; }
+.dlg-import .imp-aula { display: inline-block; font-size: 12px; color: var(--text-leise); font-style: italic; }
+.dlg-import .imp-hinweis { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--bg-leise); color: var(--text-leise); white-space: nowrap; }
+.dlg-import .imp-hinweis.neu { background: var(--akzent-hell); color: var(--akzent-dunkel); font-weight: 600; }
+.dlg-import .imp-hinweis.fehler { background: var(--fehler); color: #fff; }

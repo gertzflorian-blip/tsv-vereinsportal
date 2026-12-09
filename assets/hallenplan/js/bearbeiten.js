@@ -391,5 +391,5 @@ const Bearbeiten = (() => {
     document.querySelectorAll('dialog [data-schliessen]').forEach(b => b.onclick = e => { e.preventDefault(); b.closest('dialog').close(); });
   }
 
-  return { init };
+  return { init, speichern, toast };   // speichern/toast nutzt auch der PDF-Import (js/import.js)
 })();

@@ -99,7 +99,7 @@ function tsvp_hallenplan_seite($u)
         ];
         $speicher = '<script>window.HALLENPLAN_CFG = ' . wp_json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>'
             . '<script src="' . esc_url(TSVP_URL . 'assets/hallenplan-speicher.js' . $v) . '"></script>';
-        $html = str_replace('<script src="js/bearbeiten.js' . $v . '"></script>', $speicher . '<script src="js/bearbeiten.js' . $v . '"></script>', $html);
+        $html = str_replace('<script src="js/bearbeiten.js' . $v . '"></script>', $speicher . '<script src="js/bearbeiten.js' . $v . '"></script><script src="js/import.js' . $v . '"></script>', $html);
     } else {
         // Nicht nur ausblenden: Bearbeiten und Auswertung werden gar nicht erst ausgeliefert.
         $html = str_replace(['<script src="js/bearbeiten.js' . $v . '"></script>', '<script src="js/auswertung.js' . $v . '"></script>'], '', $html);
