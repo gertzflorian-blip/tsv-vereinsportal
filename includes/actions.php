@@ -709,6 +709,14 @@ function tsvp_action_benutzer_speichern($u)
         $abteilung = (int) $u->abteilung_id;
     }
 
+    $funktion = '';
+    if ($rolle === 'vorstand') {
+        $funktion = sanitize_key(tsvp_post('funktion'));
+        if (!isset(tsvp_vorstand_funktionen()[$funktion])) {
+            $funktion = '';
+        }
+    }
+
     if ($id && (int) $id === (int) $u->id && ($rolle !== $u->rolle || !$aktiv)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'selbst']);
     }
@@ -717,6 +725,7 @@ function tsvp_action_benutzer_speichern($u)
         'name'         => $name,
         'email'        => $email,
         'rolle'        => $rolle,
+        'funktion'     => $funktion,
         'abteilung_id' => $abteilung,
         'stundensatz'  => $satz,
         'lizenz'       => $lizenz,

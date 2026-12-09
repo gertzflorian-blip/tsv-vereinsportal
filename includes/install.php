@@ -23,6 +23,7 @@ function tsvp_install()
         email varchar(190) NOT NULL,
         pass_hash varchar(255) NOT NULL DEFAULT '',
         rolle varchar(20) NOT NULL DEFAULT 'uebungsleiter',
+        funktion varchar(30) NOT NULL DEFAULT '',
         abteilung_id bigint(20) unsigned NOT NULL DEFAULT 0,
         stundensatz decimal(8,2) NOT NULL DEFAULT 0,
         lizenz varchar(40) NOT NULL DEFAULT '',

@@ -211,7 +211,7 @@ function tsvp_view_app($u)
     if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen', 'kurse', 'hilfe', 'vertrag'], true)) {
         $bereich = 'start';
     }
-    $rolle = tsvp_rollen()[$u->rolle] ?? '';
+    $rolle = tsvp_rolle_label($u);
     if ($u->abteilung_id) {
         $rolle .= ' · ' . tsvp_abteilung_name($u->abteilung_id);
     }
@@ -1229,7 +1229,7 @@ function tsvp_view_personen($u)
             <tr>
                 <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small>
                     <?php $vh = tsvp_vertrag_hinweis($r); foreach (array_merge($vh ? [$vh] : [], tsvp_nachweis_hinweise($r)) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
-                <td><?php echo esc_html($rollen[$r->rolle] ?? $r->rolle); ?></td>
+                <td><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
                 <td class="tsvp-hide-sm"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : '–'; ?></td>
                 <td class="num tsvp-hide-sm"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
                 <td><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($zugang[0]); ?>"><?php echo esc_html($zugang[1]); ?></span></td>
@@ -1282,10 +1282,14 @@ function tsvp_view_person_form($u, $id)
         </div>
         <div class="tsvp-grid">
             <?php if (tsvp_is_vorstand($u)) : ?>
-                <label>Rolle<select name="rolle"<?php disabled($selbst); ?>>
+                <label>Rolle<select name="rolle" data-rolle<?php disabled($selbst); ?>>
                     <?php foreach (tsvp_rollen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->rolle ?? $vor_rolle, $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
                 <?php if ($selbst) : ?><input type="hidden" name="rolle" value="<?php echo esc_attr($p->rolle); ?>"><?php endif; ?>
+                <label data-nur-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? '' : ' hidden'; ?>>Funktion im Vorstand<select name="funktion">
+                    <option value="">– bitte wählen –</option>
+                    <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
+                </select></label>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, '– keine –'); ?></select></label>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>

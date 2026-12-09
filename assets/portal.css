@@ -552,3 +552,5 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-linkseite__brand { margin: 4px 0 18px; }
 .tsvp .tsvp-linkseite__fertig { max-width: 560px; margin: 24px auto; text-align: center; }
 @media print { .tsvp .tsvp-linkseite__brand { display: none; } }
+
+.tsvp [data-nur-vorstand][hidden] { display: none; }

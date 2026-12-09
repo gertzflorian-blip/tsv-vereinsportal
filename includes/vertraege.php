@@ -841,7 +841,7 @@ function tsvp_view_vertrag($u, $id, $token = '')
                         <?php tsvp_form_fields('vertrag_verein'); ?>
                         <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
                         <?php tsvp_sig_feld('Für den Vorstand des TSV Much 1913 e.V.'); ?>
-                        <p class="tsvp-muted">Unterschrift durch <?php echo esc_html($u->name); ?> (<?php echo esc_html(tsvp_rollen()[$u->rolle] ?? ''); ?>)</p>
+                        <p class="tsvp-muted">Unterschrift durch <?php echo esc_html($u->name); ?> (<?php echo esc_html(tsvp_rolle_label($u)); ?>)</p>
                         <button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht>Für den Verein unterschreiben</button>
                     </form>
                 <?php else :

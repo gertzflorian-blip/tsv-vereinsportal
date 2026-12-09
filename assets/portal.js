@@ -261,6 +261,7 @@
         }
         if (e.target.hasAttribute('data-sichtbarkeit')) toggleAbteilung(e.target);
         if (e.target.hasAttribute('data-fz-wahl')) toggleFz(e.target.closest('[data-fz]'));
+        if (e.target.hasAttribute('data-rolle')) toggleFunktion(e.target);
         if (e.target.hasAttribute('data-vertrag-art')) toggleVertragArt(e.target.closest('[data-vertrag-start]'));
         if (e.target.hasAttribute('data-auskunft')) toggleSteuer(e.target.closest('form'));
         if (e.target.hasAttribute('data-unterzeichner')) toggleVertreter(e.target.closest('form'));
@@ -317,6 +318,12 @@
     });
     root.querySelectorAll('[data-sichtbarkeit]').forEach(toggleAbteilung);
     root.querySelectorAll('[data-fz]').forEach(toggleFz);
+    root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
+    // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
+    function toggleFunktion(sel) {
+        var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
+        if (feld) feld.hidden = sel.value !== 'vorstand';
+    }
     root.querySelectorAll('[data-vertrag-start]').forEach(toggleVertragArt);
     root.querySelectorAll('[data-tsvp-vertrag]').forEach(function (f) { toggleSteuer(f); toggleVertreter(f); });
 

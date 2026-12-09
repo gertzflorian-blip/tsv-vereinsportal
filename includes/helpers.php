@@ -28,6 +28,25 @@ function tsvp_rollen()
     ];
 }
 
+/** Funktionen innerhalb des Vorstands. */
+function tsvp_vorstand_funktionen()
+{
+    return [
+        'vorsitz1'           => '1. Vorsitzende/r',
+        'vorsitz2'           => '2. Vorsitzende/r',
+        'geschaeftsfuehrer'  => 'Geschäftsführer/in',
+        'schatzmeister'      => 'Schatzmeister/in',
+    ];
+}
+
+/** Rolle zum Anzeigen, beim Vorstand mit Funktion, z. B. „Vorstand · Schatzmeister/in“. */
+function tsvp_rolle_label($p)
+{
+    $label = tsvp_rollen()[$p->rolle ?? ''] ?? ($p->rolle ?? '');
+    $f     = tsvp_vorstand_funktionen()[$p->funktion ?? ''] ?? '';
+    return ($p->rolle ?? '') === 'vorstand' && $f ? $label . ' · ' . $f : $label;
+}
+
 /** Rollen mit den Rechten einer Abteilungsleitung. */
 function tsvp_al_rollen()
 {
