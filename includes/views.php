@@ -39,6 +39,7 @@ function tsvp_notice()
     }
     $m = [
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
+        'vertrag_vorhanden'    => ['warn', 'Es gibt schon einen laufenden Vertrag. Lösche ihn zuerst, wenn ein neuer abgeschlossen werden soll.'],
         'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],
         'nachweis_geloescht'   => ['ok', 'Kopie gelöscht.'],
         'registriert'       => ['ok', 'Danke für deine Registrierung! Deine Abteilungsleitung bzw. der Vorstand schaltet deinen Zugang frei – du bekommst dann eine E-Mail.'],

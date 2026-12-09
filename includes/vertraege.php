@@ -229,6 +229,9 @@ function tsvp_action_vertrag_start($u)
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
     $zurueck = $selbst ? ['bereich' => 'konto'] : ['bereich' => 'verwaltung', 'person' => $pid];
+    if (tsvp_vertrag_aktiv(tsvp_vertraege_von($pid))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'vertrag_vorhanden']);
+    }
 
     $art = tsvp_post('art') === 'helfer' ? 'helfer' : 'ul';
     $d   = [
@@ -439,6 +442,9 @@ function tsvp_action_vertrag_hochladen($u)
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
     $zurueck = ['bereich' => 'verwaltung', 'person' => $pid];
+    if (tsvp_vertrag_aktiv(tsvp_vertraege_von($pid))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'vertrag_vorhanden']);
+    }
     $bis     = sanitize_text_field(tsvp_post('gueltig_bis'));
     if ($bis !== '' && !tsvp_ist_datum($bis)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
@@ -532,6 +538,21 @@ function tsvp_vertrag_hinweis($p)
 /* ------------------------------------------------------------------ */
 
 /** Abschnitt „Vertrag“ im Personenformular (für Abteilungsleitung/Vorstand). */
+/** Laufender Vertrag (offen oder gültig und nicht abgelaufen)? Dann keinen weiteren anbieten. */
+function tsvp_vertrag_aktiv($liste)
+{
+    $heute = current_time('Y-m-d');
+    foreach ((array) $liste as $v) {
+        if (in_array($v->status, ['ul_offen', 'verein_offen'], true)) {
+            return $v;
+        }
+        if ($v->status === 'gueltig' && (empty($v->gueltig_bis) || $v->gueltig_bis >= $heute)) {
+            return $v;
+        }
+    }
+    return null;
+}
+
 function tsvp_view_person_vertrag($u, $p)
 {
     if (!$p || !tsvp_kann_vertrag_verwalten($u, $p)) {
@@ -575,6 +596,9 @@ function tsvp_view_person_vertrag($u, $p)
             </ul>
         <?php endif; ?>
 
+        <?php if (tsvp_vertrag_aktiv($liste)) : ?>
+            <p class="tsvp-muted tsvp-small">Es gibt einen laufenden Vertrag – ein weiterer kann erst abgeschlossen werden, wenn dieser gelöscht oder abgelaufen ist.</p>
+        <?php else : ?>
         <div class="tsvp-vertragwege">
             <details class="tsvp-vertragweg">
                 <summary>Vertrag online abschließen</summary>
@@ -600,6 +624,7 @@ function tsvp_view_person_vertrag($u, $p)
                 </form>
             </details>
         </div>
+        <?php endif; ?>
     </section>
     <?php
 }
