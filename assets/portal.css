@@ -974,3 +974,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 375px) {
     .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(8)) a { font-size: .5rem; letter-spacing: -.045em; }
 }
+.tsvp .tsvp-anl-leer { padding: 2.5rem 1.5rem; }
+.tsvp .tsvp-anl-leer p { max-width: 560px; margin-left: auto; margin-right: auto; }
+.tsvp .tsvp-anl-leer__btn { margin-top: 1rem; padding: .75rem 1.6rem; font-size: 1rem; }

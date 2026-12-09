@@ -426,7 +426,7 @@ function tsvp_view_anliegen_liste($u)
         <div><h2>Anliegen</h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u)
             ? 'Fragen, Anträge und ToDos der Abteilungsleitungen an den Vorstand.'
             : 'Fragen, Anträge und ToDos an den Vorstand – mit Antworten und Verlauf an einem Ort.'; ?></p></div>
-        <?php if (!tsvp_in_ansicht($u)) : ?>
+        <?php if (!tsvp_in_ansicht($u) && $rows) : ?>
             <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'anliegen', 'neu' => 1]); ?>">+ Neues Anliegen</a></div>
         <?php endif; ?>
     </div>
@@ -445,10 +445,18 @@ function tsvp_view_anliegen_liste($u)
             </select>
         </form>
     </div>
-    <?php if (!$rows) {
-        tsvp_empty($filter === 'offen' ? 'Keine offenen Anliegen' : 'Keine Anliegen', tsvp_is_al($u) ? 'Über „+ Neues Anliegen“ stellst du eine Frage, einen Antrag oder ein ToDo an den Vorstand.' : 'Hier erscheinen Fragen, Anträge und ToDos der Abteilungsleitungen.');
-        return;
-    } ?>
+    <?php if (!$rows) : ?>
+        <div class="tsvp-empty tsvp-anl-leer">
+            <strong><?php echo $filter === 'offen' ? 'Keine offenen Anliegen' : 'Keine Anliegen'; ?></strong>
+            <p><?php echo tsvp_is_vorstand($u)
+                ? 'Hier erscheinen Fragen, Anträge und ToDos der Abteilungsleitungen – oder du legst selbst eins an, z. B. ein ToDo für den Vorstand oder eine Frage an eine Abteilung.'
+                : 'Stell dem Vorstand eine Frage, einen Antrag oder ein ToDo – Antworten und Verlauf bleiben hier an einem Ort.'; ?></p>
+            <?php if (!tsvp_in_ansicht($u)) : ?>
+                <a class="tsvp-btn tsvp-btn--primary tsvp-anl-leer__btn" href="<?php echo tsvp_link(['bereich' => 'anliegen', 'neu' => 1]); ?>">+ Neues Anliegen</a>
+            <?php endif; ?>
+        </div>
+        <?php return;
+    endif; ?>
     <ul class="tsvp-list tsvp-anl-liste">
         <?php foreach ($rows as $r) :
             $ueberfaellig = $r->frist && $r->frist < $heute && in_array($r->status, tsvp_anliegen_offen_status(), true);
