@@ -114,7 +114,10 @@ function tsvp_render_portal()
     ob_start();
     echo '<div class="tsvp" id="tsvp">';
     $u = tsvp_current_user();
-    if (!$u) {
+    if (isset($_GET['vertrag']) || isset($_GET['vertrag_fertig'])) {
+        // Persönlicher Vertragslink aus der E-Mail – funktioniert ohne Anmeldung
+        tsvp_view_vertrag_link();
+    } elseif (!$u) {
         tsvp_view_login();
     } else {
         tsvp_view_app($u);

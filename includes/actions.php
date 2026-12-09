@@ -34,7 +34,7 @@ function tsvp_handle_requests()
         tsvp_redirect(['tsvp_msg' => 'sitzung']);
     }
 
-    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen'];
+    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen', 'vertrag_link'];
     if (in_array($action, $oeffentlich, true)) {
         call_user_func('tsvp_action_' . $action);
         exit;
@@ -55,7 +55,7 @@ function tsvp_handle_requests()
         'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen',
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
-        'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen',
+        'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();

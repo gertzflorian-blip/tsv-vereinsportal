@@ -163,9 +163,12 @@ function tsvp_install()
         verein_von bigint(20) unsigned NOT NULL DEFAULT 0,
         verein_am datetime NULL,
         erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        token_hash varchar(64) NOT NULL DEFAULT '',
+        token_bis datetime NULL,
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
         KEY benutzer_id (benutzer_id),
+        KEY token_hash (token_hash),
         KEY status (status)
     ) $c;");
 
