@@ -216,6 +216,7 @@ function tsvp_view_hilfe($u)
         tsvp_hilfe_abschnitt('Anliegen der Abteilungsleitungen', [
             ['Überblick', 'Unter <strong>„Anliegen“</strong> stehen alle Fragen, Anträge und ToDos der Abteilungsleitungen. Neue Anliegen kommen auch per E-Mail an alle Vorstandsmitglieder und stehen auf der Startseite.'],
             ['Antworten', 'Anliegen öffnen, Nachricht schreiben und den <strong>Status</strong> setzen: In Bearbeitung, Rückfrage an Abteilung, Genehmigt, Abgelehnt oder Erledigt. Die Abteilungsleitung bekommt eine E-Mail.'],
+            ['Selbst anlegen', 'Auch der Vorstand kann über <strong>„+ Neues Anliegen“</strong> etwas anlegen – z. B. ein ToDo nur für den Vorstand oder eine Frage an eine Abteilung (dann unter „An Abteilung“ wählen; deren Leitung bekommt eine E-Mail und kann antworten).'],
             ['Interne Notiz', 'Haken bei <strong>„Interne Notiz“</strong> – nur der Vorstand sieht sie, z. B. für Absprachen untereinander.'],
             ['Fristen', 'Ist „Erledigen bis“ überschritten, ist das Anliegen rot als überfällig markiert.'],
         ], false, '', 'vorstand');

@@ -166,8 +166,14 @@ function tsvp_action_anliegen_speichern($u)
 {
     global $wpdb;
     $zurueck = ['bereich' => 'anliegen', 'neu' => 1];
-    if (!tsvp_is_al($u)) {
+    if (!tsvp_darf_anliegen($u)) {
         tsvp_redirect(['bereich' => 'anliegen', 'tsvp_msg' => 'keine_rechte']);
+    }
+    $vorstand = tsvp_is_vorstand($u);
+    // Vorstand: optional an eine Abteilung richten (deren Leitung sieht und beantwortet es), sonst nur Vorstand
+    $abteilung = $vorstand ? absint(tsvp_post('abteilung_id')) : (int) $u->abteilung_id;
+    if ($vorstand && $abteilung && !isset(tsvp_abteilungen()[$abteilung])) {
+        $abteilung = 0;
     }
     $art     = sanitize_key(tsvp_post('art'));
     $betreff = mb_substr(sanitize_text_field(tsvp_post('betreff')), 0, 190);
@@ -187,7 +193,7 @@ function tsvp_action_anliegen_speichern($u)
     $jetzt = tsvp_now();
     $wpdb->insert(tsvp_t('anliegen'), [
         'benutzer_id'     => $u->id,
-        'abteilung_id'    => (int) $u->abteilung_id,
+        'abteilung_id'    => $abteilung,
         'art'             => $art,
         'betreff'         => $betreff,
         'text'            => $text,
@@ -205,14 +211,27 @@ function tsvp_action_anliegen_speichern($u)
     $id = (int) $wpdb->insert_id;
     tsvp_anliegen_gelesen_setzen($u, $id);
 
-    $art_l = tsvp_anliegen_arten()[$art];
+    $art_l  = tsvp_anliegen_arten()[$art];
+    $fakten = ['Betreff' => $betreff, 'Art' => $art_l, 'Abteilung' => $abteilung ? tsvp_abteilung_name($abteilung) : '', 'Betrag' => $betrag > 0 ? tsvp_money($betrag) : '', 'Erledigen bis' => $frist !== '' ? tsvp_datum($frist) : '', 'Anhänge' => $dateien ? count($dateien) . ' Datei(en)' : ''];
+    $link   = tsvp_page_url(['bereich' => 'anliegen', 'id' => $id]);
     tsvp_mail_rolle('vorstand', null, $u->id, 'Neues Anliegen (' . $art_l . '): ' . $betreff, [
         'titel'  => 'Neues Anliegen: ' . $art_l,
-        'text'   => [$u->name . ' (' . tsvp_abteilung_name($u->abteilung_id) . ') hat ein Anliegen an den Vorstand gestellt. Bitte antworte direkt im Portal – dann bleibt alles an einem Ort.'],
-        'fakten' => ['Betreff' => $betreff, 'Art' => $art_l, 'Betrag' => $betrag > 0 ? tsvp_money($betrag) : '', 'Erledigen bis' => $frist !== '' ? tsvp_datum($frist) : '', 'Anhänge' => $dateien ? count($dateien) . ' Datei(en)' : ''],
+        'text'   => [$vorstand
+            ? $u->name . ' (Vorstand) hat ein Anliegen angelegt' . ($abteilung ? ' und an die Abteilung ' . tsvp_abteilung_name($abteilung) . ' gerichtet' : '') . '.'
+            : $u->name . ' (' . tsvp_abteilung_name($u->abteilung_id) . ') hat ein Anliegen an den Vorstand gestellt. Bitte antworte direkt im Portal – dann bleibt alles an einem Ort.'],
+        'fakten' => $fakten,
         'kommentar' => mb_strimwidth($text, 0, 600, ' …'),
-        'button' => ['Anliegen öffnen', tsvp_page_url(['bereich' => 'anliegen', 'id' => $id])],
+        'button' => ['Anliegen öffnen', $link],
     ]);
+    if ($vorstand && $abteilung) {
+        tsvp_mail_rolle('abteilungsleiter', $abteilung, $u->id, 'Anliegen vom Vorstand: ' . $betreff, [
+            'titel'  => 'Anliegen vom Vorstand',
+            'text'   => [$u->name . ' (Vorstand) hat ein Anliegen an deine Abteilung gerichtet. Bitte antworte direkt im Portal.'],
+            'fakten' => $fakten,
+            'kommentar' => mb_strimwidth($text, 0, 600, ' …'),
+            'button' => ['Anliegen öffnen', $link],
+        ]);
+    }
     tsvp_redirect(['bereich' => 'anliegen', 'id' => $id, 'tsvp_msg' => 'anliegen_gesendet']);
 }
 
@@ -280,7 +299,16 @@ function tsvp_action_anliegen_antwort($u)
             'fakten' => $fakten, 'kommentar' => $text, 'button' => ['Anliegen öffnen', $link],
         ]);
     } elseif ($vorstand) {
-        if (!empty($a->person_email)) {
+        $autor = tsvp_get_benutzer($a->benutzer_id);
+        $autor_vorstand = $autor && $autor->rolle === 'vorstand';
+        if ($autor_vorstand && (int) $a->abteilung_id) {
+            tsvp_mail_rolle('abteilungsleiter', (int) $a->abteilung_id, $u->id, 'Neue Nachricht vom Vorstand: ' . $a->betreff, [
+                'titel' => $neu === 'rueckfrage' ? 'Rückfrage vom Vorstand' : 'Neue Nachricht vom Vorstand',
+                'text'  => [$u->name . ' hat im Anliegen an deine Abteilung geschrieben. Bitte antworte direkt im Portal.'],
+                'fakten' => $fakten, 'kommentar' => $text, 'button' => ['Anliegen öffnen', $link],
+            ]);
+        }
+        if (!empty($a->person_email) && !$autor_vorstand) {
             tsvp_mail($a->person_email, 'Antwort vom Vorstand: ' . $a->betreff, [
                 'titel'     => $neu === 'rueckfrage' ? 'Rückfrage vom Vorstand' : 'Antwort vom Vorstand',
                 'name'      => strtok((string) $a->person, ' '),
@@ -398,7 +426,7 @@ function tsvp_view_anliegen_liste($u)
         <div><h2>Anliegen</h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u)
             ? 'Fragen, Anträge und ToDos der Abteilungsleitungen an den Vorstand.'
             : 'Fragen, Anträge und ToDos an den Vorstand – mit Antworten und Verlauf an einem Ort.'; ?></p></div>
-        <?php if (tsvp_is_al($u)) : ?>
+        <?php if (!tsvp_in_ansicht($u)) : ?>
             <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'anliegen', 'neu' => 1]); ?>">+ Neues Anliegen</a></div>
         <?php endif; ?>
     </div>
@@ -444,13 +472,12 @@ function tsvp_view_anliegen_liste($u)
 
 function tsvp_view_anliegen_neu($u)
 {
-    if (!tsvp_is_al($u)) {
-        tsvp_empty('Kein Zugriff', 'Neue Anliegen stellen die Abteilungsleitungen.');
-        return;
-    }
+    $vorstand = tsvp_is_vorstand($u);
     tsvp_back('Anliegen', ['bereich' => 'anliegen']);
     ?>
-    <div class="tsvp-pagehead"><div><h2>Neues Anliegen</h2><p class="tsvp-muted">Geht an den Vorstand. Alle Vorstandsmitglieder bekommen eine E-Mail, die Antwort kommt hier im Portal.</p></div></div>
+    <div class="tsvp-pagehead"><div><h2>Neues Anliegen</h2><p class="tsvp-muted"><?php echo $vorstand
+        ? 'Für den Vorstand – z. B. ein ToDo. Richtest du es an eine Abteilung, bekommt deren Leitung eine E-Mail und kann antworten.'
+        : 'Geht an den Vorstand. Alle Vorstandsmitglieder bekommen eine E-Mail, die Antwort kommt hier im Portal.'; ?></p></div></div>
     <form method="post" class="tsvp-card tsvp-form" enctype="multipart/form-data">
         <?php tsvp_form_fields('anliegen_speichern'); ?>
         <div class="tsvp-grid">
@@ -459,16 +486,22 @@ function tsvp_view_anliegen_neu($u)
             </select></label>
             <label>Erledigen bis <small>optional</small><input type="date" name="frist" min="<?php echo esc_attr(current_time('Y-m-d')); ?>"></label>
         </div>
+        <?php if ($vorstand) : ?>
+            <label>An Abteilung <small>optional</small><select name="abteilung_id">
+                <option value="0">– keine, nur Vorstand –</option>
+                <?php foreach (tsvp_abteilungen() as $aid => $aname) : ?><option value="<?php echo (int) $aid; ?>"><?php echo esc_html($aname); ?></option><?php endforeach; ?>
+            </select></label>
+        <?php endif; ?>
         <label>Betreff<input type="text" name="betreff" maxlength="190" required placeholder="z. B. Neue Bälle für die Jugend"></label>
         <label>Beschreibung<textarea name="text" rows="6" required placeholder="Worum geht es? Was brauchst du vom Vorstand?"></textarea></label>
         <label data-anl-betrag hidden>Betrag (€) <small>optional, z. B. bei Anschaffungen</small><input type="text" name="betrag" inputmode="decimal" placeholder="0,00"></label>
         <label>Anhänge <small>optional – bis zu 10 Dateien (PDF, Fotos, Office), je max. 20 MB</small><input type="file" name="anhaenge[]" multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx"></label>
         <fieldset class="tsvp-fieldset">
             <legend>Wer darf das Anliegen sehen?</legend>
-            <label class="tsvp-check"><input type="radio" name="oeffentlich" value="0" checked> Nur der Vorstand (und die Leitung meiner Abteilung)</label>
+            <label class="tsvp-check"><input type="radio" name="oeffentlich" value="0" checked> <?php echo $vorstand ? 'Nur der Vorstand (und ggf. die gewählte Abteilung)' : 'Nur der Vorstand (und die Leitung meiner Abteilung)'; ?></label>
             <label class="tsvp-check"><input type="radio" name="oeffentlich" value="1"> Auch alle anderen Abteilungsleitungen <small class="tsvp-muted">– sie können es lesen, aber nicht antworten</small></label>
         </fieldset>
-        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">An den Vorstand senden</button></div>
+        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary"><?php echo $vorstand ? 'Anliegen anlegen' : 'An den Vorstand senden'; ?></button></div>
     </form>
     <?php
 }
@@ -519,7 +552,7 @@ function tsvp_view_anliegen_detail($u, $id)
             <div><dt>Gestellt am</dt><dd><?php echo esc_html(tsvp_datum_utc($a->created_at, 'd.m.Y, H:i') . ' Uhr'); ?></dd></div>
             <?php if ($a->betrag) : ?><div><dt>Betrag</dt><dd><?php echo esc_html(tsvp_money($a->betrag)); ?></dd></div><?php endif; ?>
             <?php if ($a->frist) : ?><div><dt>Erledigen bis</dt><dd class="<?php echo $offen && $a->frist < $heute ? 'tsvp-anl-ueber' : ''; ?>"><?php echo esc_html(tsvp_datum($a->frist)); ?><?php echo $offen && $a->frist < $heute ? ' – überfällig' : ''; ?></dd></div><?php endif; ?>
-            <div><dt>Sichtbar für</dt><dd><?php echo (int) $a->oeffentlich ? 'Vorstand und alle Abteilungsleitungen' : 'Vorstand und eigene Abteilung'; ?></dd></div>
+            <div><dt>Sichtbar für</dt><dd><?php echo (int) $a->oeffentlich ? 'Vorstand und alle Abteilungsleitungen' : ((int) $a->abteilung_id ? 'Vorstand und Abteilung ' . esc_html(tsvp_abteilung_name($a->abteilung_id)) : 'nur Vorstand'); ?></dd></div>
         </dl>
         <div class="tsvp-anl-text"><?php echo nl2br(esc_html($a->text)); ?></div>
         <?php tsvp_anliegen_dateiliste($a->id, 0, tsvp_anliegen_dateien($a->dateien)); ?>
