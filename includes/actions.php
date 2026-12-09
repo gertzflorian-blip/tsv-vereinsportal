@@ -55,7 +55,6 @@ function tsvp_handle_requests()
         'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen',
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
-        'mail_test',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -787,15 +786,4 @@ function tsvp_handle_download()
     header('X-Content-Type-Options: nosniff');
     readfile($path);
     exit;
-}
-
-/** Vorstand: Test-Mail an die eigene Adresse, um den Mailversand zu prüfen. */
-function tsvp_action_mail_test($u)
-{
-    if (!tsvp_is_vorstand($u)) {
-        tsvp_redirect();
-    }
-    $ok = tsvp_mail((string) $u->email, 'Test-Mail',
-        "Hallo {$u->name},\n\ndiese Test-Mail zeigt, dass der Mailversand des Vereinsportals funktioniert.");
-    tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'mails', 'tsvp_msg' => $ok ? 'mail_test_ok' : 'mail_fehler']);
 }

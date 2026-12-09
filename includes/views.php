@@ -71,7 +71,6 @@ function tsvp_notice()
         'email'             => ['err', 'Bitte gib eine gültige E-Mail-Adresse an.'],
         'email_vergeben'    => ['err', 'Diese E-Mail-Adresse hat bereits einen Zugang.'],
         'eingeladen'        => ['ok', 'Gespeichert und E-Mail mit Zugangslink verschickt.'],
-        'mail_test_ok'      => ['ok', 'WordPress hat die Test-Mail verschickt. Schau in dein Postfach – auch im Spam-Ordner.'],
         'mail_fehler'       => ['err', 'Gespeichert, aber die E-Mail konnte nicht verschickt werden. Prüfe den Mailversand von WordPress (z. B. mit einem SMTP-Plugin).'],
         'abteilung_belegt'  => ['err', 'Der Abteilung sind noch Personen zugeordnet – sie kann nicht gelöscht werden.'],
         'abteilung_fehlt'   => ['err', 'Eine Abteilungsleitung braucht eine Abteilung.'],
@@ -1111,7 +1110,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if (in_array($tab, ['abteilungen', 'mails'], true) && !tsvp_is_vorstand($u)) {
+    if ($tab === 'abteilungen' && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1129,14 +1128,11 @@ function tsvp_view_verwaltung($u)
         <div class="tsvp-chips">
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
             <a class="<?php echo $tab === 'abteilungen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']); ?>">Abteilungen</a>
-            <a class="<?php echo $tab === 'mails' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'mails']); ?>">E-Mails</a>
         </div>
     <?php endif;
 
     if ($tab === 'abteilungen') {
         tsvp_view_abteilungen();
-    } elseif ($tab === 'mails') {
-        tsvp_view_mail_log($u);
     } else {
         tsvp_view_personen($u);
     }
@@ -1509,42 +1505,5 @@ function tsvp_view_konto($u)
         </fieldset>
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
     </form>
-    <?php
-}
-
-function tsvp_view_mail_log($u)
-{
-    $log = get_option('tsvp_mail_log', []);
-    ?>
-    <div class="tsvp-card">
-        <div class="tsvp-mailtest">
-            <p class="tsvp-muted">Hier siehst du die letzten E-Mails, die das Portal verschicken wollte. „Verschickt“ heißt, dass WordPress die Mail abgegeben hat – ob sie ankommt, hängt vom Mailserver ab (Spam-Ordner prüfen).</p>
-            <form method="post" action="<?php echo tsvp_link(); ?>">
-                <?php tsvp_form_fields('mail_test'); ?>
-                <button class="tsvp-btn tsvp-btn--ghost" type="submit">Test-Mail an mich<?php echo $u->email ? ' (' . esc_html($u->email) . ')' : ''; ?></button>
-            </form>
-        </div>
-    </div>
-    <?php
-    if (!$log) {
-        tsvp_empty('Noch keine E-Mails protokolliert', 'Das Protokoll gibt es ab Version 0.11.2 – ältere Mails sind nicht enthalten.');
-        return;
-    }
-    ?>
-    <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Zeit</th><th>An</th><th>Betreff</th><th>Ergebnis</th></tr></thead>
-        <tbody>
-        <?php foreach ($log as $e) : ?>
-            <tr>
-                <td><?php echo esc_html(mysql2date('d.m.Y H:i', $e['zeit'])); ?></td>
-                <td><?php echo esc_html($e['an']); ?></td>
-                <td><?php echo esc_html($e['betreff']); ?></td>
-                <td><?php echo $e['ok']
-                    ? '<span class="tsvp-badge tsvp-badge--freigegeben">Verschickt</span>'
-                    : '<span class="tsvp-badge tsvp-badge--abgelehnt">Fehler</span> <span class="tsvp-muted">' . esc_html($e['fehler']) . '</span>'; ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table></div>
     <?php
 }
