@@ -292,15 +292,13 @@ const Ansicht = (() => {
     // Auswahl: Orte (Wochenmodus) bzw. Tage (Tagesmodus)
     const auswahl = $('#auswahl');
     if (st.modus === 'woche') {
-      auswahl.innerHTML = '<span class="gruppe-label">Ort:</span>' + d.orte.map(o =>
-        `<button class="chip ${o.id === st.ort ? 'aktiv' : ''}" data-ort="${o.id}" title="${U.esc(o.name)}">${U.esc(o.kurz || o.name)}${Plan.hatSperrungInWoche(o.id, st.montag) ? '<span class="punkt" title="Sperrung in dieser Woche"></span>' : ''}</button>`).join('');
-      auswahl.querySelectorAll('[data-ort]').forEach(b => b.onclick = () => { st.ort = b.dataset.ort; render(); });
+      auswahl.innerHTML = '<label class="auswahl-feld"><span class="gruppe-label">Halle</span><select id="ortwahl">' + d.orte.map(o =>
+        `<option value="${U.esc(o.id)}" ${o.id === st.ort ? 'selected' : ''}>${U.esc(o.name)}${Plan.hatSperrungInWoche(o.id, st.montag) ? ' – Sperrung diese Woche' : ''}</option>`).join('') + '</select></label>';
+      $('#ortwahl').onchange = e => { st.ort = e.target.value; render(); };
     } else {
-      auswahl.innerHTML = '<span class="gruppe-label">Tag:</span>' + TAGE_KURZ.map((t, i) => {
-        const dt = U.plus(st.montag, i);
-        return `<button class="chip ${i === st.tag ? 'aktiv' : ''}" data-tag="${i}">${t} ${U.tm(dt)}</button>`;
-      }).join('');
-      auswahl.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { st.tag = +b.dataset.tag; render(); });
+      auswahl.innerHTML = '<label class="auswahl-feld"><span class="gruppe-label">Tag</span><select id="tagwahl">' + TAGE.map((t, i) =>
+        `<option value="${i}" ${i === st.tag ? 'selected' : ''}>${t}, ${U.tm(U.plus(st.montag, i))}</option>`).join('') + '</select></label>';
+      $('#tagwahl').onchange = e => { st.tag = +e.target.value; render(); };
     }
 
     // Spalten festlegen

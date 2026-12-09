@@ -189,3 +189,30 @@ dialog.dlg-import { width: min(1000px, 96vw); }
 .dlg-import .imp-hinweis { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--bg-leise); color: var(--text-leise); white-space: nowrap; }
 .dlg-import .imp-hinweis.neu { background: var(--akzent-hell); color: var(--akzent-dunkel); font-weight: 600; }
 .dlg-import .imp-hinweis.fehler { background: var(--fehler); color: #fff; }
+
+/* ---------- Werkzeugleiste: eine saubere Zeile (Vereinsportal) ---------- */
+.leiste { gap: 10px 16px; padding: 10px 24px; }
+.leiste .gruppe { flex-wrap: nowrap; gap: 0; }
+.leiste .gruppe:first-child { border: 1px solid var(--rand-neutral); border-radius: 8px; overflow: hidden; height: 34px; }
+.leiste .gruppe:first-child .chip { border: 0; border-radius: 0; height: 100%; padding: 0 14px; display: inline-flex; align-items: center; }
+.leiste .gruppe:first-child .chip + .chip { border-left: 1px solid var(--rand-neutral); }
+.auswahl-feld { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.auswahl-feld .gruppe-label { margin: 0; font-weight: 600; color: var(--text); }
+.auswahl-feld select { height: 34px; min-width: 260px; padding: 0 32px 0 10px; border: 1px solid var(--rand-neutral); border-radius: 8px; background: var(--bg-eingabe); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.auswahl-feld select:focus { outline: 2px solid var(--fokus); outline-offset: 1px; }
+.leiste .rechts { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.leiste .rechts .btn, .bearbeiten-zeile .btn { height: 34px; padding: 0 14px; display: inline-flex; align-items: center; }
+.bearbeiten-zeile { display: none; flex-basis: 100%; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--rand-neutral); }
+body.bearbeiten .bearbeiten-zeile { display: flex; flex-wrap: wrap; }
+.bearbeiten-zeile .gruppe-label { font-weight: 600; color: var(--text); margin-right: 4px; }
+.leiste .rechts .schalter { height: 34px; padding: 0 6px; }
+@media (max-width: 760px) {
+  .leiste { padding: 10px 12px; }
+  .leiste .gruppe, .auswahl-feld, .auswahl-feld select { width: 100%; }
+  .auswahl-feld select { min-width: 0; flex: 1; }
+  .leiste .rechts { margin-left: 0; width: 100%; justify-content: flex-start; }
+  .kopf { padding: 12px; gap: 10px; }
+  .kopf .woche { margin-left: 0; width: 100%; }
+  .kopf .woche strong { min-width: 0; flex: 1; font-size: 14px; }
+  .kopf .btn-bearbeiten { width: 100%; justify-content: center; }
+}
