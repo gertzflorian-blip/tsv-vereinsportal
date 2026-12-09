@@ -222,8 +222,7 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
         usort($zeilen, function ($a, $b) { return (int) $b['hervor'] - (int) $a['hervor']; });
         list($wann, $uhr) = tsvp_hallen_wann_kurz($s);
         $bloecke[] = [
-            'titel'     => $orte,
-            'text'      => $wann . ', ' . $uhr . (!empty($s['grund']) ? "\nGrund: " . $s['grund'] : ''),
+            'sperre'    => ['halle' => $orte, 'wann' => $wann . ', ' . $uhr, 'grund' => $s['grund'] ?? ''],
             'eintraege' => $zeilen ?: [['kopf' => 'Keine TSV-Gruppe betroffen']],
             'unter'     => $zeilen ? 'Ausfallende Trainingszeiten:' : '',
         ];
@@ -242,10 +241,9 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
             sort($abts);
             list($wann, $uhr) = tsvp_hallen_wann_kurz($s);
             $zeilen[] = [
-                'kopf'   => $wann,
-                'zusatz' => $uhr,
+                'kopf'   => $orte,
                 'zeilen' => [
-                    $orte . (!empty($s['grund']) ? ' – ' . $s['grund'] : ''),
+                    $wann . ', ' . $uhr . (!empty($s['grund']) ? ' · ' . $s['grund'] : ''),
                     'Betroffen: ' . ($abts ? implode(', ', $abts) : 'keine TSV-Abteilung'),
                 ],
                 'hervor' => $mein,

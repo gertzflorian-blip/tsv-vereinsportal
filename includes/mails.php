@@ -100,6 +100,16 @@ function tsvp_mail_html($m)
             </table>
         <?php endif; ?>
         <?php foreach ((array) ($m['bloecke'] ?? []) as $b) : ?>
+            <?php if (!empty($b['sperre'])) : ?>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px;border-collapse:separate;">
+                    <tr><td style="padding:14px 16px;border-radius:10px;border:2px solid #d93b2b;background:#fdecea;">
+                        <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#b02a1c;">⛔ GESPERRT</div>
+                        <div style="font-size:19px;line-height:1.3;font-weight:700;color:#1f2a37;margin:3px 0 6px;"><?php echo esc_html($b['sperre']['halle']); ?></div>
+                        <div style="font-size:15px;font-weight:600;color:#1f2a37;"><?php echo esc_html($b['sperre']['wann']); ?></div>
+                        <?php if (!empty($b['sperre']['grund'])) : ?><div style="font-size:14px;color:#5b6b7f;margin-top:2px;">Grund: <?php echo esc_html($b['sperre']['grund']); ?></div><?php endif; ?>
+                    </td></tr>
+                </table>
+            <?php endif; ?>
             <?php if (!empty($b['titel'])) : ?><h2 style="margin:22px 0 8px;font-size:16px;color:#173a6b;"><?php echo esc_html($b['titel']); ?></h2><?php endif; ?>
             <?php if (!empty($b['text'])) : ?><p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#5b6b7f;"><?php echo $e($b['text']); ?></p><?php endif; ?>
             <?php if (!empty($b['unter'])) : ?><p style="margin:10px 0 6px;font-size:13px;font-weight:600;color:#1f2a37;"><?php echo esc_html($b['unter']); ?></p><?php endif; ?>
@@ -168,6 +178,9 @@ function tsvp_mail_klartext($m)
         $t .= "\n";
     }
     foreach ((array) ($m['bloecke'] ?? []) as $b) {
+        if (!empty($b['sperre'])) {
+            $t .= 'GESPERRT: ' . $b['sperre']['halle'] . "\n" . $b['sperre']['wann'] . "\n" . (!empty($b['sperre']['grund']) ? 'Grund: ' . $b['sperre']['grund'] . "\n" : '');
+        }
         if (!empty($b['titel'])) {
             $t .= $b['titel'] . "\n" . str_repeat('-', min(60, mb_strlen($b['titel']))) . "\n";
         }
