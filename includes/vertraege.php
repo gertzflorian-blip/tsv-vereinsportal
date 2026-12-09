@@ -617,7 +617,7 @@ function tsvp_view_person_vertrag($u, $p)
                     <input type="hidden" name="benutzer_id" value="<?php echo (int) $p->id; ?>">
                     <div class="tsvp-grid">
                         <label>Art<select name="art"><?php foreach (tsvp_vertrag_arten() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
-                        <label>Gültig bis <small>(optional)</small><input type="date" name="gueltig_bis"></label>
+                        <label>Gültig bis <small>nur wenn befristet, z. B. Helfer bis 18 – sonst leer lassen (verlängert sich automatisch)</small><input type="date" name="gueltig_bis"></label>
                     </div>
                     <label>Datei (PDF oder Foto)<input type="file" name="vertrag_datei" accept=".pdf,image/*" required></label>
                     <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Hochladen</button></div>
