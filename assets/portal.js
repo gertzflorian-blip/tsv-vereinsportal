@@ -401,6 +401,25 @@
         feld.querySelector('input').required = an;
     }
 
+    // Tabellen: Spaltennamen an jede Zelle hängen, damit sie am Handy als Karten lesbar sind
+    root.querySelectorAll('table.tsvp-table').forEach(function (t) {
+        var koepfe = [];
+        t.querySelectorAll('thead th').forEach(function (th) {
+            var n = parseInt(th.getAttribute('colspan') || '1', 10);
+            for (var i = 0; i < n; i++) koepfe.push(th.textContent.trim());
+        });
+        // Tabellen mit eigener Handy-Darstellung (z. B. Personenliste) nicht anfassen
+        if (!koepfe.length || t.querySelector('td[data-label], td[data-kurz]') || t.matches('.tsvp-ptabelle, .tsvp-abttabelle')) return;
+        t.querySelectorAll('tbody tr').forEach(function (tr) {
+            var i = 0;
+            Array.prototype.forEach.call(tr.children, function (td) {
+                if (!td.hasAttribute('data-label') && koepfe[i]) td.setAttribute('data-label', koepfe[i]);
+                i += parseInt(td.getAttribute('colspan') || '1', 10);
+            });
+        });
+        t.classList.add('tsvp-table--karten');
+    });
+
     // Als App installieren -------------------------------------------------
     (function () {
         var ua = navigator.userAgent || '';
