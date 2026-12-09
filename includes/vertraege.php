@@ -127,6 +127,9 @@ function tsvp_braucht_vertrag($rolle)
 
 const TSVP_VERTRAG_LINK_TAGE = 30;
 
+/** Übungsleiterfreibetrag nach § 3 Nr. 26 EStG (seit 1.1.2026) – steht so in allen Verträgen. */
+const TSVP_UL_FREIBETRAG = '3.300 €';
+
 /** Neuen persönlichen Link für einen Vertrag erzeugen (alter Link wird ungültig). */
 function tsvp_vertrag_token_neu($id)
 {
@@ -778,8 +781,8 @@ function tsvp_view_vertrag($u, $id, $token = '')
                         <?php endforeach; ?>
                     </table>
                 </li>
-                <li>Die/der „ÜLH“ wird darauf hingewiesen, dass gemäß § 3 Nr. 26 EStG bzw. § 14 Abs. 1 Satz 2 SGB IV Einnahmen aus nebenberuflichen Tätigkeiten als Übungsleiter, Ausbilder, Erzieher oder einer vergleichbaren Tätigkeit nur bis zu einer Höhe von insgesamt 2.100 € im Kalenderjahr nicht steuer- bzw. beitragspflichtig sind.
-                    <br><br>Einnahmen aus mehreren Tätigkeiten im Sinne von § 3 Nr. 26 EStG müssen zusammengerechnet werden und dürfen im Kalenderjahr 3.000 € nicht überschreiten. Bei Überschreiten oder voraussichtlicher Überschreitung der o.g. Grenze von 3.000 € im Kalenderjahr wird die Vereinbarung zwischen dem TSV Much und der/dem „ÜLH“ unmittelbar ungültig. Für die Einhaltung dieser Grenze ist die/der „ÜLH“ selbst verantwortlich.</li>
+                <li>Die/der „ÜLH“ wird darauf hingewiesen, dass gemäß § 3 Nr. 26 EStG bzw. § 14 Abs. 1 Satz 2 SGB IV Einnahmen aus nebenberuflichen Tätigkeiten als Übungsleiter, Ausbilder, Erzieher oder einer vergleichbaren Tätigkeit nur bis zu einer Höhe von insgesamt <?php echo TSVP_UL_FREIBETRAG; ?> im Kalenderjahr nicht steuer- bzw. beitragspflichtig sind.
+                    <br><br>Einnahmen aus mehreren Tätigkeiten im Sinne von § 3 Nr. 26 EStG müssen zusammengerechnet werden und dürfen im Kalenderjahr <?php echo TSVP_UL_FREIBETRAG; ?> nicht überschreiten. Bei Überschreiten oder voraussichtlicher Überschreitung der o.g. Grenze von <?php echo TSVP_UL_FREIBETRAG; ?> im Kalenderjahr wird die Vereinbarung zwischen dem TSV Much und der/dem „ÜLH“ unmittelbar ungültig. Für die Einhaltung dieser Grenze ist die/der „ÜLH“ selbst verantwortlich.</li>
             <?php else : ?>
                 <li>Die Vereinbarung gilt zunächst bis Ende des Jahres. Sie verlängert sich jeweils um ein Kalenderjahr, soweit nichts anderes vereinbart wird. In Ausnahmefällen kann sie im gegenseitigen Einvernehmen zum nächsten Monatsende beendet werden.</li>
                 <li>Zur Abgeltung des Aufwandes erhält die/der Übungsleiter/in je Übungsstunde eine steuerfreie Entschädigung nach § 3 Nr. 26 EStG (die Abrechnung erfolgt vierteljährlich entsprechend der Finanzordnung des TSV Much 1913 e.V.). Die jeweilige Vergütung für Lizenztrainer wird nur so lange gewährt, wie die Lizenz ihre Gültigkeit behält. Der/die Übungsleiter/in hat den Nachweis zur Gültigkeit der Lizenz auf Anforderung des TSV Much 1913 e.V. nachzuweisen. Bei Nichtnachweis erfolgt eine Rückstufung auf Gruppe C „keine Lizenz“.
@@ -796,8 +799,8 @@ function tsvp_view_vertrag($u, $id, $token = '')
                         <tr><td colspan="3"><em>Ähnliche Ausbildungen und deren Vergütung sind mit dem Vorstand abzusprechen.</em></td></tr>
                     </table>
                 </li>
-                <li>Die/der Übungsleiter/in wird darauf hingewiesen, dass gemäß § 3 Nr. 26 EStG bzw. § 14 Abs. 1 Satz 2 SGB IV Einnahmen aus nebenberuflichen Tätigkeiten als Übungsleiter, Ausbilder, Erzieher oder einer vergleichbaren Tätigkeit nur bis zu einer Höhe von derzeit insgesamt 3.000 € im Kalenderjahr nicht steuer- bzw. beitragspflichtig sind.</li>
-                <li>Einnahmen aus mehreren Tätigkeiten im Sinne von § 3 Nr. 26 EStG müssen zusammengerechnet werden und dürfen in einem Kalenderjahr 3.000 € nicht überschreiten. Bei Überschreiten oder voraussichtlicher Überschreitung der o.g. Grenze von derzeit 3.000 € im Kalenderjahr wird die Vereinbarung zwischen dem TSV Much 1913 e.V. und der/dem Übungsleiter/in unmittelbar ungültig. Für die Einhaltung dieser Grenze ist der/die Übungsleiter/in selbst verantwortlich.</li>
+                <li>Die/der Übungsleiter/in wird darauf hingewiesen, dass gemäß § 3 Nr. 26 EStG bzw. § 14 Abs. 1 Satz 2 SGB IV Einnahmen aus nebenberuflichen Tätigkeiten als Übungsleiter, Ausbilder, Erzieher oder einer vergleichbaren Tätigkeit nur bis zu einer Höhe von derzeit insgesamt <?php echo TSVP_UL_FREIBETRAG; ?> im Kalenderjahr nicht steuer- bzw. beitragspflichtig sind.</li>
+                <li>Einnahmen aus mehreren Tätigkeiten im Sinne von § 3 Nr. 26 EStG müssen zusammengerechnet werden und dürfen in einem Kalenderjahr <?php echo TSVP_UL_FREIBETRAG; ?> nicht überschreiten. Bei Überschreiten oder voraussichtlicher Überschreitung der o.g. Grenze von derzeit <?php echo TSVP_UL_FREIBETRAG; ?> im Kalenderjahr wird die Vereinbarung zwischen dem TSV Much 1913 e.V. und der/dem Übungsleiter/in unmittelbar ungültig. Für die Einhaltung dieser Grenze ist der/die Übungsleiter/in selbst verantwortlich.</li>
                 <li>Die/der Übungsleiter/in steht mit seiner/ihrer Tätigkeit mit Kindern und Jugendlichen in Kontakt. Die/der Übungsleiter/in verpflichtet sich, ein sog. Erweitertes Führungszeugnis i. S. d. § 30a BZRG zu beantragen und unverzüglich, spätestens zu Beginn der Tätigkeit vorzulegen. Der TSV Much 1913 e.V. verpflichtet sich zur Einhaltung der datenschutzrechtlichen Bestimmungen § 72a Abs. 5 SGB VIII, insbesondere zur Löschung der Daten nach Beendigung der Tätigkeit.</li>
                 <li>Die/der Übungsleiter/in wird beitragspflichtiges Mitglied im TSV Much 1913 e.V.</li>
                 <li>Selbstauskunft über Tätigkeiten und Einnahmen als nebenberufliche/r Übungsleiter/in:
