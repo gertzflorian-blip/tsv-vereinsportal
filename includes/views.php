@@ -349,7 +349,7 @@ function tsvp_view_start($u)
     if (tsvp_is_vorstand($u)) {
         $pruefen = $wpdb->get_results($wpdb->prepare(
             "SELECT x.*, b.name AS person FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id
-             WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
+             WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 50",
             $u->id
         ));
     } elseif (tsvp_is_al($u) && $u->abteilung_id) {
@@ -407,6 +407,8 @@ function tsvp_view_start($u)
 
     $auszahlen_n = 0;
     $auszahlen_summe = 0.0;
+    $eigene_offen = [];
+    $zur_auszahlung = [];
     if (tsvp_is_vorstand($u)) {
         // Der Vorstand darf auch eigene Anträge genehmigen – daher alle offenen.
         $antraege_pruefen = $wpdb->get_results(
@@ -417,6 +419,21 @@ function tsvp_view_start($u)
         $b = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $ant WHERE status = 'genehmigt'");
         $auszahlen_n     = (int) $a->n + (int) $b->n;
         $auszahlen_summe = (float) $a->s + (float) $b->s;
+        // Offene Abrechnungen, die (noch) nicht vom Vorstand selbst freigegeben werden dürfen: eigene
+        $eigene_offen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.*, b.name AS person FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id
+             WHERE x.status = 'eingereicht' AND x.benutzer_id = %d ORDER BY x.created_at ASC LIMIT 20",
+            $u->id
+        ));
+        // Freigegeben, wartet auf Auszahlung
+        $zur_auszahlung = $wpdb->get_results(
+            "SELECT 'abrechnung' AS art, x.id, x.betrag, x.monat, x.abteilung_id, x.stunden, '' AS zweck, b.name AS person, x.created_at
+               FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id WHERE x.status = 'freigegeben'
+             UNION ALL
+             SELECT 'antrag' AS art, x.id, x.betrag, '' AS monat, x.abteilung_id, 0 AS stunden, x.zweck, b.name AS person, x.created_at
+               FROM $ant x LEFT JOIN $ben b ON b.id = x.benutzer_id WHERE x.status = 'genehmigt'
+             ORDER BY created_at ASC LIMIT 50"
+        );
     }
 
     $doks = tsvp_darf_dokumente($u) ? $wpdb->get_results(
@@ -459,16 +476,16 @@ function tsvp_view_start($u)
             </div>
         <?php endif; ?>
         <?php if (tsvp_is_vorstand($u)) : ?>
-            <div class="tsvp-stat">
+            <a class="tsvp-stat" href="#tsvp-auszahlung">
                 <span>Bereit zur Auszahlung (<?php echo (int) $auszahlen_n; ?>)</span><strong><?php echo esc_html(tsvp_money($auszahlen_summe)); ?></strong>
-            </div>
+            </a>
         <?php endif; ?>
     </div>
 
     <?php if (tsvp_darf_verwalten($u)) : ?>
         <section class="tsvp-section">
             <h3>Zu prüfen</h3>
-            <?php if (!$pruefen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen) : ?>
+            <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
             <?php else : ?>
                 <ul class="tsvp-list">
@@ -477,6 +494,14 @@ function tsvp_view_start($u)
                             <span class="tsvp-tag">Abrechnung</span>
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->person); ?></strong>
                                 <small><?php echo esc_html(tsvp_monat($r->monat) . ' · ' . tsvp_abteilung_name($r->abteilung_id) . ' · ' . tsvp_num($r->stunden) . ' Std.'); ?></small></span>
+                            <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
+                        </a></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($eigene_offen as $r) : ?>
+                        <li><a href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'id' => $r->id]); ?>">
+                            <span class="tsvp-tag">Abrechnung</span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($r->person); ?> <span class="tsvp-muted">(deine eigene)</span></strong>
+                                <small><?php echo esc_html(tsvp_monat($r->monat) . ' · ' . tsvp_abteilung_name($r->abteilung_id) . ' · Freigabe durch Abteilungsleitung oder anderes Vorstandsmitglied'); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
                         </a></li>
                     <?php endforeach; ?>
@@ -502,6 +527,26 @@ function tsvp_view_start($u)
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->bezeichnung); ?></strong>
                                 <small><?php echo esc_html($r->kursleiter . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->gesamt)); ?></span>
+                        </a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if (tsvp_is_vorstand($u)) : ?>
+        <section class="tsvp-section" id="tsvp-auszahlung">
+            <h3>Zur Auszahlung freigegeben</h3>
+            <?php if (!$zur_auszahlung) : ?>
+                <?php tsvp_empty('Nichts offen', 'Freigegebene Abrechnungen und genehmigte Auszahlungsanträge erscheinen hier, bis sie als ausgezahlt markiert sind.'); ?>
+            <?php else : ?>
+                <ul class="tsvp-list">
+                    <?php foreach ($zur_auszahlung as $r) : $ist_abr = $r->art === 'abrechnung'; ?>
+                        <li><a href="<?php echo tsvp_link(['bereich' => $ist_abr ? 'abrechnungen' : 'auszahlungen', 'id' => $r->id]); ?>">
+                            <span class="tsvp-tag<?php echo $ist_abr ? '' : ' tsvp-tag--alt'; ?>"><?php echo $ist_abr ? 'Abrechnung' : 'Auszahlung'; ?></span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($ist_abr ? $r->person : $r->zweck); ?></strong>
+                                <small><?php echo esc_html(($ist_abr ? tsvp_monat($r->monat) . ' · ' . tsvp_num($r->stunden) . ' Std.' : $r->person) . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
+                            <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
                         </a></li>
                     <?php endforeach; ?>
                 </ul>
