@@ -977,3 +977,45 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-anl-leer { padding: 2.5rem 1.5rem; }
 .tsvp .tsvp-anl-leer p { max-width: 560px; margin-left: auto; margin-right: auto; }
 .tsvp .tsvp-anl-leer__btn { margin-top: 1rem; padding: .75rem 1.6rem; font-size: 1rem; }
+
+/* Abteilungen: Kacheln + Seite je Abteilung ---------------------------- */
+.tsvp .tsvp-abtraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.tsvp .tsvp-abtkachel { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--tsvp-line); border-radius: 14px; background: var(--tsvp-card);
+    color: var(--tsvp-ink) !important; text-decoration: none !important; transition: border-color .15s, box-shadow .15s, transform .15s; min-height: 150px; }
+.tsvp a.tsvp-abtkachel:hover { border-color: var(--tsvp-accent); box-shadow: 0 6px 18px rgba(22, 32, 44, .08); transform: translateY(-1px); }
+.tsvp .tsvp-abtkachel__kopf { display: flex; align-items: center; gap: 10px; }
+.tsvp .tsvp-abtkachel__kopf strong { font-size: 1.08rem; line-height: 1.25; }
+.tsvp .tsvp-abtkachel__leitung { font-size: .88rem; color: var(--tsvp-muted); flex: 1; }
+.tsvp .tsvp-abtkachel__fuss { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--tsvp-line); font-size: .9rem; }
+.tsvp .tsvp-abtkachel--ohne { background: #f7f9fc; border-style: dashed; }
+.tsvp .tsvp-abtkachel--neu { border-style: dashed; background: transparent; justify-content: center; }
+.tsvp .tsvp-abtkachel--neu summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--tsvp-accent); }
+.tsvp .tsvp-abtkachel--neu summary::-webkit-details-marker { display: none; }
+.tsvp .tsvp-abtkachel--neu[open] summary { flex-direction: row; justify-content: flex-start; margin-bottom: 8px; }
+.tsvp .tsvp-abtkachel__plus { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tsvp-accent-soft); font-size: 1.5rem; font-weight: 400; line-height: 1; }
+.tsvp .tsvp-abtkachel--neu form { margin: 0; }
+.tsvp .tsvp-abtseite__kopf { align-items: flex-start; }
+.tsvp .tsvp-abtseite__titel { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.tsvp .tsvp-abtseite__titel h2 { margin: 0; }
+.tsvp .tsvp-abtseite__titel p { margin: .25rem 0 0; }
+.tsvp .tsvp-abtseite__titel .tsvp-abtzeile__icon { margin-top: 2px; }
+.tsvp .tsvp-abtseite__umbenennen { margin: 0; gap: .5rem; }
+.tsvp .tsvp-abtseite__umbenennen input { margin: 0; min-width: 220px; }
+.tsvp .tsvp-abtseite__aktionen { align-self: center; }
+.tsvp .tsvp-abtseite__aktionen form { margin: 0; }
+.tsvp .tsvp-abtseite__hinweis { display: flex; align-items: center; gap: .6rem; margin: 0 0 .8rem; font-size: .92rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-abtseite__loeschen { margin-top: 1rem; display: block; text-align: center; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-abtraster { grid-template-columns: 1fr; gap: 10px; }
+    .tsvp .tsvp-abtkachel { min-height: 0; }
+    .tsvp .tsvp-abtseite__aktionen { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .tsvp .tsvp-abtseite__aktionen > *, .tsvp .tsvp-abtseite__aktionen .tsvp-btn { width: 100%; justify-content: center; text-align: center; }
+    .tsvp .tsvp-abtseite__umbenennen input { min-width: 0; flex: 1; }
+}
+.tsvp .tsvp-abtseite__tabelle th, .tsvp .tsvp-abtseite__tabelle td { padding-left: .6rem; padding-right: .6rem; }
+.tsvp .tsvp-abtseite__tabelle td:first-child, .tsvp .tsvp-abtseite__tabelle th:first-child { padding-left: 1rem; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-pagehead__actions.tsvp-abtseite__aktionen { display: grid !important; grid-auto-flow: row !important; grid-template-columns: 1fr 1fr !important; grid-auto-columns: auto !important; gap: .5rem; }
+    .tsvp .tsvp-abtseite__aktionen > .tsvp-btn--primary { grid-column: 1 / -1; }
+    .tsvp .tsvp-abtseite__aktionen .tsvp-btn { white-space: nowrap; font-size: .9rem; padding-left: .4rem; padding-right: .4rem; }
+}

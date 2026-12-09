@@ -1308,9 +1308,14 @@ function tsvp_view_verwaltung($u)
         tsvp_view_person_form($u, $_GET['person'] === 'neu' ? 0 : absint($_GET['person']));
         return;
     }
+    if ($tab === 'abteilungen') {
+        // Abteilungen werden jetzt direkt unter „Abteilungen“ angelegt und umbenannt
+        tsvp_view_abteilungen_uebersicht($u);
+        return;
+    }
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Verwaltung</h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u) ? 'Zugänge, Rollen und Abteilungen verwalten.' : 'Übungsleitungen deiner Abteilung verwalten.'; ?></p></div>
+        <div><h2>Verwaltung</h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u) ? 'Alle Personen, Zugänge und Rollen – Abteilungen findest du unter „Abteilungen“.' : 'Übungsleitungen deiner Abteilung verwalten.'; ?></p></div>
         <?php if ($tab === 'personen') : ?>
             <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => 'neu']); ?>">+ Person anlegen</a></div>
         <?php endif; ?>
@@ -1318,7 +1323,6 @@ function tsvp_view_verwaltung($u)
     <?php if (tsvp_is_vorstand($u)) : ?>
         <div class="tsvp-chips">
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
-            <a class="<?php echo $tab === 'abteilungen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']); ?>">Abteilungen</a>
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
             <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>
             <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
@@ -1342,7 +1346,7 @@ function tsvp_view_personen($u)
 {
     global $wpdb;
     if (tsvp_is_vorstand($u) && !tsvp_abteilungen()) {
-        echo '<div class="tsvp-notice tsvp-notice--warn">Tipp: Lege zuerst unter <a href="' . tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']) . '">Abteilungen</a> eure Abteilungen an – dann kannst du Personen zuordnen.</div>';
+        echo '<div class="tsvp-notice tsvp-notice--warn">Tipp: Lege zuerst unter <a href="' . tsvp_link(['bereich' => 'abteilungen']) . '">Abteilungen</a> eure Abteilungen an – dann kannst du Personen zuordnen.</div>';
     }
     $tab = tsvp_t('benutzer');
     if (tsvp_is_vorstand($u)) {
@@ -1649,7 +1653,8 @@ function tsvp_view_person_form($u, $id)
     $p   = $id ? tsvp_get_benutzer($id) : null;
     $von = (isset($_GET['von']) && $_GET['von'] === 'abteilungen' && tsvp_is_vorstand($u)) ? 'abteilungen' : '';
     if ($von) {
-        tsvp_back('Abteilungen', ['bereich' => 'abteilungen']);
+        $zur_abt = $p ? ((int) $p->abteilung_id ?: 'ohne') : (absint($_GET['abteilung'] ?? 0) ?: '');
+        tsvp_back($zur_abt && $zur_abt !== 'ohne' ? tsvp_abteilung_name($zur_abt) : 'Abteilungen', array_filter(['bereich' => 'abteilungen', 'abt' => $zur_abt]));
     } else {
         tsvp_back('Verwaltung', ['bereich' => 'verwaltung']);
     }
@@ -1856,60 +1861,195 @@ function tsvp_view_abteilungen_uebersicht($u)
         'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','al_ul','uebungsleiter') ORDER BY aktiv DESC, name"
     );
     $nach = [];
-    $n_al = 0;
-    $n_uel = 0;
     foreach ($personen as $p) {
         $a = isset($abteilungen[(int) $p->abteilung_id]) ? (int) $p->abteilung_id : 0;
-        // „Abteilungsleitung & Übungsleitung“ erscheint bei der Leitung und bei den Übungsleitern.
-        $als = $p->rolle === 'al_ul' ? ['abteilungsleiter', 'uebungsleiter'] : [$p->rolle];
-        foreach ($als as $r) {
-            $nach[$a][$r][] = $p;
-            if ((int) $p->aktiv) {
-                $r === 'abteilungsleiter' ? $n_al++ : $n_uel++;
-            }
+        $nach[$a][] = $p;
+    }
+
+    // Eine Abteilung geöffnet?
+    if (isset($_GET['abt'])) {
+        $abt = $_GET['abt'] === 'ohne' ? 0 : absint($_GET['abt']);
+        if ($abt === 0 || isset($abteilungen[$abt])) {
+            tsvp_view_abteilung_seite($u, $abt, $abt ? $abteilungen[$abt] : 'Ohne Abteilung', $nach[$abt] ?? []);
+            return;
         }
     }
-    $verwalten = tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']);
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Abteilungen</h2><p class="tsvp-muted">Alle Abteilungen mit ihrer Leitung und ihren Übungsleitern.</p></div>
-        <div class="tsvp-pagehead__actions"><a class="tsvp-btn" href="<?php echo $verwalten; ?>">Abteilungen verwalten</a></div>
+        <div><h2>Abteilungen</h2><p class="tsvp-muted">Tippe auf eine Abteilung, um ihre Übungsleitungen zu sehen.</p></div>
+    </div>
+    <div class="tsvp-abtraster">
+        <?php foreach ($abteilungen as $id => $name) :
+            tsvp_abteilung_kachel($id, $name, $nach[$id] ?? []);
+        endforeach;
+        if (!empty($nach[0])) {
+            tsvp_abteilung_kachel(0, 'Ohne Abteilung', $nach[0]);
+        } ?>
+        <details class="tsvp-abtkachel tsvp-abtkachel--neu">
+            <summary><span class="tsvp-abtkachel__plus">+</span><strong>Abteilung anlegen</strong></summary>
+            <form method="post" class="tsvp-form">
+                <?php tsvp_form_fields('abteilung_speichern'); ?>
+                <input type="hidden" name="von" value="abteilungen">
+                <label>Name der Abteilung<input type="text" name="name" maxlength="120" required placeholder="z. B. Turnen"></label>
+                <button class="tsvp-btn tsvp-btn--primary tsvp-btn--block">Anlegen</button>
+            </form>
+        </details>
     </div>
     <?php
-    if (!$abteilungen) {
-        tsvp_empty('Noch keine Abteilungen', 'Lege unter „Verwaltung → Abteilungen“ eure Abteilungen an.');
-        echo '<p class="tsvp-center"><a class="tsvp-btn tsvp-btn--primary" href="' . $verwalten . '">+ Abteilung anlegen</a></p>';
-        return;
+}
+
+/** Personen einer Abteilung mit Status; Leitung zuerst. Liefert [$leitung[], $zeilen[[p, st]], $offen]. */
+function tsvp_abteilung_leute($leute)
+{
+    usort($leute, function ($a, $b) {
+        $r = ['abteilungsleiter' => 0, 'al_ul' => 1, 'uebungsleiter' => 2];
+        return ((int) $b->aktiv - (int) $a->aktiv) ?: (($r[$a->rolle] ?? 9) - ($r[$b->rolle] ?? 9)) ?: strcasecmp($a->name, $b->name);
+    });
+    $leitung = [];
+    $zeilen  = [];
+    $offen   = 0;
+    foreach ($leute as $p) {
+        if (in_array($p->rolle, ['abteilungsleiter', 'al_ul'], true) && (int) $p->aktiv) {
+            $leitung[] = $p;
+        }
+        $st = tsvp_person_status($p);
+        if ((int) $p->aktiv || tsvp_ist_registrierung_offen($p)) {
+            foreach (['vertrag', 'fz', 'lizenz', 'zugang'] as $k) {
+                if (in_array($st[$k][0], ['rot', 'gelb'], true)) {
+                    $offen++;
+                    break;
+                }
+            }
+        }
+        $zeilen[] = [$p, $st];
     }
-    $ohne_leitung = count(array_filter(array_keys($abteilungen), function ($id) use ($nach) {
-        return empty($nach[$id]['abteilungsleiter']);
-    }));
+    return [$leitung, $zeilen, $offen];
+}
+
+function tsvp_abteilung_kachel($id, $name, $leute)
+{
+    list($leitung, $zeilen, $offen) = tsvp_abteilung_leute($leute);
+    $n_ul = count(array_filter($leute, function ($p) { return (int) $p->aktiv && in_array($p->rolle, ['uebungsleiter', 'al_ul'], true); }));
+    $link = tsvp_link(['bereich' => 'abteilungen', 'abt' => $id ?: 'ohne']);
     ?>
-    <div class="tsvp-abtkopf">
-    <div class="tsvp-abtstats">
-        <div><strong><?php echo count($abteilungen); ?></strong><span>Abteilungen</span></div>
-        <div><strong><?php echo $n_al; ?></strong><span>Abteilungsleitungen</span></div>
-        <div><strong><?php echo $n_uel; ?></strong><span>Übungsleiter</span></div>
-        <?php if ($ohne_leitung) : ?>
-            <div class="is-warn"><strong><?php echo $ohne_leitung; ?></strong><span>ohne Leitung</span></div>
+    <a class="tsvp-abtkachel<?php echo $id ? '' : ' tsvp-abtkachel--ohne'; ?>" href="<?php echo $link; ?>">
+        <span class="tsvp-abtkachel__kopf">
+            <span class="tsvp-abtzeile__icon"><?php echo tsvp_abteilung_icon($id ? $name : ''); ?></span>
+            <strong><?php echo esc_html($name); ?></strong>
+        </span>
+        <span class="tsvp-abtkachel__leitung"><?php
+            if ($leitung) {
+                echo 'Leitung: ' . esc_html(implode(', ', array_map(function ($p) { return $p->name; }, $leitung)));
+            } elseif ($id) {
+                echo '<span class="tsvp-abtzeile__warn">Keine Leitung festgelegt</span>';
+            } else {
+                echo 'Personen ohne Abteilung';
+            } ?></span>
+        <span class="tsvp-abtkachel__fuss">
+            <span><strong><?php echo (int) $n_ul; ?></strong> <?php echo $n_ul === 1 ? 'Übungsleitung' : 'Übungsleitungen'; ?></span>
+            <?php if ($offen) : ?>
+                <span class="tsvp-st tsvp-st--gelb" title="Personen mit fehlendem/ablaufendem Vertrag, Führungszeugnis, Lizenz oder offenem Zugang"><?php echo (int) $offen; ?> offen</span>
+            <?php else : ?>
+                <span class="tsvp-st tsvp-st--gruen">alles ok</span>
+            <?php endif; ?>
+        </span>
+    </a>
+    <?php
+}
+
+/** Seite einer Abteilung: Leitung, Aktionen und alle Übungsleitungen als Liste. */
+function tsvp_view_abteilung_seite($u, $id, $name, $leute)
+{
+    list($leitung, $zeilen, $offen) = tsvp_abteilung_leute($leute);
+    $neu = function ($rolle) use ($id) {
+        return tsvp_link(['bereich' => 'verwaltung', 'person' => 'neu', 'abteilung' => $id, 'rolle' => $rolle, 'von' => 'abteilungen']);
+    };
+    $umbenennen = $id && isset($_GET['umbenennen']);
+    tsvp_back('Abteilungen', ['bereich' => 'abteilungen']);
+    ?>
+    <div class="tsvp-pagehead tsvp-abtseite__kopf">
+        <div class="tsvp-abtseite__titel">
+            <span class="tsvp-abtzeile__icon"><?php echo tsvp_abteilung_icon($id ? $name : ''); ?></span>
+            <div>
+                <?php if ($umbenennen) : ?>
+                    <form method="post" class="tsvp-form tsvp-form--row tsvp-abtseite__umbenennen">
+                        <?php tsvp_form_fields('abteilung_speichern'); ?>
+                        <input type="hidden" name="id" value="<?php echo (int) $id; ?>">
+                        <input type="hidden" name="von" value="abteilungen">
+                        <input type="text" name="name" value="<?php echo esc_attr($name); ?>" required maxlength="120" aria-label="Name der Abteilung">
+                        <button class="tsvp-btn tsvp-btn--primary tsvp-btn--sm">Speichern</button>
+                        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'abteilungen', 'abt' => $id]); ?>">Abbrechen</a>
+                    </form>
+                <?php else : ?>
+                    <h2><?php echo esc_html($name); ?></h2>
+                <?php endif; ?>
+                <p class="tsvp-muted"><?php
+                    if ($leitung) {
+                        echo 'Leitung: ' . implode(', ', array_map(function ($p) {
+                            return '<strong>' . esc_html($p->name) . '</strong> · <a href="mailto:' . esc_attr($p->email) . '">' . esc_html($p->email) . '</a>';
+                        }, $leitung));
+                    } elseif ($id) {
+                        echo '<span class="tsvp-abtzeile__warn">Keine Leitung festgelegt</span>';
+                    } else {
+                        echo 'Personen, die keiner Abteilung zugeordnet sind.';
+                    } ?></p>
+            </div>
+        </div>
+        <?php if ($id) : ?>
+            <div class="tsvp-pagehead__actions tsvp-abtseite__aktionen">
+                <a class="tsvp-btn tsvp-btn--primary" href="<?php echo $neu('uebungsleiter'); ?>">+ Übungsleitung</a>
+                <?php if (!$leitung) : ?><a class="tsvp-btn" href="<?php echo $neu('abteilungsleiter'); ?>">+ Leitung festlegen</a><?php endif; ?>
+                <form method="post" class="tsvp-form--inline">
+                    <?php tsvp_form_fields('ansicht'); ?>
+                    <input type="hidden" name="abteilung_id" value="<?php echo (int) $id; ?>">
+                    <button type="submit" class="tsvp-btn" title="Das Portal so ansehen, wie es die Abteilungsleitung sieht">Als Leitung ansehen</button>
+                </form>
+                <?php if (!$umbenennen) : ?><a class="tsvp-btn tsvp-btn--ghost" href="<?php echo tsvp_link(['bereich' => 'abteilungen', 'abt' => $id, 'umbenennen' => 1]); ?>">Umbenennen</a><?php endif; ?>
+            </div>
         <?php endif; ?>
     </div>
+
+    <?php if (!$zeilen) : ?>
+        <div class="tsvp-empty"><strong>Noch niemand eingetragen</strong><p>Lege die erste Übungsleitung dieser Abteilung an.</p>
+            <?php if ($id) : ?><a class="tsvp-btn tsvp-btn--primary" href="<?php echo $neu('uebungsleiter'); ?>">+ Übungsleitung anlegen</a><?php endif; ?></div>
+        <?php if ($id) : ?>
+            <form method="post" class="tsvp-form--inline tsvp-abtseite__loeschen">
+                <?php tsvp_form_fields('abteilung_loeschen'); ?>
+                <input type="hidden" name="id" value="<?php echo (int) $id; ?>">
+                <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" data-confirm="Abteilung „<?php echo esc_attr($name); ?>“ löschen?">Abteilung löschen</button>
+            </form>
+        <?php endif; ?>
+        <?php return;
+    endif; ?>
+
+    <?php if ($offen) : ?>
+        <p class="tsvp-abtseite__hinweis"><span class="tsvp-st tsvp-st--gelb"><?php echo (int) $offen; ?> offen</span> Bei <?php echo (int) $offen; ?> <?php echo $offen === 1 ? 'Person fehlt' : 'Personen fehlt'; ?> etwas oder läuft bald ab – gelb und rot markiert.</p>
+    <?php endif; ?>
+
+    <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle tsvp-abtseite__tabelle">
+        <thead><tr>
+            <th>Person</th><th>Rolle</th><th class="num">Satz</th>
+            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($zeilen as $z) :
+            list($r, $st) = $z;
+            $link = tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id, 'von' => 'abteilungen']); ?>
+            <tr class="is-klickbar <?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?>" data-href="<?php echo $link; ?>">
+                <td class="tsvp-ptabelle__person"><div>
+                    <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($r->name, 0, 1))); ?></span>
+                    <span><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><small><?php echo esc_html($r->email); ?></small></span>
+                </div></td>
+                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
+                <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
+                <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.', 'zugang' => 'Zugang'] as $k => $l) : ?>
+                    <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
+                <?php endforeach; ?>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
     <?php
-    ?>
-    <div class="tsvp-abtliste__werkzeug">
-        <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" onclick="document.querySelectorAll('.tsvp-abtzeile').forEach(function(d){d.open=true})">Alle aufklappen</button>
-        <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" onclick="document.querySelectorAll('.tsvp-abtzeile').forEach(function(d){d.open=false})">Alle zuklappen</button>
-    </div>
-    </div>
-    <div class="tsvp-abtliste">
-    <?php
-    foreach ($abteilungen as $id => $name) {
-        tsvp_abteilung_zeile($id, $name, $nach[$id] ?? []);
-    }
-    if (!empty($nach[0])) {
-        tsvp_abteilung_zeile(0, 'Ohne Abteilung', $nach[0]);
-    }
-    echo '</div>';
 }
 
 /** Eine Abteilung als aufklappbare Zeile: oben die Übersicht, aufgeklappt eine saubere Tabelle. */

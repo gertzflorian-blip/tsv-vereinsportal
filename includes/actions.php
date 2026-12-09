@@ -848,7 +848,7 @@ function tsvp_action_benutzer_speichern($u)
         }
         if ($freischalten) {
             tsvp_mail_freigeschaltet(tsvp_get_benutzer($id));
-            tsvp_redirect(['bereich' => $von ?: 'verwaltung', 'tsvp_msg' => 'freigeschaltet']);
+            tsvp_redirect(array_filter(['bereich' => $von ?: 'verwaltung', 'abt' => $von ? ($abteilung ?: 'ohne') : null, 'tsvp_msg' => 'freigeschaltet']));
         }
     } else {
         $daten['created_at'] = tsvp_now();
@@ -861,7 +861,7 @@ function tsvp_action_benutzer_speichern($u)
     if (tsvp_post('einladen') && $aktiv) {
         $msg = tsvp_send_link(tsvp_get_benutzer($id), 'einladung') ? 'eingeladen' : 'mail_fehler';
     }
-    tsvp_redirect(['bereich' => $von ?: 'verwaltung', 'tsvp_msg' => $msg]);
+    tsvp_redirect(array_filter(['bereich' => $von ?: 'verwaltung', 'abt' => $von ? ($abteilung ?: 'ohne') : null, 'tsvp_msg' => $msg]));
 }
 
 function tsvp_action_benutzer_einladen($u)
@@ -877,7 +877,7 @@ function tsvp_action_benutzer_einladen($u)
 function tsvp_action_abteilung_speichern($u)
 {
     global $wpdb;
-    $zurueck = ['bereich' => 'verwaltung', 'tab' => 'abteilungen'];
+    $zurueck = ['bereich' => 'abteilungen'];
     if (!tsvp_is_vorstand($u)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
     }
@@ -890,14 +890,15 @@ function tsvp_action_abteilung_speichern($u)
         $wpdb->update(tsvp_t('abteilungen'), ['name' => $name], ['id' => $id]);
     } else {
         $wpdb->insert(tsvp_t('abteilungen'), ['name' => $name, 'created_at' => tsvp_now()]);
+        $id = (int) $wpdb->insert_id;
     }
-    tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
+    tsvp_redirect($zurueck + ['abt' => $id, 'tsvp_msg' => 'gespeichert']);
 }
 
 function tsvp_action_abteilung_loeschen($u)
 {
     global $wpdb;
-    $zurueck = ['bereich' => 'verwaltung', 'tab' => 'abteilungen'];
+    $zurueck = ['bereich' => 'abteilungen'];
     if (!tsvp_is_vorstand($u)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
     }

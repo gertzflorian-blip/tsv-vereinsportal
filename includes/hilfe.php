@@ -227,7 +227,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Abteilungen und Personen', [
-            ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> siehst du jede Abteilung mit Leitung und Übungsleitungen – aufklappen für Vertrag, Führungszeugnis und Zugang je Person.'],
+            ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> steht jede Abteilung als Kachel mit Leitung, Zahl der Übungsleitungen und offenen Punkten. Antippen öffnet die Liste aller Übungsleitungen mit Vertrag, Führungszeugnis, Lizenz, Nutzungsbedingungen und Zugang. Dort auch: <strong>„+ Übungsleitung“</strong>, <strong>„Als Leitung ansehen“</strong> und <strong>„Umbenennen“</strong>. Neue Abteilung: Kachel <strong>„+ Abteilung anlegen“</strong>.'],
             ['Personen', '<strong>Verwaltung → Personen</strong>: anlegen, Rolle wählen (Übungsleitung, Abteilungsleitung, Abteilungsleitung & Übungsleitung, Vorstand mit Funktion), Lizenzen, Führungszeugnis und Zugang pflegen. Sortieren und filtern über die Leiste oben.'],
             ['Verträge', 'Gibt es in einer Abteilung keine Leitung, unterschreibst du Verträge für den Verein.'],
         ], false, '', 'vorstand');
@@ -239,7 +239,6 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Einstellungen in der Verwaltung', [
-            ['Abteilungen', 'Abteilungen anlegen, umbenennen und löschen.'],
             ['Lizenzen', 'Individuelle Lizenzen mit eigenem Stundensatz anlegen – auf Wunsch nur für eine Abteilung und eine bestimmte Person sichtbar.'],
             ['Nutzungsbedingungen', 'Text ändern. Mit einer neuen Version müssen alle beim nächsten Anmelden erneut zustimmen.'],
             ['E-Mail', 'Absendername und -adresse der Portal-Mails und die Kontaktadresse festlegen.'],
@@ -258,7 +257,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Ansicht einer Abteilungsleitung', [
-            ['Wechseln', 'Auf der Startseite bei <strong>„Ansicht als Abteilungsleitung“</strong> eine Abteilung wählen oder unter „Abteilungen“ auf <strong>„Als Leitung ansehen“</strong>.'],
+            ['Wechseln', 'Auf der Startseite bei <strong>„Ansicht als Abteilungsleitung“</strong> eine Abteilung wählen oder unter „Abteilungen“ die Abteilung öffnen und <strong>„Als Leitung ansehen“</strong>.'],
             ['Zurück', 'Über den gelben Balken oben: <strong>„← Zurück zur Vorstandsansicht“</strong>. In der Vorschau lässt sich nichts ändern.'],
         ], false, '', 'vorstand');
         ?>
