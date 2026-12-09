@@ -414,14 +414,6 @@ function tsvp_view_hallen_erinnerung($u)
         <summary><strong>Erinnerungen an die Abteilungsleitungen</strong>
             <span class="tsvp-muted">– automatisch <?php echo (int) TSVP_HALLEN_VORLAUF; ?> Tage vor jeder Sperrung</span></summary>
         <p class="tsvp-muted">Alle Abteilungsleitungen bekommen <?php echo (int) TSVP_HALLEN_VORLAUF; ?> Tage vor einer Hallensperrung eine E-Mail mit den betroffenen TSV-Gruppen (die eigene Abteilung ist hervorgehoben) und als Zusatzinfo alle weiteren Sperrungen der nächsten <?php echo (int) TSVP_HALLEN_AUSBLICK; ?> Tage.</p>
-        <form method="post" class="tsvp-form tsvp-form--row">
-            <?php tsvp_form_fields('hallen_test'); ?>
-            <label>Test-Mail an die Abteilungsleitung von
-                <select name="abteilung_id"><?php foreach (tsvp_abteilungen() as $id => $name) : ?><option value="<?php echo (int) $id; ?>"<?php selected(mb_strtolower($name), 'badminton'); ?>><?php echo esc_html($name); ?></option><?php endforeach; ?></select>
-            </label>
-            <button class="tsvp-btn">Test-Mail senden</button>
-        </form>
-        <p class="tsvp-muted tsvp-small">Die Test-Mail nimmt die nächste anstehende Sperrung als Beispiel.</p>
         <?php $r = get_option('tsvp_hallen_rundmail'); ?>
         <form method="post" class="tsvp-form tsvp-form--row" onsubmit="return confirm('Jetzt eine Übersicht der bevorstehenden Sperrungen an ALLE Abteilungsleitungen senden?');">
             <?php tsvp_form_fields('hallen_alle'); ?>
