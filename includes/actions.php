@@ -305,6 +305,7 @@ function tsvp_action_abrechnung_speichern($u)
         $satz   = count($saetze) === 1 ? reset($saetze) : 0;   // 0 = unterschiedliche Sätze je Termin
         $lizenz_text = implode(', ', $labels);
     }
+    $direkt = tsvp_is_al($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
     $wpdb->insert(tsvp_t('abrechnungen'), [
         'benutzer_id'  => $u->id,
         'abteilung_id' => $abteilung,
@@ -319,10 +320,15 @@ function tsvp_action_abrechnung_speichern($u)
         'betrag'       => $verguetung + $fahrt_betrag,
         'unterschrift' => $sig,
         'bemerkung'    => sanitize_textarea_field(tsvp_post('bemerkung')),
-        'status'       => 'eingereicht',
+        'status'       => $direkt ? 'freigegeben' : 'eingereicht',
         'kommentar'    => '',
         'created_at'   => tsvp_now(),
-    ]);
+    ] + ($direkt ? [
+        // Abteilungsleitung rechnet für die eigene Abteilung ab: keine zweite Prüfung, direkt zur Auszahlung
+        'unterschrift_freigabe' => $sig,
+        'freigabe_von'          => $u->id,
+        'freigabe_am'           => tsvp_now(),
+    ] : []));
     $id = (int) $wpdb->insert_id;
 
     $link   = tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id]);
@@ -333,16 +339,30 @@ function tsvp_action_abrechnung_speichern($u)
         'Fahrtkosten'=> $fahrt_betrag > 0 ? tsvp_money($fahrt_betrag) : '',
         'Betrag'     => tsvp_money($verguetung + $fahrt_betrag),
     ];
-    tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
-        'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
-        'Sie wird jetzt geprüft. Sobald sie freigegeben ist, bekommst du Bescheid.',
-    ], $fakten, $link, 'Abrechnung ansehen');
-    tsvp_mail_pruefer($abteilung, $u->id, 'Neue Abrechnung von ' . $u->name, [
-        'titel'  => 'Neue Abrechnung zur Prüfung',
-        'text'   => [$u->name . ' hat eine Übungsleiterabrechnung eingereicht. Bitte prüfe sie und gib sie mit deiner Unterschrift frei.'],
-        'fakten' => ['Von' => $u->name] + $fakten,
-        'button' => ['Jetzt prüfen', $link],
-    ]);
+    if ($direkt) {
+        tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
+            'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
+            'Als Abteilungsleitung ist sie direkt zur Auszahlung freigegeben. Der Vorstand kümmert sich jetzt um die Überweisung.',
+        ], $fakten, $link, 'Abrechnung ansehen');
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Abrechnung zur Auszahlung: ' . $u->name, [
+            'titel'  => 'Abrechnung zur Auszahlung freigegeben',
+            'text'   => [$u->name . ' hat als Abteilungsleitung eine eigene Übungsleiterabrechnung eingereicht. Sie ist damit direkt zur Auszahlung freigegeben.'],
+            'fakten' => ['Von' => $u->name] + $fakten,
+            'button' => ['Abrechnung öffnen', $link],
+            'ton'    => 'ok',
+        ]);
+    } else {
+        tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
+            'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
+            'Sie wird jetzt geprüft. Sobald sie freigegeben ist, bekommst du Bescheid.',
+        ], $fakten, $link, 'Abrechnung ansehen');
+        tsvp_mail_pruefer($abteilung, $u->id, 'Neue Abrechnung von ' . $u->name, [
+            'titel'  => 'Neue Abrechnung zur Prüfung',
+            'text'   => [$u->name . ' hat eine Übungsleiterabrechnung eingereicht. Bitte prüfe sie und gib sie mit deiner Unterschrift frei.'],
+            'fakten' => ['Von' => $u->name] + $fakten,
+            'button' => ['Jetzt prüfen', $link],
+        ]);
+    }
 
     tsvp_redirect(['bereich' => 'abrechnungen', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
 }
