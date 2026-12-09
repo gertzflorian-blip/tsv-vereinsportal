@@ -4,6 +4,9 @@ if (!defined('ABSPATH')) {
 }
 
 define('TSVP_COOKIE', 'tsvp_session');
+// Gesetzt, wenn sich ein WordPress-Admin im Portal abmeldet: Portal ignoriert dann den WordPress-Login,
+// WordPress selbst bleibt angemeldet (z. B. im anderen Tab).
+define('TSVP_COOKIE_WP_AUS', 'tsvp_wp_aus');
 
 /**
  * Aktuell angemeldete Person im Portal.
@@ -33,7 +36,7 @@ function tsvp_current_user()
         }
     }
 
-    if (!$user && is_user_logged_in() && current_user_can('manage_options')) {
+    if (!$user && empty($_COOKIE[TSVP_COOKIE_WP_AUS]) && is_user_logged_in() && current_user_can('manage_options')) {
         $user = tsvp_wp_admin_user();
         // Anmeldung über WordPress: „Letzter Login“ höchstens einmal pro Stunde aktualisieren
         if ($user && !empty($user->id) && (empty($user->last_login) || strtotime($user->last_login) < strtotime(tsvp_now()) - HOUR_IN_SECONDS)) {
@@ -136,6 +139,9 @@ function tsvp_login($email, $passwort)
     }
 
     delete_transient($key);
+    if (!empty($_COOKIE[TSVP_COOKIE_WP_AUS])) {
+        tsvp_wp_aus_cookie(false);
+    }
     if (password_needs_rehash($u->pass_hash, PASSWORD_DEFAULT)) {
         $wpdb->update(tsvp_t('benutzer'), ['pass_hash' => password_hash($passwort, PASSWORD_DEFAULT)], ['id' => $u->id]);
     }
@@ -173,9 +179,31 @@ function tsvp_set_cookie($value, $expires)
     ]);
 }
 
+/** Portal-Abmeldung ohne WordPress-Abmeldung merken (an) bzw. wieder aufheben (aus). */
+function tsvp_wp_aus_cookie($an)
+{
+    setcookie(TSVP_COOKIE_WP_AUS, $an ? '1' : '', [
+        'expires'  => $an ? time() + 30 * DAY_IN_SECONDS : time() - YEAR_IN_SECONDS,
+        'path'     => COOKIEPATH ?: '/',
+        'domain'   => COOKIE_DOMAIN ?: '',
+        'secure'   => is_ssl(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    if ($an) {
+        $_COOKIE[TSVP_COOKIE_WP_AUS] = '1';
+    } else {
+        unset($_COOKIE[TSVP_COOKIE_WP_AUS]);
+    }
+}
+
 function tsvp_logout()
 {
     global $wpdb;
+    // Nur über WordPress im Portal? Dann nur das Portal „vergessen“ lassen, WordPress bleibt angemeldet.
+    if (tsvp_via_wordpress() && is_user_logged_in()) {
+        tsvp_wp_aus_cookie(true);
+    }
     if (!empty($_COOKIE[TSVP_COOKIE])) {
         $hash = hash('sha256', sanitize_text_field(wp_unslash($_COOKIE[TSVP_COOKIE])));
         $wpdb->delete(tsvp_t('sessions'), ['token_hash' => $hash]);

@@ -192,7 +192,7 @@ function tsvp_view_login()
         </form>
         <p class="tsvp-small"><a href="<?php echo tsvp_link(['ansicht' => 'vergessen']); ?>">Passwort vergessen?</a></p>
         <p class="tsvp-small tsvp-muted">Noch keinen Zugang? <a href="<?php echo tsvp_link(['ansicht' => 'registrieren']); ?>"><strong>Jetzt registrieren</strong></a> – deine Abteilungsleitung bzw. der Vorstand schaltet dich dann frei.</p>
-        <p class="tsvp-small tsvp-wplogin"><a href="<?php echo esc_url(wp_login_url(tsvp_page_url())); ?>">Als Admin mit WordPress anmelden</a></p>
+        <p class="tsvp-small tsvp-wplogin"><a href="<?php echo tsvp_link(['tsvp_wp_login' => 1]); ?>">Als Admin mit WordPress anmelden</a></p>
     <?php }
     echo '</div></div>';
 }
@@ -253,11 +253,7 @@ function tsvp_view_app($u)
                 <span><?php echo esc_html($u->name); ?><small><?php echo esc_html($rolle); ?></small></span>
             </a>
             <a class="tsvp-hilfe-btn<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" title="Anleitung" aria-label="Anleitung"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg></a>
-            <?php if (tsvp_via_wordpress()) : ?>
-                <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo esc_url(wp_logout_url(tsvp_page_url(['tsvp_msg' => 'abgemeldet']))); ?>" title="Meldet dich auch bei WordPress ab">Abmelden</a>
-            <?php else : ?>
-                <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['tsvp_logout' => 1, 'n' => tsvp_nonce('logout')]); ?>">Abmelden</a>
-            <?php endif; ?>
+            <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['tsvp_logout' => 1, 'n' => tsvp_nonce('logout')]); ?>"<?php echo tsvp_via_wordpress() ? ' title="Meldet dich nur im Portal ab – WordPress bleibt angemeldet"' : ''; ?>>Abmelden</a>
         </div>
     </header>
     <nav class="tsvp-nav" aria-label="Bereiche">

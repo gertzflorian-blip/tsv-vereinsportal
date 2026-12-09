@@ -20,6 +20,16 @@ function tsvp_handle_requests()
         tsvp_redirect();
     }
 
+    // „Als Admin mit WordPress anmelden“: Portal-Abmeldung aufheben; ist WordPress schon angemeldet, direkt ins Portal
+    if (isset($_GET['tsvp_wp_login'])) {
+        tsvp_wp_aus_cookie(false);
+        if (is_user_logged_in() && current_user_can('manage_options')) {
+            tsvp_redirect();
+        }
+        wp_safe_redirect(wp_login_url(tsvp_page_url()));
+        exit;
+    }
+
     if (tsvp_is_portal_page()) {
         nocache_headers();
     }

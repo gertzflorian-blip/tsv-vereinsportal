@@ -94,9 +94,7 @@ function tsvp_nutzung_html($text)
 function tsvp_view_zustimmung($u)
 {
     $erneut = (int) ($u->zustimmung_version ?? 0) > 0;
-    $abmelden = tsvp_via_wordpress()
-        ? esc_url(wp_logout_url(tsvp_page_url(['tsvp_msg' => 'abgemeldet'])))
-        : tsvp_link(['tsvp_logout' => 1, 'n' => tsvp_nonce('logout')]);
+    $abmelden = tsvp_link(['tsvp_logout' => 1, 'n' => tsvp_nonce('logout')]);
     ?>
     <div class="tsvp-zustimmung">
         <div class="tsvp-auth__brand"><img class="tsvp-logo" src="<?php echo esc_url(TSVP_URL . 'assets/logo.png'); ?>" alt="TSV Much" width="47" height="64"><div><strong>Vereinsportal</strong><span><?php echo esc_html(get_bloginfo('name')); ?></span></div></div>
