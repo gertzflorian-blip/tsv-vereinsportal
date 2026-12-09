@@ -2022,6 +2022,7 @@ function tsvp_app_installieren_karte($start = false)
                 <p class="tsvp-muted">Das Portal bekommt ein eigenes Symbol und öffnet sich in einem eigenen Fenster. Es bleibt immer online und aktuell.</p>
                 <ul class="tsvp-appkarte__wege">
                     <li data-app-geraet="ios"><strong>iPhone / iPad (Safari):</strong> unten auf <em>Teilen</em> <span aria-hidden="true">⬆︎</span> → „Zum Home-Bildschirm“.</li>
+                    <li data-app-geraet="ios-chrome"><strong>iPhone / iPad (Chrome):</strong> oben rechts in der Adressleiste auf <em>Teilen</em> <span aria-hidden="true">⬆︎</span> → „Zum Home-Bildschirm“ (ggf. in der Liste etwas nach unten wischen).</li>
                     <li data-app-geraet="android"><strong>Android (Chrome):</strong> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</li>
                     <li data-app-geraet="pc"><strong>PC (Chrome oder Edge):</strong> in der Adressleiste rechts auf das Installieren-Symbol klicken – oder Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“ (Edge: … → „Apps“ → „Diese Website als App installieren“).</li>
                     <li data-app-geraet="mac"><strong>Mac (Safari):</strong> Menü <em>Ablage</em> → „Zum Dock hinzufügen“.</li>

@@ -424,7 +424,9 @@
     (function () {
         var ua = navigator.userAgent || '';
         var installiert = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        var geraet = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+        var istIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var geraet = istIos && /CriOS\//.test(ua) ? 'ios-chrome'
+            : istIos ? 'ios'
             : /Android/.test(ua) ? 'android'
             : /Firefox\//.test(ua) ? 'firefox'
             : /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Edg\//.test(ua) ? 'mac'
