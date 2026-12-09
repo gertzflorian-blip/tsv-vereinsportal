@@ -1786,8 +1786,10 @@ function tsvp_abteilung_person($p, $mit_satz = false)
         <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($p->rolle === 'al_ul') : ?><small>Leitung &amp; Übungsleitung</small><?php endif; ?><?php if ($mit_satz && (float) $p->stundensatz > 0) : ?><small><?php echo esc_html(tsvp_money($p->stundensatz)); ?> pro Stunde</small><?php endif; ?></span>
         <?php if (!(int) $p->aktiv) : ?>
             <span class="tsvp-badge tsvp-badge--inaktiv">Deaktiviert</span>
+        <?php elseif ($p->pass_hash === '' && !$p->wp_user_id && (!empty($p->eingeladen_am) || (string) ($p->token_hash ?? '') !== '')) : ?>
+            <span class="tsvp-badge tsvp-badge--eingereicht" title="Einladung verschickt, aber noch kein Passwort festgelegt">Eingeladen</span>
         <?php elseif ($p->pass_hash === '' && !$p->wp_user_id) : ?>
-            <span class="tsvp-badge tsvp-badge--eingereicht">Eingeladen</span>
+            <span class="tsvp-badge tsvp-badge--inaktiv" title="Es wurde noch keine Einladung verschickt">Nicht eingeladen</span>
         <?php endif; ?>
     </a>
     <?php

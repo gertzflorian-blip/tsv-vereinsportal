@@ -219,7 +219,6 @@ function tsvp_send_link($u, $art = 'einladung')
     $verein = get_bloginfo('name');
 
     if ($art === 'einladung') {
-        $GLOBALS['wpdb']->update(tsvp_t('benutzer'), ['eingeladen_am' => tsvp_now()], ['id' => $u->id]);
         $subject = 'Willkommen im Vereinsportal';
         $text    = [
             'titel'   => 'Willkommen im Vereinsportal!',
@@ -242,5 +241,10 @@ function tsvp_send_link($u, $art = 'einladung')
             'hinweis' => 'Der Link ist 7 Tage gültig. Falls du das nicht angefordert hast, kannst du diese E-Mail einfach ignorieren – dein bisheriges Passwort bleibt gültig.',
         ];
     }
-    return tsvp_mail($u->email, $subject, $text);
+    $ok = tsvp_mail($u->email, $subject, $text);
+    if ($ok && $art === 'einladung') {
+        // Nur vermerken, wenn die Einladung wirklich verschickt wurde
+        $GLOBALS['wpdb']->update(tsvp_t('benutzer'), ['eingeladen_am' => tsvp_now()], ['id' => $u->id]);
+    }
+    return $ok;
 }
