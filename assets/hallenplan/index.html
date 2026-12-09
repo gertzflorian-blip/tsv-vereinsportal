@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallenbelegung – TSV Much 1913</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="kopf">
+  <h1>Hallenbelegung<small>TSV Much 1913 e.V. · <span id="stand"></span></small></h1>
+  <div class="woche">
+    <button class="btn" id="vorher" title="Vorherige Woche">‹</button>
+    <strong id="wochenlabel"></strong>
+    <button class="btn" id="nachher" title="Nächste Woche">›</button>
+    <button class="btn" id="heute">Heute</button>
+  </div>
+  <button class="btn btn-bearbeiten" id="btn-bearbeiten" hidden>Bearbeiten</button>
+</header>
+
+<div class="leiste">
+  <div class="gruppe">
+    <button class="chip" data-modus="woche">Woche je Ort</button>
+    <button class="chip" data-modus="tag">Tag: alle Orte</button>
+    <button class="chip bearbeiten-only" data-modus="auswertung" id="btn-auswertung" hidden>Auswertung</button>
+  </div>
+  <div class="gruppe" id="auswahl"></div>
+  <div class="rechts">
+    <label class="schalter"><input type="checkbox" id="nurTsv"> Nur TSV Much</label>
+    <button class="btn bearbeiten-only" id="btn-belegung-neu">+ Belegung</button>
+    <button class="btn btn-primaer bearbeiten-only" id="btn-sperre-neu">+ Sperrung</button>
+    <button class="btn" id="drucken">Drucken</button>
+  </div>
+</div>
+
+<main class="haupt">
+  <section class="karte plan-karte">
+    <div class="plan-titel" id="plantitel"></div>
+    <div id="plan"></div>
+    <div class="legende" id="legende">
+      <span><i class="art-tsv"></i>TSV Much</span>
+      <span><i class="art-schule"></i>Schule / OGS</span>
+      <span><i class="art-extern"></i>Andere Nutzer</span>
+      <span><i class="art-oeffentlich"></i>Öffentlicher Badebetrieb</span>
+      <span><i style="background:var(--sperre-flaeche);border-color:var(--sperre)"></i>Gesperrt</span>
+      <span class="bearbeiten-only">Tipp: Auf einen Eintrag klicken zum Ändern, auf eine freie Stelle für eine neue Belegung.</span>
+    </div>
+  </section>
+  <aside class="seite">
+    <section class="karte">
+      <h3>Sperrungen</h3>
+      <div class="speicherstatus bearbeiten-only" id="speicherstatus" style="margin:-4px 0 12px"></div>
+      <div id="sperrliste"></div>
+    </section>
+    <section class="karte">
+      <h3>Einzeltermine &amp; Absagen</h3>
+      <div id="ausnahmeliste"></div>
+    </section>
+  </aside>
+</main>
+
+<!-- Details (Ansicht) -->
+<dialog id="details">
+  <div class="inhalt details">
+    <div id="details-inhalt"></div>
+    <div class="knoepfe"><button class="btn" id="details-schliessen">Schließen</button></div>
+  </div>
+</dialog>
+
+<!-- Sperrung -->
+<dialog id="dlg-sperre">
+  <form id="form-sperre" novalidate>
+    <h2 id="sperre-titel">Sperrung eintragen</h2>
+    <div class="feld"><span>Ort(e)</span><div class="ortwahl" id="sperre-orte"></div></div>
+    <div class="feld" id="sperre-teile-feld" hidden><span>Nur bestimmte Hallenteile?</span><div class="ortwahl" id="sperre-teile"></div><small>Keinen Teil gewählt = ganze Halle gesperrt</small></div>
+    <div class="reihe">
+      <label class="feld"><span>Datum</span><input type="date" name="von" required></label>
+      <label class="feld"><span>bis (optional)</span><input type="date" name="bis"><small>Nur bei mehreren Tagen, z. B. Ferien</small></label>
+    </div>
+    <label class="schalter"><input type="checkbox" name="ganztags"> ganztägig gesperrt</label>
+    <div class="reihe">
+      <label class="feld"><span>Uhrzeit von</span><input type="time" name="zeitVon" step="900"></label>
+      <label class="feld"><span>Uhrzeit bis</span><input type="time" name="zeitBis" step="900"></label>
+    </div>
+    <label class="feld"><span>Grund</span><input type="text" name="grund" placeholder="z. B. Gemeinde: Wahllokal" list="gruende"></label>
+    <datalist id="gruende">
+      <option value="Gemeinde: Veranstaltung"><option value="Gemeinde: Wahllokal"><option value="Reinigung"><option value="Reparatur"><option value="Schulveranstaltung"><option value="Turnier"><option value="Ferien">
+    </datalist>
+    <div class="knoepfe">
+      <button class="btn btn-gefahr links" id="sperre-loeschen">Löschen</button>
+      <button class="btn" data-schliessen>Abbrechen</button>
+      <button class="btn" id="sperre-weiter" title="Speichert und lässt Ort und Grund für die nächste Sperrung stehen">Speichern und nächste</button>
+      <button class="btn btn-primaer" id="sperre-speichern">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Belegung -->
+<dialog id="dlg-belegung">
+  <form id="form-belegung" novalidate>
+    <h2 id="belegung-titel">Belegung</h2>
+    <div class="feld" id="typ-feld"><span>Gilt für</span>
+      <div class="typwahl">
+        <label><input type="radio" name="typ" value="woche"> <span id="typ-woche-text">jede Woche</span></label>
+        <label><input type="radio" name="typ" value="einmal"> <span id="typ-einmal-text">nur an einem Datum</span></label>
+      </div>
+    </div>
+    <div class="reihe">
+      <label class="feld"><span>Ort</span><select name="ort"></select></label>
+      <label class="feld nur-woche"><span>Wochentag</span><select name="tag"></select></label>
+      <label class="feld nur-einmal"><span>Datum</span><input type="date" name="datum"></label>
+    </div>
+    <div class="feld" id="belegung-teile-feld" hidden><span>Hallenteil(e)</span><div class="ortwahl" id="belegung-teile"></div><small>Alle Teile = ganze Halle. Keinen gewählt = noch nicht zugeordnet</small></div>
+    <div class="reihe">
+      <label class="feld"><span>von</span><input type="time" name="von" step="300" required></label>
+      <label class="feld"><span>bis</span><input type="time" name="bis" step="300" required></label>
+    </div>
+    <div class="reihe">
+      <label class="feld"><span>Nutzer</span><input type="text" name="nutzer" required placeholder="z. B. TSV Much"></label>
+      <label class="feld"><span>Gruppe / Abteilung</span><input type="text" name="gruppe" placeholder="z. B. Badminton"></label>
+    </div>
+    <div class="reihe">
+      <label class="feld"><span>Art</span><select name="art"></select></label>
+      <label class="feld" id="abteilung-feld"><span>Abteilung</span><input type="text" name="abteilung" list="abteilungsliste"><small id="abteilung-hinweis"></small></label>
+    </div>
+    <datalist id="abteilungsliste"></datalist>
+    <div class="reihe nur-woche">
+      <label class="feld"><span>Gilt nur von (TT.MM.)</span><input type="text" name="saisonVon" placeholder="z. B. 01.10."></label>
+      <label class="feld"><span>bis (TT.MM.)</span><input type="text" name="saisonBis" placeholder="z. B. 31.03."></label>
+    </div>
+    <small class="hinweis nur-woche">Leer lassen, wenn die Belegung das ganze Jahr gilt. Für Sommer/Winter (z. B. Bogensport) jeweils eine eigene Belegung mit Zeitraum anlegen. Der Zeitraum gilt jedes Jahr.</small>
+    <small class="hinweis" id="hinweis-verlegen" hidden>Der Wochentermin bleibt unverändert. An diesem Datum wird er abgesagt und durch diesen Einzeltermin ersetzt.</small>
+    <label class="feld" id="absage-grund-feld" hidden><span>Grund (optional)</span><input type="text" name="absageGrund" placeholder="z. B. Turnier, Trainer krank"></label>
+    <label class="feld"><span>Hinweis</span><input type="text" name="hinweis" placeholder="z. B. Schlauch, nur Hallenteil"></label>
+    <div class="knoepfe">
+      <button class="btn btn-gefahr links" id="belegung-loeschen">Löschen</button>
+      <button class="btn" id="belegung-absagen" title="Nur dieser eine Termin fällt aus">Nur diesen Termin absagen</button>
+      <button class="btn" id="belegung-zuruecknehmen">Absage zurücknehmen</button>
+      <button class="btn" data-schliessen>Abbrechen</button>
+      <button class="btn btn-primaer" id="belegung-speichern">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="daten.js"></script>
+<script src="js/plan.js"></script>
+<!-- Für die Homepage-Ansicht diese beiden Dateien einfach weglassen: dann gibt es weder Bearbeiten noch Auswertung. -->
+<script src="js/bearbeiten.js"></script>
+<script src="js/auswertung.js"></script>
+<script>
+  Plan.laden(window.HALLENDATEN);
+  if (typeof Auswertung !== 'undefined') Auswertung.init();
+  Ansicht.init();
+  if (typeof Bearbeiten !== 'undefined') Bearbeiten.init();
+</script>
+</body>
+</html>

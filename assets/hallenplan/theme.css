@@ -1,0 +1,54 @@
+/* TSV-Much-Theme – abgeleitet aus dem Vereinslogo (Blau, Dunkelblau, Gelb, Weiß) */
+:root {
+  --bg: #eef3f9;            /* Seitenhintergrund */
+  --bg-sidebar: #1d3f7c;    /* Navigation (Dunkelblau aus dem Logorand) */
+  --bg-erhoben: #ffffff;    /* Karten, Dialoge */
+  --bg-eingabe: #ffffff;
+  --bg-leise: #f5f8fc;      /* Tabellenkopf, Hover */
+
+  --rand-neutral: #cfd9e6;
+  --rand: #0b7cc1;
+
+  --akzent: #0b7cc1;        /* Primär-Buttons, aktive Tabs (weißer Text: Kontrast ≈ 4,8:1) */
+  --akzent-hell: #095f94;   /* Hover, Links */
+  --akzent-dunkel: #07497a; /* Pressed */
+  --akzent-text: #ffffff;
+  --gelb: #fdea00;          /* Löwen-Gelb: nur kleine Markierungen */
+
+  --nav-text: #ffffff;
+  --nav-leise: #b9c8e4;
+
+  --text: #1b2733;
+  --text-leise: #566678;
+
+  --ok: #1f8f4e;
+  --warn: #b7791f;
+  --fehler: #c2410c;
+
+  --radius: 8px;
+  --radius-klein: 4px;
+  --schatten: 0 1px 2px rgba(20, 40, 80, 0.12), 0 4px 14px rgba(20, 40, 80, 0.08);
+  --fokus: 0 0 0 2px #fff, 0 0 0 4px var(--akzent);
+
+  --font-titel: "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif;
+  --font-text: "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", Consolas, monospace;
+}
+
+body { background: var(--bg); color: var(--text); font-family: var(--font-text); font-size: 15px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-titel); font-weight: 600; }
+a { color: var(--akzent-hell); }
+
+.karte { background: var(--bg-erhoben); border: 1px solid var(--rand-neutral); border-radius: var(--radius); box-shadow: var(--schatten); }
+
+.btn { border-radius: var(--radius-klein); border: 1px solid var(--rand-neutral); background: var(--bg-erhoben); color: var(--text); padding: 0.5rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--rand); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-primaer { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+.btn-primaer:hover { background: var(--akzent-hell); border-color: var(--akzent-hell); }
+.btn-primaer:active { background: var(--akzent-dunkel); }
+:focus-visible { outline: none; box-shadow: var(--fokus); }
+
+input, select, textarea { background: var(--bg-eingabe); border: 1px solid var(--rand-neutral); border-radius: var(--radius-klein); color: var(--text); }
+input:focus, select:focus, textarea:focus { border-color: var(--rand); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--akzent); }

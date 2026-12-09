@@ -609,3 +609,7 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-ptabelle__person > div { min-width: 0; }
     .tsvp .tsvp-ptabelle td[data-label]::before { content: attr(data-label); display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tsvp-muted); margin-bottom: 1px; }
 }
+
+/* Hallenplan (läuft im iframe) */
+.tsvp .tsvp-hallenplan { display: block; width: 100%; height: calc(100vh - 210px); min-height: 640px; border: 1px solid var(--tsvp-line); border-radius: 12px; background: #fff; }
+@media (max-width: 720px) { .tsvp .tsvp-hallenplan { height: calc(100vh - 230px); min-height: 520px; } }

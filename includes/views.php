@@ -193,6 +193,7 @@ function tsvp_menu($u)
     }
     // Auszahlungsanträge liegen mit im Reiter „Abrechnungen“ (Umschalter oben).
     $m['abrechnungen'] = 'Abrechnungen';
+    $m['hallen'] = 'Hallen';
     if (tsvp_darf_aufnahmen($u)) {
         $m['aufnahmen'] = 'Aufnahmen';
     }
@@ -283,6 +284,9 @@ function tsvp_view_app($u)
             case 'vertrag':
                 tsvp_view_vertrag($u, absint($_GET['id'] ?? 0));
                 break;
+            case 'hallen':
+                tsvp_view_hallen($u);
+                break;
             default:
                 tsvp_view_start($u);
         }
@@ -301,6 +305,7 @@ function tsvp_nav_icon($key)
         'auszahlungen' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
         'aufnahmen'    => '<circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.6 3.6-5.5 7-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/>',
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+        'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
         'verwaltung'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
     ];
