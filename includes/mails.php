@@ -73,17 +73,17 @@ function tsvp_mail_html($m)
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;padding:0;background:#f3f6fb;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6fb;padding:24px 12px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2a37;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6fb;padding:16px 8px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2a37;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(16,42,84,.08);">
-    <tr><td style="background:#2b5ba5;padding:18px 24px;">
+    <tr><td style="background:#2b5ba5;padding:16px 20px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
             <?php if ($logo) : ?><td style="padding-right:12px;"><img src="<?php echo esc_url($logo); ?>" width="40" height="40" alt="" style="display:block;border-radius:8px;background:#fff;"></td><?php endif; ?>
             <td style="color:#ffffff;font-size:16px;font-weight:600;"><?php echo esc_html($verein); ?><br><span style="font-size:13px;font-weight:400;opacity:.85;">Vereinsportal</span></td>
         </tr></table>
     </td></tr>
     <tr><td style="height:4px;background:<?php echo $balken; ?>;font-size:0;line-height:0;">&nbsp;</td></tr>
-    <tr><td style="padding:28px 28px 8px;">
+    <tr><td style="padding:24px 20px 8px;">
         <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#173a6b;"><?php echo esc_html($m['titel']); ?></h1>
         <?php if (!empty($m['name'])) : ?><p style="margin:0 0 12px;font-size:15px;line-height:1.55;">Hallo <?php echo esc_html($m['name']); ?>,</p><?php endif; ?>
         <?php foreach ((array) ($m['text'] ?? []) as $absatz) : ?>
@@ -102,6 +102,7 @@ function tsvp_mail_html($m)
         <?php foreach ((array) ($m['bloecke'] ?? []) as $b) : ?>
             <?php if (!empty($b['titel'])) : ?><h2 style="margin:22px 0 8px;font-size:16px;color:#173a6b;"><?php echo esc_html($b['titel']); ?></h2><?php endif; ?>
             <?php if (!empty($b['text'])) : ?><p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#5b6b7f;"><?php echo $e($b['text']); ?></p><?php endif; ?>
+            <?php if (!empty($b['unter'])) : ?><p style="margin:10px 0 6px;font-size:13px;font-weight:600;color:#1f2a37;"><?php echo esc_html($b['unter']); ?></p><?php endif; ?>
             <?php foreach ((array) ($b['eintraege'] ?? []) as $x) : $h = !empty($x['hervor']); ?>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;border-collapse:separate;">
                     <tr><td style="padding:10px 12px;border-radius:8px;border-left:4px solid <?php echo $h ? '#e0a106' : '#c9d6e8'; ?>;background:<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>;">
@@ -136,7 +137,7 @@ function tsvp_mail_html($m)
         <?php endif; ?>
         <p style="margin:22px 0 0;font-size:15px;line-height:1.55;">Sportliche Grüße<br><?php echo esc_html($verein); ?></p>
     </td></tr>
-    <tr><td style="padding:18px 28px 24px;">
+    <tr><td style="padding:16px 20px 22px;">
         <p style="margin:0;font-size:12px;line-height:1.5;color:#8a97a8;border-top:1px solid #e6ebf2;padding-top:14px;">
             Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<br>
             <a href="<?php echo esc_url(tsvp_page_url()); ?>" style="color:#2b5ba5;">Zum Vereinsportal</a>

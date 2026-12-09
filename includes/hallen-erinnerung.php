@@ -132,7 +132,7 @@ function tsvp_hallen_betroffen($d, $s)
                 if (!isset($out[$key])) {
                     $out[$key] = ['gruppe' => $name, 'abteilung' => tsvp_hallen_abteilung($b) ?: 'nicht zugeordnet', 'ort' => $ort, 'termine' => []];
                 }
-                $out[$key]['termine'][] = $tage[$wt] . ' ' . $tag->format('d.m.') . ' ' . str_replace(':', '.', $b['von']) . '–' . str_replace(':', '.', $b['bis']);
+                $out[$key]['termine'][] = $tage[$wt] . ' ' . $tag->format('d.m.') . ', ' . $b['von'] . '–' . $b['bis'] . ' Uhr';
             }
         }
     }
@@ -212,14 +212,20 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
         foreach (tsvp_hallen_betroffen($d, $s) as $g) {
             $mein = tsvp_hallen_eigene($g['abteilung'], $eigene);
             $betrifft_mich = $betrifft_mich || $mein;
-            $zeilen[] = [$g['gruppe'], $g['abteilung'], implode(', ', array_slice($g['termine'], 0, 6)) . (count($g['termine']) > 6 ? ' …' : ''), '_hervor' => $mein];
+            $zeilen[] = [
+                'kopf'   => $g['gruppe'],
+                'zusatz' => mb_strtolower($g['abteilung']) === mb_strtolower($g['gruppe']) ? '' : $g['abteilung'],
+                'zeilen' => [implode(' · ', array_slice($g['termine'], 0, 6)) . (count($g['termine']) > 6 ? ' …' : '')],
+                'hervor' => $mein,
+            ];
         }
-        usort($zeilen, function ($a, $b) { return (int) $b['_hervor'] - (int) $a['_hervor']; });
+        usort($zeilen, function ($a, $b) { return (int) $b['hervor'] - (int) $a['hervor']; });
+        list($wann, $uhr) = tsvp_hallen_wann_kurz($s);
         $bloecke[] = [
-            'titel'  => $orte,
-            'text'   => tsvp_hallen_zeit_text($s) . (!empty($s['grund']) ? ' · Grund: ' . $s['grund'] : ''),
-            'kopf'   => $zeilen ? ['Betroffene Gruppe', 'Abteilung', 'Ausfallende Termine'] : [],
-            'zeilen' => $zeilen ?: [['Keine TSV-Gruppe betroffen.']],
+            'titel'     => $orte,
+            'text'      => $wann . ', ' . $uhr . (!empty($s['grund']) ? "\nGrund: " . $s['grund'] : ''),
+            'eintraege' => $zeilen ?: [['kopf' => 'Keine TSV-Gruppe betroffen']],
+            'unter'     => $zeilen ? 'Ausfallende Trainingszeiten:' : '',
         ];
     }
     if ($weitere) {
