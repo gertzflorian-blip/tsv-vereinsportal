@@ -1272,6 +1272,46 @@ function tsvp_view_personen($u)
         }
         return true;
     });
+
+    // Sortierung (Dropdown)
+    $sortierungen = ['abteilung' => 'Abteilung', 'name' => 'Name (A–Z)', 'rolle' => 'Rolle', 'handlung' => 'Handlungsbedarf zuerst', 'login' => 'Letzter Login'];
+    $sort = isset($_GET['sort'], $sortierungen[$_GET['sort']]) ? sanitize_key($_GET['sort']) : 'abteilung';
+    $rang_rolle = ['vorstand' => 0, 'abteilungsleiter' => 1, 'al_ul' => 2, 'uebungsleiter' => 3];
+    $abt_name = function ($r) {
+        return (int) $r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : '';
+    };
+    $probleme = function ($x) {
+        $n = 0;
+        foreach ($x['st'] as $s) {
+            $n += $s[0] === 'rot' ? 10 : ($s[0] === 'gelb' ? 1 : 0);
+        }
+        return $n;
+    };
+    $nach_name = function ($a, $b) { return strcasecmp($a['p']->name, $b['p']->name); };
+    usort($liste, function ($a, $b) use ($sort, $rang_rolle, $abt_name, $probleme, $nach_name) {
+        $pa = $a['p']; $pb = $b['p'];
+        if ((int) $pa->aktiv !== (int) $pb->aktiv) {
+            return (int) $pb->aktiv - (int) $pa->aktiv;   // Deaktivierte immer ans Ende
+        }
+        switch ($sort) {
+            case 'name':
+                return $nach_name($a, $b);
+            case 'rolle':
+                return ($rang_rolle[$pa->rolle] ?? 9) - ($rang_rolle[$pb->rolle] ?? 9) ?: $nach_name($a, $b);
+            case 'handlung':
+                return $probleme($b) - $probleme($a) ?: $nach_name($a, $b);
+            case 'login':
+                return strcmp((string) $pb->last_login, (string) $pa->last_login) ?: $nach_name($a, $b);
+            default:
+                // Gesamtverein (Vorstand) zuerst, dann Abteilungen A–Z; darin Leitung vor Übungsleitung
+                $ka = $abt_name($pa); $kb = $abt_name($pb);
+                if ($ka !== $kb) {
+                    return $ka === '' ? -1 : ($kb === '' ? 1 : strcasecmp($ka, $kb));
+                }
+                return ($rang_rolle[$pa->rolle] ?? 9) - ($rang_rolle[$pb->rolle] ?? 9) ?: $nach_name($a, $b);
+        }
+    });
+
     $kacheln = [
         'vertrag' => ['Vertrag fehlt / offen', 'Übungsleitervertrag fehlt, ist noch nicht unterschrieben oder läuft ab'],
         'fz'      => ['Führungszeugnis', 'fehlt, abgelaufen oder läuft in 60 Tagen ab'],
@@ -1279,8 +1319,8 @@ function tsvp_view_personen($u)
         'nutzung' => ['Nutzungsbedingungen offen', 'noch nicht akzeptiert'],
         'zugang'  => ['Einladung offen', 'eingeladen, aber noch kein Passwort festgelegt'],
     ];
-    $basis = function ($extra = []) use ($abt, $suche) {
-        return tsvp_link(array_filter(['bereich' => 'verwaltung', 'abt' => $abt, 'suche' => $suche] + $extra));
+    $basis = function ($extra = []) use ($abt, $suche, $sort) {
+        return tsvp_link(array_filter(['bereich' => 'verwaltung', 'abt' => $abt, 'suche' => $suche, 'sort' => $sort === 'abteilung' ? '' : $sort] + $extra));
     };
     ?>
     <div class="tsvp-pkacheln">
@@ -1296,6 +1336,11 @@ function tsvp_view_personen($u)
         <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
         <input type="hidden" name="bereich" value="verwaltung">
         <?php if ($filter) : ?><input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>"><?php endif; ?>
+        <label class="tsvp-pfilter__sort">Sortieren
+            <select name="sort" onchange="this.form.submit()">
+                <?php foreach ($sortierungen as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($sort, $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
+            </select>
+        </label>
         <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="Name oder E-Mail suchen …" aria-label="Personen suchen">
         <?php if (tsvp_is_vorstand($u) && tsvp_abteilungen()) : ?>
             <select name="abt" onchange="this.form.submit()" aria-label="Abteilung">
@@ -1314,12 +1359,23 @@ function tsvp_view_personen($u)
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
         <thead><tr>
             <th>Person</th><th>Rolle</th><th class="num">Satz</th>
-            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang / letzter Login</th>
+            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
         </tr></thead>
         <tbody>
-        <?php foreach ($liste as $x) :
+        <?php $gruppe_vorher = null;
+        foreach ($liste as $x) :
             $r    = $x['p'];
             $st   = $x['st'];
+            if ($sort === 'abteilung') {
+                $gruppe = (int) $r->aktiv ? ($abt_name($r) ?: 'Gesamtverein') : 'Deaktiviert';
+                if ($gruppe !== $gruppe_vorher) {
+                    $anz = count(array_filter($liste, function ($y) use ($gruppe, $abt_name) {
+                        return ((int) $y['p']->aktiv ? ($abt_name($y['p']) ?: 'Gesamtverein') : 'Deaktiviert') === $gruppe;
+                    }));
+                    echo '<tr class="tsvp-pgruppe"><td colspan="8">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
+                    $gruppe_vorher = $gruppe;
+                }
+            }
             $edit = tsvp_kann_person_bearbeiten($u, $r);
             $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : ''; ?>
             <tr class="<?php echo (int) $r->aktiv ? '' : 'is-inaktiv'; ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
@@ -1328,7 +1384,7 @@ function tsvp_view_personen($u)
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
-                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><small class="tsvp-block tsvp-muted"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Gesamtverein'; ?></small></td>
+                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Gesamtverein'; ?></small><?php endif; ?></td>
                 <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
