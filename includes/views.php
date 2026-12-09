@@ -39,6 +39,14 @@ function tsvp_notice()
     }
     $m = [
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
+        'registriert'       => ['ok', 'Danke für deine Registrierung! Deine Abteilungsleitung bzw. der Vorstand schaltet deinen Zugang frei – du bekommst dann eine E-Mail.'],
+        'reg_wartet'        => ['warn', 'Deine Registrierung ist eingegangen, wurde aber noch nicht freigeschaltet. Du bekommst eine E-Mail, sobald es so weit ist.'],
+        'reg_vorhanden'     => ['err', 'Für diese E-Mail-Adresse gibt es schon einen Zugang. Melde dich an oder nutze „Passwort vergessen?“.'],
+        'reg_zustimmung'    => ['err', 'Bitte stimme den Nutzungsbedingungen und dem Datenschutzhinweis zu.'],
+        'reg_spam'          => ['err', 'Das hat nicht geklappt. Bitte fülle das Formular noch einmal aus.'],
+        'reg_fehler'        => ['err', 'Die Registrierung konnte nicht gespeichert werden. Bitte versuche es später noch einmal.'],
+        'reg_abgelehnt'     => ['ok', 'Registrierung abgelehnt – die Person wurde per E-Mail informiert.'],
+        'freigeschaltet'    => ['ok', 'Zugang freigeschaltet – die Person wurde per E-Mail informiert und kann sich jetzt anmelden.'],
         'sitzung'           => ['err', 'Das Formular war zu lange offen. Bitte versuche es noch einmal.'],
         'login'             => ['err', 'Bitte melde dich an.'],
         'login_falsch'      => ['err', 'E-Mail oder Passwort ist falsch.'],
@@ -162,6 +170,8 @@ function tsvp_view_login()
                 <button class="tsvp-btn tsvp-btn--primary tsvp-btn--block">Passwort speichern</button>
             </form>
         <?php }
+    } elseif ($ansicht === 'registrieren') {
+        tsvp_view_registrieren();
     } elseif ($ansicht === 'vergessen') { ?>
         <h2>Passwort vergessen?</h2>
         <p class="tsvp-muted">Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>
@@ -181,7 +191,7 @@ function tsvp_view_login()
             <button class="tsvp-btn tsvp-btn--primary tsvp-btn--block">Anmelden</button>
         </form>
         <p class="tsvp-small"><a href="<?php echo tsvp_link(['ansicht' => 'vergessen']); ?>">Passwort vergessen?</a></p>
-        <p class="tsvp-small tsvp-muted">Noch keinen Zugang? Den bekommst du von deiner Abteilungsleitung oder vom Vorstand.</p>
+        <p class="tsvp-small tsvp-muted">Noch keinen Zugang? <a href="<?php echo tsvp_link(['ansicht' => 'registrieren']); ?>"><strong>Jetzt registrieren</strong></a> – deine Abteilungsleitung bzw. der Vorstand schaltet dich dann frei.</p>
         <p class="tsvp-small tsvp-wplogin"><a href="<?php echo esc_url(wp_login_url(tsvp_page_url())); ?>">Als Admin mit WordPress anmelden</a></p>
     <?php }
     echo '</div></div>';
@@ -400,6 +410,7 @@ function tsvp_view_start($u)
             $u->id
         ));
     }
+    $reg_offen = tsvp_registrierungen_offen($u);
     $mein_vertrag_offen = empty($u->ansicht) ? $wpdb->get_var($wpdb->prepare(
         "SELECT id FROM $ver WHERE benutzer_id = %d AND status = 'ul_offen' ORDER BY id DESC LIMIT 1",
         $u->id
@@ -472,7 +483,7 @@ function tsvp_view_start($u)
             <span>Mir ausgezahlt <?php echo esc_html(current_time('Y')); ?></span><strong><?php echo esc_html(tsvp_money($meine_summe)); ?></strong>
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
-            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen); ?>
+            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen) + count($reg_offen); ?>
             <div class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>">
                 <span>Warten auf deine Prüfung</span><strong><?php echo $n_pruefen; ?></strong>
             </div>
@@ -487,7 +498,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_darf_verwalten($u)) : ?>
         <section class="tsvp-section">
             <h3>Zu prüfen</h3>
-            <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen) : ?>
+            <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen && !$reg_offen) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
             <?php else : ?>
                 <ul class="tsvp-list">
@@ -513,6 +524,14 @@ function tsvp_view_start($u)
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->zweck); ?></strong>
                                 <small><?php echo esc_html($r->person . ' · ' . tsvp_abteilung_name($r->abteilung_id) . ($r->status === 'pruefung_al' && tsvp_is_vorstand($u) ? ' · Abteilungsleitung hat noch nicht befürwortet' : '')); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
+                        </a></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($reg_offen as $r) : ?>
+                        <li><a href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]); ?>">
+                            <span class="tsvp-tag tsvp-tag--reg">Registrierung</span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($r->name); ?></strong>
+                                <small><?php echo esc_html(($r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : 'ohne Abteilung') . ' · registriert am ' . tsvp_datum_utc($r->registriert_am, 'd.m.Y') . (($r->reg_notiz ?? '') !== '' ? ' · ' . $r->reg_notiz : '')); ?></small></span>
+                            <span class="tsvp-list__end">Freischalten</span>
                         </a></li>
                     <?php endforeach; ?>
                     <?php foreach ($vertraege_pruefen as $r) : ?>
@@ -1318,6 +1337,7 @@ function tsvp_view_personen($u)
 
     // Kennzahlen (nur aktive Personen)
     $kz = ['vertrag' => 0, 'fz' => 0, 'lizenz' => 0, 'nutzung' => 0, 'zugang' => 0];
+    $n_reg = count(array_filter($personen, function ($x) { return tsvp_ist_registrierung_offen($x['p']); }));
     foreach ($personen as $x) {
         if (!(int) $x['p']->aktiv) {
             continue;
@@ -1332,8 +1352,11 @@ function tsvp_view_personen($u)
     $abt    = isset($_GET['abt']) ? absint($_GET['abt']) : 0;
     $suche  = isset($_GET['suche']) ? sanitize_text_field(wp_unslash($_GET['suche'])) : '';
     $liste  = array_filter($personen, function ($x) use ($filter, $abt, $suche) {
+        if ($filter === 'registrierung') {
+            return tsvp_ist_registrierung_offen($x['p']);
+        }
         if ($filter === 'inaktiv') {
-            return !(int) $x['p']->aktiv;
+            return !(int) $x['p']->aktiv && !tsvp_ist_registrierung_offen($x['p']);
         }
         if ($filter !== '' && (!(int) $x['p']->aktiv || !in_array($x['st'][$filter][0] ?? '', ['rot', 'gelb'], true))) {
             return false;
@@ -1364,8 +1387,11 @@ function tsvp_view_personen($u)
     $nach_name = function ($a, $b) { return strcasecmp($a['p']->name, $b['p']->name); };
     usort($liste, function ($a, $b) use ($sort, $rang_rolle, $abt_name, $probleme, $nach_name) {
         $pa = $a['p']; $pb = $b['p'];
-        if ((int) $pa->aktiv !== (int) $pb->aktiv) {
-            return (int) $pb->aktiv - (int) $pa->aktiv;   // Deaktivierte immer ans Ende
+        // Offene Registrierungen ganz oben, Deaktivierte immer ans Ende
+        $ra = tsvp_ist_registrierung_offen($pa) ? 0 : ((int) $pa->aktiv ? 1 : 2);
+        $rb = tsvp_ist_registrierung_offen($pb) ? 0 : ((int) $pb->aktiv ? 1 : 2);
+        if ($ra !== $rb) {
+            return $ra - $rb;
         }
         switch ($sort) {
             case 'name':
@@ -1400,6 +1426,10 @@ function tsvp_view_personen($u)
     <div class="tsvp-pkacheln">
         <a class="tsvp-pkachel<?php echo $filter === '' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(); ?>">
             <strong><?php echo count(array_filter($personen, function ($x) { return (int) $x['p']->aktiv; })); ?></strong><span>Aktive Personen</span></a>
+        <?php if ($n_reg) : ?>
+            <a class="tsvp-pkachel is-warn<?php echo $filter === 'registrierung' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === 'registrierung' ? '' : 'registrierung']); ?>" title="Selbst registriert, wartet auf Freischaltung">
+                <strong><?php echo (int) $n_reg; ?></strong><span>Registrierungen offen</span></a>
+        <?php endif; ?>
         <?php foreach ($kacheln as $k => $t) : ?>
             <a class="tsvp-pkachel<?php echo $kz[$k] ? ' is-warn' : ' is-ok'; ?><?php echo $filter === $k ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === $k ? '' : $k]); ?>" title="<?php echo esc_attr($t[1]); ?>">
                 <strong><?php echo (int) $kz[$k]; ?></strong><span><?php echo esc_html($t[0]); ?></span></a>
@@ -1441,10 +1471,13 @@ function tsvp_view_personen($u)
             $r    = $x['p'];
             $st   = $x['st'];
             if ($sort === 'abteilung') {
-                $gruppe = (int) $r->aktiv ? ($abt_name($r) ?: 'Gesamtverein') : 'Deaktiviert';
+                $gname = function ($q) use ($abt_name) {
+                    return tsvp_ist_registrierung_offen($q) ? 'Neue Registrierungen – bitte freischalten' : ((int) $q->aktiv ? ($abt_name($q) ?: 'Gesamtverein') : 'Deaktiviert');
+                };
+                $gruppe = $gname($r);
                 if ($gruppe !== $gruppe_vorher) {
-                    $anz = count(array_filter($liste, function ($y) use ($gruppe, $abt_name) {
-                        return ((int) $y['p']->aktiv ? ($abt_name($y['p']) ?: 'Gesamtverein') : 'Deaktiviert') === $gruppe;
+                    $anz = count(array_filter($liste, function ($y) use ($gruppe, $gname) {
+                        return $gname($y['p']) === $gruppe;
                     }));
                     echo '<tr class="tsvp-pgruppe"><td colspan="8">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
                     $gruppe_vorher = $gruppe;
@@ -1452,7 +1485,7 @@ function tsvp_view_personen($u)
             }
             $edit = tsvp_kann_person_bearbeiten($u, $r);
             $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : ''; ?>
-            <tr class="<?php echo (int) $r->aktiv ? '' : 'is-inaktiv'; ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
+            <tr class="<?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
                 <td class="tsvp-ptabelle__person"><div>
                     <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($r->name, 0, 1))); ?></span>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
@@ -1466,7 +1499,9 @@ function tsvp_view_personen($u)
                 <td data-label="Zugang">
                     <span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span>
                     <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php
-                        if (!empty($r->last_login)) {
+                        if (tsvp_ist_registrierung_offen($r)) {
+                            echo 'registriert am ' . esc_html(tsvp_datum_utc($r->registriert_am, 'd.m.y'));
+                        } elseif (!empty($r->last_login)) {
                             echo 'zuletzt ' . esc_html(tsvp_datum_utc($r->last_login, 'd.m.y H:i'));
                         } elseif (!empty($r->eingeladen_am)) {
                             echo 'Einladung am ' . esc_html(tsvp_datum_utc($r->eingeladen_am, 'd.m.y'));
@@ -1563,7 +1598,9 @@ function tsvp_person_status($r)
     }
 
     // Zugang
-    if (!(int) $r->aktiv) {
+    if (tsvp_ist_registrierung_offen($r)) {
+        $st['zugang'] = ['gelb', 'Registrierung offen'];
+    } elseif (!(int) $r->aktiv) {
         $st['zugang'] = ['na', 'deaktiviert'];
     } elseif ($r->pass_hash === '' && !$r->wp_user_id) {
         // Eingeladen = Einladung verschickt (oder ein noch offener Link); sonst noch kein Zugang
@@ -1597,6 +1634,7 @@ function tsvp_view_person_form($u, $id)
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
         <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
             <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div></div>
+    <?php tsvp_registrierung_box($p); ?>
     <form method="post" class="tsvp-card tsvp-form">
         <?php tsvp_form_fields('benutzer_speichern'); ?>
         <input type="hidden" name="id" value="<?php echo (int) $id; ?>">
@@ -1655,7 +1693,9 @@ function tsvp_view_person_form($u, $id)
             <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
             <div class="tsvp-fzbis" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Führungszeugnis gültig bis</span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong><small>eingesehen am + 3 Jahre</small></div>
         </div>
-        <?php if ($p) : ?>
+        <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>
+            <p class="tsvp-muted tsvp-small">Passwort hat die Person bei der Registrierung selbst festgelegt – eine Einladung ist nicht nötig.</p>
+        <?php elseif ($p) : ?>
             <label class="tsvp-check"><input type="checkbox" name="aktiv" value="1"<?php checked((int) $p->aktiv, 1); ?><?php disabled($selbst); ?>> Zugang aktiv</label>
             <?php if ($selbst) : ?><input type="hidden" name="aktiv" value="1"><?php endif; ?>
             <?php if ($p->pass_hash === '' && !$selbst) : ?>
@@ -1664,9 +1704,17 @@ function tsvp_view_person_form($u, $id)
         <?php else : ?>
             <label class="tsvp-check"><input type="checkbox" name="einladen" value="1" checked> Einladung jetzt per E-Mail senden</label>
         <?php endif; ?>
-        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary"><?php echo $p ? 'Speichern' : 'Anlegen'; ?></button></div>
+        <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>
+            <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" name="freischalten" value="1">Speichern &amp; freischalten</button><button class="tsvp-btn">Nur speichern</button></div>
+        <?php else : ?>
+            <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary"><?php echo $p ? 'Speichern' : 'Anlegen'; ?></button></div>
+        <?php endif; ?>
     </form>
     <?php
+    if ($p && tsvp_ist_registrierung_offen($p)) {
+        tsvp_registrierung_ablehnen_form($p);
+        return;
+    }
     tsvp_view_person_vertrag($u, $p);
 }
 

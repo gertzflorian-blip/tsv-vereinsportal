@@ -42,7 +42,8 @@ function tsvp_view_hilfe($u)
         <h3>Erste Schritte</h3>
         <?php
         tsvp_hilfe_abschnitt('Anmelden, Passwort und App', [
-            ['Erste Anmeldung', 'Du bekommst eine <strong>Einladung per E-Mail</strong>. Über den Link legst du dein Passwort fest. Danach meldest du dich auf <strong>tsv-much.de/vereinsportal</strong> mit E-Mail-Adresse und Passwort an.'],
+            ['Zugang bekommen', 'Entweder bekommst du eine <strong>Einladung per E-Mail</strong> und legst über den Link dein Passwort fest – oder du <strong>registrierst dich selbst</strong> auf der Anmeldeseite unter „Jetzt registrieren“ (Name, E-Mail, Abteilung, Passwort). Nach der Registrierung schaltet deine Abteilungsleitung bzw. der Vorstand dich frei, du bekommst dann eine E-Mail.'],
+            ['Anmelden', 'Auf <strong>tsv-much.de/vereinsportal</strong> mit E-Mail-Adresse und Passwort anmelden.'],
             ['Nutzungsbedingungen', 'Beim ersten Anmelden bestätigst du einmal die <strong>Nutzungsbedingungen und den Datenschutzhinweis</strong>. Erst danach kannst du das Portal nutzen.'],
             ['Passwort vergessen?', 'Auf der Anmeldeseite <strong>„Passwort vergessen?“</strong> antippen – du bekommst einen neuen Link per E-Mail.'],
             ['Als App installieren', 'Siehe oben auf dieser Seite: am PC mit Chrome oder Edge über <strong>„Jetzt installieren“</strong>, am iPhone über <strong>Teilen → „Zum Home-Bildschirm“</strong>, bei Android über <strong>⋮ → „App installieren“</strong>.'],
@@ -153,6 +154,13 @@ function tsvp_view_hilfe($u)
             ['Zugang', 'Haken bei <strong>„Zugang aktiv“</strong> und <strong>„Einladung (erneut) per E-Mail senden“</strong> – die Person bekommt einen Link für ihr Passwort. In der Liste siehst du, ob sie eingeladen ist und wann sie zuletzt angemeldet war.'],
         ], false, '', 'al');
 
+        tsvp_hilfe_abschnitt('Neue Registrierungen freischalten', [
+            ['Benachrichtigung', 'Registriert sich jemand für deine Abteilung, bekommst du eine E-Mail. Die Registrierung steht auch auf der <strong>Startseite unter „Zu prüfen“</strong> und in der <strong>Verwaltung</strong> ganz oben (gelb).'],
+            ['Prüfen und ergänzen', 'Person öffnen, Angaben prüfen und <strong>Lizenz</strong> (und ggf. Führungszeugnis) eintragen.'],
+            ['Freischalten', 'Auf <strong>„Speichern & freischalten“</strong> tippen. Die Person bekommt eine E-Mail und kann sich sofort mit ihrem selbst gewählten Passwort anmelden.'],
+            ['Ablehnen', 'Kennst du die Person nicht oder ist sie falsch zugeordnet: unten <strong>„Registrierung ablehnen“</strong> – der Eintrag wird gelöscht, die Person bekommt eine kurze E-Mail.'],
+        ], false, '', 'al');
+
         tsvp_hilfe_abschnitt('Übungsleiter- und Helferverträge', [
             ['Vertrag starten', 'In der Person unter <strong>„Übungsleitervertrag“</strong> → <strong>„Vertrag online abschließen“</strong>. Die Person bekommt einen persönlichen Link per E-Mail, ergänzt ihre Daten und unterschreibt – ohne Portal-Zugang.'],
             ['Für den Verein unterschreiben', 'Danach erscheint der Vertrag bei dir unter <strong>„Zu prüfen“</strong>. Öffnen und <strong>„Für den Verein unterschreiben“</strong> – dann ist er gültig.'],
@@ -202,6 +210,12 @@ function tsvp_view_hilfe($u)
             ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> siehst du jede Abteilung mit Leitung und Übungsleitungen – aufklappen für Vertrag, Führungszeugnis und Zugang je Person.'],
             ['Personen', '<strong>Verwaltung → Personen</strong>: anlegen, Rolle wählen (Übungsleitung, Abteilungsleitung, Abteilungsleitung & Übungsleitung, Vorstand mit Funktion), Lizenzen, Führungszeugnis und Zugang pflegen. Sortieren und filtern über die Leiste oben.'],
             ['Verträge', 'Gibt es in einer Abteilung keine Leitung, unterschreibst du Verträge für den Verein.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Neue Registrierungen freischalten', [
+            ['Wer schaltet frei?', 'Übungsleitungen können sich selbst registrieren. Freischalten darf die Abteilungsleitung der gewählten Abteilung – und immer der Vorstand. Gibt es keine Abteilungsleitung, bekommt der Vorstand die E-Mail.'],
+            ['Wo?', 'Startseite unter <strong>„Zu prüfen“</strong> oder <strong>Verwaltung</strong> – Kachel <strong>„Registrierungen offen“</strong>.'],
+            ['Freischalten', 'Person öffnen, Lizenz ergänzen, <strong>„Speichern & freischalten“</strong>. Oder unten <strong>„Registrierung ablehnen“</strong>.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Einstellungen in der Verwaltung', [

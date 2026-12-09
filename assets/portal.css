@@ -884,3 +884,15 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-appleiste [data-app-installieren], .tsvp .tsvp-appleiste [data-app-sogehts] { margin-left: 52px; }
     .tsvp .tsvp-appleiste__zu { position: absolute; top: 8px; right: 8px; }
 }
+
+/* Selbst-Registrierung ------------------------------------------------- */
+.tsvp .tsvp-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.tsvp .tsvp-reg-nutzung { margin: .2rem 0 .6rem; border: 1px solid var(--tsvp-line); border-radius: 10px; background: #fafcff; }
+.tsvp .tsvp-reg-nutzung summary { cursor: pointer; padding: .6rem .8rem; font-weight: 600; font-size: .92rem; color: var(--tsvp-accent); }
+.tsvp .tsvp-reg-nutzung .tsvp-nutzung-text { max-height: 260px; overflow-y: auto; padding: 0 .9rem .8rem; font-size: .88rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-tag--reg { background: #e6f4ea; color: #1e6b3a; }
+.tsvp .tsvp-regbox { display: flex; flex-direction: column; gap: .3rem; margin: 0 0 1rem; padding: 14px 16px; border-radius: 12px; background: #fff8e6; border: 1px solid #f0d78c; color: #5c4400; }
+.tsvp .tsvp-regbox strong:first-child { font-size: 1.02rem; }
+.tsvp .tsvp-regab summary { cursor: pointer; font-weight: 600; color: var(--tsvp-danger, #b42318); }
+.tsvp .tsvp-regab[open] summary { margin-bottom: .75rem; }
+.tsvp .tsvp-ptabelle tr.is-registrierung td { background: #fffbea; }

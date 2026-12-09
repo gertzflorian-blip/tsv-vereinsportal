@@ -34,7 +34,7 @@ function tsvp_handle_requests()
         tsvp_redirect(['tsvp_msg' => 'sitzung']);
     }
 
-    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen', 'vertrag_link'];
+    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen', 'vertrag_link', 'registrieren'];
     if (in_array($action, $oeffentlich, true)) {
         call_user_func('tsvp_action_' . $action);
         exit;
@@ -57,6 +57,7 @@ function tsvp_handle_requests()
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
+        'registrierung_ablehnen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -97,7 +98,7 @@ function tsvp_action_login()
     if ($r === true) {
         tsvp_redirect($ziel);
     }
-    tsvp_redirect($ziel + ['tsvp_msg' => $r === 'gesperrt' ? 'gesperrt' : 'login_falsch']);
+    tsvp_redirect($ziel + ['tsvp_msg' => $r === 'gesperrt' ? 'gesperrt' : ($r === 'wartet' ? 'reg_wartet' : 'login_falsch')]);
 }
 
 /** Wohin nach der Anmeldung? Nur bekannte Bereiche und einfache IDs (z. B. Link aus einer E-Mail). */
@@ -727,6 +728,11 @@ function tsvp_action_benutzer_speichern($u)
     $satz   = max(0, tsvp_parse_amount(tsvp_post('stundensatz')));
     $lizenz = sanitize_key(tsvp_post('lizenz'));
     $aktiv = $id ? (tsvp_post('aktiv') ? 1 : 0) : 1;
+    // Offene Registrierung: „Speichern & freischalten“ aktiviert den Zugang
+    $freischalten = $alt && tsvp_ist_registrierung_offen($alt) && (tsvp_post('freischalten') || $aktiv);
+    if ($freischalten) {
+        $aktiv = 1;
+    }
 
     $lizenz_bis = sanitize_text_field(tsvp_post('lizenz_bis'));
     if ($lizenz_bis !== '' && !tsvp_ist_datum($lizenz_bis)) {
@@ -815,10 +821,17 @@ function tsvp_action_benutzer_speichern($u)
         'aktiv'        => $aktiv,
     ];
 
+    if ($freischalten) {
+        $daten['registrierung'] = '';
+    }
     if ($id) {
         $wpdb->update($tab, $daten, ['id' => $id]);
         if (!$aktiv) {
             tsvp_end_sessions($id);
+        }
+        if ($freischalten) {
+            tsvp_mail_freigeschaltet(tsvp_get_benutzer($id));
+            tsvp_redirect(['bereich' => $von ?: 'verwaltung', 'tsvp_msg' => 'freigeschaltet']);
         }
     } else {
         $daten['created_at'] = tsvp_now();

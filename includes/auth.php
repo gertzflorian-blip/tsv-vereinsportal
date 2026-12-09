@@ -122,7 +122,14 @@ function tsvp_login($email, $passwort)
         return 'gesperrt';
     }
 
-    $u = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('benutzer') . ' WHERE email = %s AND aktiv = 1', $email));
+    $u = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('benutzer') . ' WHERE email = %s', $email));
+    // Registriert, aber noch nicht freigeschaltet: freundlicher Hinweis statt „falsch“
+    if ($u && !(int) $u->aktiv && ($u->registrierung ?? '') === 'offen' && $u->pass_hash !== '' && password_verify($passwort, $u->pass_hash)) {
+        return 'wartet';
+    }
+    if ($u && !(int) $u->aktiv) {
+        $u = null;
+    }
     if (!$u || $u->pass_hash === '' || !password_verify($passwort, $u->pass_hash)) {
         set_transient($key, $tries + 1, 15 * MINUTE_IN_SECONDS);
         return 'falsch';
