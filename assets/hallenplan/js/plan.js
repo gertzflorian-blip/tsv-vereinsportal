@@ -262,6 +262,9 @@ const Ansicht = (() => {
     $('#drucken').onclick = () => window.print();
     document.querySelectorAll('[data-modus]').forEach(b => b.onclick = () => { st.modus = b.dataset.modus; render(); });
     $('#details-schliessen').onclick = () => $('#details').close();
+    // Beim Drehen / Ändern der Fensterbreite zwischen Woche und Einzeltag umschalten
+    const mq = window.matchMedia('(max-width: 700px)');
+    (mq.addEventListener ? mq.addEventListener('change', () => render()) : mq.addListener(() => render()));
     render();
   }
 
@@ -289,12 +292,19 @@ const Ansicht = (() => {
       return;
     }
 
+    // Handy: im Wochenmodus nur einen Tag der gewählten Halle zeigen (Tag per Auswahl)
+    const handy = window.matchMedia('(max-width: 700px)').matches;
+    const tagAuswahl = () => '<label class="auswahl-feld"><span class="gruppe-label">Tag</span><select id="tagwahl">' + TAGE.map((t, i) =>
+        `<option value="${i}" ${i === st.tag ? 'selected' : ''}>${t}, ${U.tm(U.plus(st.montag, i))}${Plan.sperrungenAm(st.ort, U.plus(st.montag, i)).length && st.modus === 'woche' ? ' – Sperrung' : ''}</option>`).join('') + '</select></label>';
+
     // Auswahl: Orte (Wochenmodus) bzw. Tage (Tagesmodus)
     const auswahl = $('#auswahl');
     if (st.modus === 'woche') {
       auswahl.innerHTML = '<label class="auswahl-feld"><span class="gruppe-label">Halle</span><select id="ortwahl">' + d.orte.map(o =>
-        `<option value="${U.esc(o.id)}" ${o.id === st.ort ? 'selected' : ''}>${U.esc(o.name)}${Plan.hatSperrungInWoche(o.id, st.montag) ? ' – Sperrung diese Woche' : ''}</option>`).join('') + '</select></label>';
+        `<option value="${U.esc(o.id)}" ${o.id === st.ort ? 'selected' : ''}>${U.esc(o.name)}${Plan.hatSperrungInWoche(o.id, st.montag) ? ' – Sperrung diese Woche' : ''}</option>`).join('') + '</select></label>'
+        + (handy ? tagAuswahl() : '');
       $('#ortwahl').onchange = e => { st.ort = e.target.value; render(); };
+      if (handy) $('#tagwahl').onchange = e => { st.tag = +e.target.value; render(); };
     } else {
       auswahl.innerHTML = '<label class="auswahl-feld"><span class="gruppe-label">Tag</span><select id="tagwahl">' + TAGE.map((t, i) =>
         `<option value="${i}" ${i === st.tag ? 'selected' : ''}>${t}, ${U.tm(U.plus(st.montag, i))}</option>`).join('') + '</select></label>';
@@ -310,6 +320,10 @@ const Ansicht = (() => {
         const dt = U.plus(st.montag, i);
         return { kopf: `${t}<small>${U.tm(dt)}</small>`, ortId: o.id, datum: dt, heute: U.iso(dt) === heute };
       });
+      if (handy) {
+        spalten = [spalten[st.tag]];
+        $('#plantitel').innerHTML = `<h2>${U.esc(o.name)}</h2><span>${TAGE[st.tag]}, ${U.tmj(U.plus(st.montag, st.tag))}</span>`;
+      }
     } else {
       const dt = U.plus(st.montag, st.tag);
       $('#plantitel').innerHTML = `<h2>${TAGE[st.tag]}, ${U.tmj(dt)}</h2><span>Alle Orte</span>`;
@@ -331,7 +345,8 @@ const Ansicht = (() => {
       if (o.teile?.length) return st.modus === 'tag' ? 'minmax(220px, 2fr)' : (s.datum.getDay() % 6 === 0 ? 'minmax(72px, .8fr)' : 'minmax(100px, 1.3fr)');
       return `minmax(${st.modus === 'tag' ? 110 : 80}px, 1fr)`;
     };
-    let html = `<div class="raster" style="grid-template-columns: 52px ${spalten.map(spaltenBreite).join(' ')}">`;
+    const eintag = handy && st.modus === 'woche';
+    let html = `<div class="raster${eintag ? ' raster--eintag' : ''}" style="grid-template-columns: 52px ${eintag ? 'minmax(0, 1fr)' : spalten.map(spaltenBreite).join(' ')}">`;
     html += '<div class="kopfzelle"></div>' + spalten.map(s => {
       const o = Plan.ort(s.ortId);
       const teilkopf = o.teile?.length ? `<div class="teilkopf">${Plan.teilOffsets(o).map(t => `<span style="flex:${t.t.breite || 1}" title="${U.esc(t.t.name)}">${U.esc(t.t.kurz || t.t.name)}</span>`).join('')}</div>` : '';
@@ -467,8 +482,9 @@ const Ansicht = (() => {
 
   function springeZu(datum, ort) {
     st.montag = U.montag(U.datum(datum));
-    st.modus = 'woche'; st.ort = ort;
+    st.modus = 'woche'; st.ort = ort; st.tag = U.wochentag(U.datum(datum));
     render();
+    const k = document.querySelector('.plan-karte'); if (k && k.scrollIntoView) k.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function zeigeDetails(b, datum, sperren) {

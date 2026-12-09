@@ -225,3 +225,13 @@ body.im-portal .seite > .karte { margin: 0; }
 body.im-portal #sperrliste .sperrliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 @media (max-width: 900px) { body.im-portal .seite { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { body.im-portal .haupt { padding: 12px; gap: 12px; } }
+
+/* Handy: ein Tag der gewählten Halle, volle Breite */
+.raster.raster--eintag { min-width: 0 !important; }
+.raster--eintag .eintrag { font-size: 13px; }
+@media (max-width: 700px) { .plan-karte { overflow-x: visible; } }
+@media (max-width: 700px) {
+  #auswahl { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  #auswahl .auswahl-feld { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; }
+  #auswahl .auswahl-feld select { width: 100%; min-width: 0; }
+}
