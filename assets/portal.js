@@ -275,10 +275,17 @@
     function fzBis(box) {
         var am = box.querySelector('[data-fz-am]').value, aus = box.querySelector('[data-fz-bis]');
         var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(am);
+        var kasten = aus.closest('.tsvp-fzbis');
+        if (kasten) kasten.classList.remove('is-abgelaufen', 'is-bald');
         if (!m) { aus.textContent = '–'; return; }
         var d = new Date(+m[1] + 3, +m[2] - 1, +m[3]);
         if (d.getMonth() !== +m[2] - 1) d = new Date(+m[1] + 3, +m[2], 1); // 29.02. → 01.03.
         aus.textContent = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+        if (kasten) {
+            var heute = new Date(); heute.setHours(0, 0, 0, 0);
+            var tage = (d - heute) / 864e5;
+            if (tage < 0) kasten.classList.add('is-abgelaufen'); else if (tage <= 60) kasten.classList.add('is-bald');
+        }
     }
 
     function toggleAbteilung(sel) {

@@ -1250,7 +1250,7 @@ function tsvp_view_person_form($u, $id)
                 </select>
             </label>
             <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
-            <div class="tsvp-field" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Gültig bis <small>(eingesehen + 3 Jahre)</small></span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong></div>
+            <div class="tsvp-fzbis" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Führungszeugnis gültig bis</span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong><small>eingesehen am + 3 Jahre</small></div>
         </div>
         <?php if ($p) : ?>
             <label class="tsvp-check"><input type="checkbox" name="aktiv" value="1"<?php checked((int) $p->aktiv, 1); ?><?php disabled($selbst); ?>> Zugang aktiv</label>

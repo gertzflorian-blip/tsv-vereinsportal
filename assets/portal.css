@@ -470,3 +470,13 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 
 .tsvp .tsvp-badge--klein { font-size: 11px; padding: 1px 7px; margin-top: 4px; display: inline-block; }
 .tsvp [data-fz-feld][hidden] { display: none; }
+
+.tsvp .tsvp-fzbis { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--tsvp-accent-soft); border: 1px solid #c9d9f0; align-self: end; }
+.tsvp .tsvp-fzbis span { font-size: 13px; font-weight: 600; color: #173a6b; }
+.tsvp .tsvp-fzbis strong { font-size: 20px; line-height: 1.2; color: var(--tsvp-accent); }
+.tsvp .tsvp-fzbis small { font-size: 12px; color: #5b6b7f; }
+.tsvp .tsvp-fzbis.is-abgelaufen { background: #fdecea; border-color: #f1b8b0; }
+.tsvp .tsvp-fzbis.is-abgelaufen strong { color: #c0392b; }
+.tsvp .tsvp-fzbis.is-bald { background: #fff8e6; border-color: #f0d78c; }
+.tsvp .tsvp-fzbis.is-bald strong { color: #9a6b00; }
+.tsvp .tsvp-fzbis[hidden] { display: none; }
