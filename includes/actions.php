@@ -56,7 +56,7 @@ function tsvp_handle_requests()
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
-        'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen',
+        'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -231,8 +231,12 @@ function tsvp_action_abrechnung_speichern($u)
     $vons  = (array) tsvp_post('von', []);
     $biss  = (array) tsvp_post('bis', []);
     $texte = (array) tsvp_post('taetigkeit', []);
+    $quals = (array) tsvp_post('qual', []);
+    $liste = tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin
+    $mehrere = count($liste) > 1;
     $pos   = [];
     $summe = 0.0;
+    $verguetung = 0.0;
     foreach ($daten as $i => $d) {
         $d   = sanitize_text_field($d);
         $v   = sanitize_text_field($vons[$i] ?? '');
@@ -248,8 +252,17 @@ function tsvp_action_abrechnung_speichern($u)
         if ($d < $von_q || $d > $bis_q) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'monat_passt']);
         }
-        $pos[]  = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
-        $summe += $h;
+        $eintrag = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
+        $satz_i  = $satz;
+        if ($mehrere) {
+            $q = $liste[(int) ($quals[$i] ?? 0)] ?? $liste[0];
+            $satz_i = (float) $q[2];
+            $eintrag['lizenz'] = $q[1];
+            $eintrag['satz']   = $satz_i;
+        }
+        $pos[]       = $eintrag;
+        $summe      += $h;
+        $verguetung += $h * $satz_i;
     }
     if (!$pos) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
@@ -285,7 +298,13 @@ function tsvp_action_abrechnung_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'doppelt']);
     }
 
-    $verguetung = round($summe * $satz, 2);
+    $verguetung = round($verguetung, 2);
+    if ($mehrere) {
+        $saetze = array_unique(array_map(function ($p) { return $p['satz']; }, $pos));
+        $labels = array_unique(array_map(function ($p) { return $p['lizenz']; }, $pos));
+        $satz   = count($saetze) === 1 ? reset($saetze) : 0;   // 0 = unterschiedliche Sätze je Termin
+        $lizenz_text = implode(', ', $labels);
+    }
     $wpdb->insert(tsvp_t('abrechnungen'), [
         'benutzer_id'  => $u->id,
         'abteilung_id' => $abteilung,
@@ -293,7 +312,7 @@ function tsvp_action_abrechnung_speichern($u)
         'positionen'   => wp_json_encode($pos),
         'stunden'      => $summe,
         'stundensatz'  => $satz,
-        'lizenz'       => tsvp_lizenz_label($u->lizenz ?? ''),
+        'lizenz'       => $mehrere ? mb_substr($lizenz_text, 0, 250) : tsvp_lizenz_label($u->lizenz ?? ''),
         'fahrt_tage'   => $fahrt_tage,
         'fahrt_km'     => $fahrt_km,
         'fahrt_betrag' => $fahrt_betrag,
@@ -669,11 +688,6 @@ function tsvp_action_benutzer_speichern($u)
     $email = strtolower(sanitize_email(tsvp_post('email')));
     $satz   = max(0, tsvp_parse_amount(tsvp_post('stundensatz')));
     $lizenz = sanitize_key(tsvp_post('lizenz'));
-    if (isset(tsvp_lizenzen()[$lizenz])) {
-        $satz = tsvp_lizenzen()[$lizenz][1];
-    } else {
-        $lizenz = '';
-    }
     $aktiv = $id ? (tsvp_post('aktiv') ? 1 : 0) : 1;
 
     $lizenz_bis = sanitize_text_field(tsvp_post('lizenz_bis'));
@@ -714,6 +728,27 @@ function tsvp_action_benutzer_speichern($u)
         $abteilung = (int) $u->abteilung_id;
     }
 
+    // Lizenzen: Haupt-Lizenz bestimmt den Stundensatz; individuelle nur in passender Abteilung/Person
+    if ($lizenz !== '' && tsvp_lizenz_label($lizenz) !== '' && tsvp_lizenz_erlaubt($lizenz, $abteilung, $id)) {
+        $satz = tsvp_lizenz_satz($lizenz);
+    } else {
+        $lizenz = '';
+    }
+    $weitere = [];
+    $lw_l = (array) tsvp_post('lw_lizenz', []);
+    $lw_b = (array) tsvp_post('lw_bis', []);
+    foreach ($lw_l as $i => $k) {
+        $k   = sanitize_key($k);
+        $bis = sanitize_text_field($lw_b[$i] ?? '');
+        if ($k === '' || $k === $lizenz || tsvp_lizenz_label($k) === '' || !tsvp_lizenz_erlaubt($k, $abteilung, $id)) {
+            continue;
+        }
+        if ($bis !== '' && !tsvp_ist_datum($bis)) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
+        }
+        $weitere[$k] = ['lizenz' => $k, 'bis' => $bis];
+    }
+
     $funktion = '';
     if ($rolle === 'vorstand') {
         $funktion = sanitize_key(tsvp_post('funktion'));
@@ -735,6 +770,7 @@ function tsvp_action_benutzer_speichern($u)
         'stundensatz'  => $satz,
         'lizenz'       => $lizenz,
         'lizenz_bis'   => $lizenz_bis !== '' ? $lizenz_bis : null,
+        'lizenzen_weitere' => $weitere ? wp_json_encode(array_values($weitere)) : null,
         'fz_gesehen'   => $fz_gesehen,
         'fz_am'        => $fz_am !== '' ? $fz_am : null,
         'fz_bis'       => $fz_am !== '' ? tsvp_fz_bis($fz_am) : null,
@@ -895,4 +931,39 @@ function tsvp_action_mail_einstellungen($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => $ok ? 'mail_test_ok' : 'mail_fehler']);
     }
     tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
+}
+
+/** Vorstand: individuelle Lizenz anlegen oder ändern. */
+function tsvp_action_lizenz_eigene_speichern($u)
+{
+    if (!tsvp_is_vorstand($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $zurueck = ['bereich' => 'verwaltung', 'tab' => 'lizenzen'];
+    $label = mb_substr(sanitize_text_field(tsvp_post('label')), 0, 80);
+    $satz  = max(0, tsvp_parse_amount(tsvp_post('satz')));
+    $abt   = absint(tsvp_post('abteilung_id'));
+    $pid   = absint(tsvp_post('benutzer_id'));
+    if ($label === '' || $satz <= 0) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
+    }
+    $eigene = (array) get_option('tsvp_lizenzen_eigene', []);
+    $key = sanitize_key(tsvp_post('key'));
+    if ($key === '' || !isset($eigene[$key])) {
+        $key = 'e_' . substr(md5($label . microtime()), 0, 8);
+    }
+    $eigene[$key] = ['label' => $label, 'satz' => $satz, 'abteilung_id' => $abt, 'benutzer_id' => $pid];
+    update_option('tsvp_lizenzen_eigene', $eigene, false);
+    tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
+}
+
+function tsvp_action_lizenz_eigene_loeschen($u)
+{
+    if (!tsvp_is_vorstand($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $eigene = (array) get_option('tsvp_lizenzen_eigene', []);
+    unset($eigene[sanitize_key(tsvp_post('key'))]);
+    update_option('tsvp_lizenzen_eigene', $eigene, false);
+    tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'lizenzen', 'tsvp_msg' => 'geloescht']);
 }

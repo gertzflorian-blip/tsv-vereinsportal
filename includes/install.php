@@ -30,6 +30,7 @@ function tsvp_install()
         stundensatz decimal(8,2) NOT NULL DEFAULT 0,
         lizenz varchar(40) NOT NULL DEFAULT '',
         lizenz_bis date NULL,
+        lizenzen_weitere longtext NULL,
         fz_gesehen tinyint(1) NOT NULL DEFAULT 0,
         fz_am date NULL,
         fz_bis date NULL,
@@ -216,5 +217,39 @@ function tsvp_install()
         update_option('tsvp_page_id', (int) $page_id);
     }
 
+    tsvp_seed_reha_lizenzen();
     update_option('tsvp_db_version', TSVP_VERSION);
+}
+
+/**
+ * Einmalig: individuelle Rehasport-Lizenzen für Alexandra Schlimbach anlegen
+ * (Orthopädie 30 €, Herzsport 35 €) und ihr als weitere Lizenzen zuordnen.
+ */
+function tsvp_seed_reha_lizenzen()
+{
+    global $wpdb;
+    if (get_option('tsvp_seed_reha_lizenzen')) {
+        return;
+    }
+    $abt = (int) $wpdb->get_var("SELECT id FROM " . tsvp_t('abteilungen') . " WHERE name LIKE '%reha%' ORDER BY id LIMIT 1");
+    if (!$abt) {
+        return;   // Abteilung noch nicht angelegt – beim nächsten Update erneut versuchen
+    }
+    $person = $wpdb->get_row($wpdb->prepare("SELECT * FROM " . tsvp_t('benutzer') . " WHERE name LIKE %s ORDER BY id LIMIT 1", '%Schlimbach%'));
+    $pid    = $person ? (int) $person->id : 0;
+    $eigene = (array) get_option('tsvp_lizenzen_eigene', []);
+    $eigene['e_ortho_alex'] = ['label' => 'Orthopädie (Alex)', 'satz' => 30.0, 'abteilung_id' => $abt, 'benutzer_id' => $pid];
+    $eigene['e_herz_alex']  = ['label' => 'Herzsport (Alex)', 'satz' => 35.0, 'abteilung_id' => $abt, 'benutzer_id' => $pid];
+    update_option('tsvp_lizenzen_eigene', $eigene, false);
+    if ($person) {
+        $w = (array) json_decode((string) ($person->lizenzen_weitere ?? ''), true);
+        $keys = array_column($w, 'lizenz');
+        foreach (['e_ortho_alex', 'e_herz_alex'] as $k) {
+            if (!in_array($k, $keys, true) && $person->lizenz !== $k) {
+                $w[] = ['lizenz' => $k, 'bis' => ''];
+            }
+        }
+        $wpdb->update(tsvp_t('benutzer'), ['lizenzen_weitere' => wp_json_encode(array_values($w))], ['id' => $pid]);
+    }
+    update_option('tsvp_seed_reha_lizenzen', 1, false);
 }

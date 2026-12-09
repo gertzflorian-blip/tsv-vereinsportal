@@ -76,19 +76,92 @@ function tsvp_nachweis_hinweise($p)
     return $out;
 }
 
+/**
+ * Eigene (individuelle) Lizenzen, vom Vorstand gepflegt: nur in einer Abteilung
+ * und ggf. nur für eine Person sichtbar. key => [label, satz, abteilung_id, benutzer_id]
+ */
+function tsvp_lizenzen_eigene()
+{
+    $out = [];
+    foreach ((array) get_option('tsvp_lizenzen_eigene', []) as $k => $l) {
+        if (is_array($l) && !empty($l['label'])) {
+            $out[$k] = [(string) $l['label'], (float) $l['satz'], (int) ($l['abteilung_id'] ?? 0), (int) ($l['benutzer_id'] ?? 0)];
+        }
+    }
+    return $out;
+}
+
+/** Alle Lizenzen (Standard + eigene): key => [label, satz]. */
+function tsvp_lizenzen_alle()
+{
+    $alle = tsvp_lizenzen();
+    foreach (tsvp_lizenzen_eigene() as $k => $l) {
+        $alle[$k] = [$l[0], $l[1]];
+    }
+    return $alle;
+}
+
+/** Darf diese (eigene) Lizenz bei dieser Abteilung/Person verwendet werden? */
+function tsvp_lizenz_erlaubt($key, $abteilung_id, $benutzer_id)
+{
+    if (isset(tsvp_lizenzen()[$key])) {
+        return true;
+    }
+    $e = tsvp_lizenzen_eigene()[$key] ?? null;
+    return $e && (!$e[2] || $e[2] === (int) $abteilung_id) && (!$e[3] || $e[3] === (int) $benutzer_id);
+}
+
+function tsvp_lizenz_satz($key)
+{
+    return (float) (tsvp_lizenzen_alle()[$key][1] ?? 0);
+}
+
 function tsvp_lizenz_label($key)
 {
-    $l = tsvp_lizenzen();
+    $l = tsvp_lizenzen_alle();
     return isset($l[$key]) ? $l[$key][0] : '';
 }
 
-/** Auswahlliste der Lizenzen (mit Satz), plus „individueller Satz“. */
-function tsvp_lizenz_options($selected = '')
+/**
+ * Auswahlliste der Lizenzen (mit Satz). Eigene Lizenzen tragen data-abt/data-person,
+ * damit die Seite sie nur in der passenden Abteilung bzw. bei der passenden Person zeigt.
+ */
+function tsvp_lizenz_options($selected = '', $leer = 'Individueller Stundensatz', $person = null)
 {
-    $out = '<option value="">Individueller Stundensatz</option>';
+    $out = '<option value="">' . esc_html($leer) . '</option>';
     foreach (tsvp_lizenzen() as $k => $l) {
         $out .= '<option value="' . esc_attr($k) . '" data-satz="' . esc_attr(number_format($l[1], 2, '.', '')) . '"'
             . selected($selected, $k, false) . '>' . esc_html($l[0] . ' – ' . tsvp_money($l[1]) . ' / Std.') . '</option>';
+    }
+    $eigene = tsvp_lizenzen_eigene();
+    if ($eigene) {
+        $out .= '<optgroup label="Individuelle Lizenzen">';
+        foreach ($eigene as $k => $l) {
+            if ($person !== null && !tsvp_lizenz_erlaubt($k, $person->abteilung_id ?? 0, $person->id ?? 0) && $selected !== $k) {
+                continue;
+            }
+            $out .= '<option value="' . esc_attr($k) . '" data-satz="' . esc_attr(number_format($l[1], 2, '.', '')) . '" data-abt="' . (int) $l[2] . '" data-person="' . (int) $l[3] . '"'
+                . selected($selected, $k, false) . '>' . esc_html($l[0] . ' – ' . tsvp_money($l[1]) . ' / Std.') . '</option>';
+        }
+        $out .= '</optgroup>';
+    }
+    return $out;
+}
+
+/** Alle Lizenzen einer Person: Hauptlizenz + weitere. [[key, label, satz, bis], …] */
+function tsvp_person_lizenzen($p)
+{
+    $out = [];
+    if (!empty($p->lizenz) && tsvp_lizenz_label($p->lizenz) !== '') {
+        $out[] = [$p->lizenz, tsvp_lizenz_label($p->lizenz), tsvp_lizenz_satz($p->lizenz), (string) ($p->lizenz_bis ?? '')];
+    } elseif ((float) ($p->stundensatz ?? 0) > 0) {
+        $out[] = ['', 'Individueller Stundensatz', (float) $p->stundensatz, ''];
+    }
+    foreach ((array) json_decode((string) ($p->lizenzen_weitere ?? ''), true) as $w) {
+        $k = (string) ($w['lizenz'] ?? '');
+        if ($k !== '' && tsvp_lizenz_label($k) !== '' && $k !== ($p->lizenz ?? '')) {
+            $out[] = [$k, tsvp_lizenz_label($k), tsvp_lizenz_satz($k), (string) ($w['bis'] ?? '')];
+        }
     }
     return $out;
 }

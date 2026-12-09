@@ -618,6 +618,15 @@ function tsvp_view_abrechnung_form($u)
 {
     $satz   = (float) $u->stundensatz;
     $lizenz = tsvp_lizenz_label($u->lizenz ?? '');
+    $quals  = tsvp_person_lizenzen($u);
+    $mehrere = count($quals) > 1;
+    $qual_select = '';
+    if ($mehrere) {
+        foreach ($quals as $i => $q) {
+            $qual_select .= '<option value="' . (int) $i . '" data-satz="' . esc_attr(number_format($q[2], 2, '.', '')) . '">' . esc_html($q[1] . ' – ' . tsvp_money($q[2])) . '</option>';
+        }
+        $qual_select = '<select name="qual[]" aria-label="Lizenz / Qualifikation" data-qual>' . $qual_select . '</select>';
+    }
     tsvp_back('Abrechnungen', ['bereich' => 'abrechnungen']);
     ?>
     <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Pro Quartal: trag jeden Trainingstag mit Beginn und Ende ein.</p></div></div>
@@ -637,17 +646,22 @@ function tsvp_view_abrechnung_form($u)
             <?php elseif (tsvp_abteilungen()) : ?>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options(0); ?></select></label>
             <?php endif; ?>
-            <div class="tsvp-field"><span>Dein Stundensatz</span><strong><?php echo esc_html(tsvp_money($satz)); ?></strong><?php if ($lizenz) : ?><small class="tsvp-muted"><?php echo esc_html($lizenz); ?></small><?php endif; ?></div>
+            <?php if ($mehrere) : ?>
+                <div class="tsvp-field"><span>Deine Stundensätze</span><strong><?php echo count($quals); ?> Lizenzen</strong><small class="tsvp-muted">pro Trainingstag auswählen</small></div>
+            <?php else : ?>
+                <div class="tsvp-field"><span>Dein Stundensatz</span><strong><?php echo esc_html(tsvp_money($satz)); ?></strong><?php if ($lizenz) : ?><small class="tsvp-muted"><?php echo esc_html($lizenz); ?></small><?php endif; ?></div>
+            <?php endif; ?>
         </div>
 
         <h3 class="tsvp-sec">Trainingstage</h3>
-        <div class="tsvp-rows__head tsvp-rows__head--zeit"><span>Datum</span><span>Beginn</span><span>Ende</span><span>Std.</span><span>Gruppe / Tätigkeit</span><span></span></div>
+        <div class="tsvp-rows__head tsvp-rows__head--zeit<?php echo $mehrere ? ' tsvp-rows--qual' : ''; ?>"><span>Datum</span><span>Beginn</span><span>Ende</span><span>Std.</span><?php if ($mehrere) : ?><span>Lizenz</span><?php endif; ?><span>Gruppe / Tätigkeit</span><span></span></div>
         <div class="tsvp-rows" data-rows>
-            <div class="tsvp-row tsvp-row--zeit" data-row>
+            <div class="tsvp-row tsvp-row--zeit<?php echo $mehrere ? ' tsvp-rows--qual' : ''; ?>" data-row>
                 <input type="date" name="datum[]" required aria-label="Datum">
                 <input type="time" name="von[]" required aria-label="Beginn">
                 <input type="time" name="bis[]" required aria-label="Ende">
                 <output class="tsvp-row__std" data-std>–</output>
+                <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
                 <input type="text" name="taetigkeit[]" maxlength="120" placeholder="z. B. Kinderturnen" aria-label="Gruppe oder Tätigkeit">
                 <button type="button" class="tsvp-iconbtn" data-remove aria-label="Zeile entfernen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
             </div>
@@ -665,7 +679,7 @@ function tsvp_view_abrechnung_form($u)
         </div>
 
         <div class="tsvp-total tsvp-total--mehr">
-            <div><span><strong data-sum-h>0</strong> Std. × <?php echo esc_html(tsvp_money($satz)); ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
+            <div><span><strong data-sum-h>0</strong> Std.<?php echo $mehrere ? '' : ' × ' . esc_html(tsvp_money($satz)); ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
             <strong class="tsvp-total__eur" data-sum-eur><?php echo esc_html(tsvp_money(0)); ?></strong>
         </div>
 
@@ -702,25 +716,26 @@ function tsvp_view_abrechnung_detail($u, $id)
             <?php if (!empty($row->lizenz)) : ?><div><dt>Lizenz</dt><dd><?php echo esc_html($row->lizenz); ?></dd></div><?php endif; ?>
             <div><dt>Abteilung</dt><dd><?php echo esc_html(tsvp_abteilung_name($row->abteilung_id)); ?></dd></div>
             <div><dt>Eingereicht</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
-            <div><dt>Stundensatz</dt><dd><?php echo esc_html(tsvp_money($row->stundensatz)); ?></dd></div>
+            <div><dt>Stundensatz</dt><dd><?php echo (float) $row->stundensatz > 0 ? esc_html(tsvp_money($row->stundensatz)) : 'je Termin (siehe unten)'; ?></dd></div>
             <?php if (tsvp_is_vorstand($u) && $row->person_iban) : ?>
                 <div><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->person_iban)); ?></dd></div>
             <?php endif; ?>
         </dl>
 
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
-            <thead><tr><th>Datum</th><th>Zeit</th><th>Gruppe / Tätigkeit</th><th class="num">Stunden</th></tr></thead>
+            <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); }); ?>
+            <thead><tr><th>Datum</th><th>Zeit</th><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="3"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std. × <?php echo esc_html(tsvp_money($row->stundensatz)); ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <tr><td colspan="<?php echo $je_termin ? 4 : 3; ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
                 <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
-                    <tr><td colspan="3">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
+                    <tr><td colspan="<?php echo $je_termin ? 4 : 3; ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
                 <?php endif; ?>
-                <tr class="tsvp-table__total"><td colspan="3">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
+                <tr class="tsvp-table__total"><td colspan="<?php echo $je_termin ? 4 : 3; ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
             </tfoot>
         </table></div>
 
@@ -1185,7 +1200,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if (in_array($tab, ['abteilungen', 'nutzung', 'email'], true) && !tsvp_is_vorstand($u)) {
+    if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1204,11 +1219,14 @@ function tsvp_view_verwaltung($u)
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
             <a class="<?php echo $tab === 'abteilungen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']); ?>">Abteilungen</a>
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
+            <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>
             <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
         </div>
     <?php endif;
 
-    if ($tab === 'email') {
+    if ($tab === 'lizenzen') {
+        tsvp_view_lizenzen_verwaltung($u);
+    } elseif ($tab === 'email') {
         tsvp_view_mail_einstellungen($u);
     } elseif ($tab === 'nutzung') {
         tsvp_view_nutzung_verwaltung($u);
@@ -1461,17 +1479,23 @@ function tsvp_person_status($r)
     }
 
     // Lizenz
-    $l = tsvp_lizenzen()[$r->lizenz ?? ''][0] ?? '';
-    if (!empty($r->lizenz_bis)) {
-        if ($r->lizenz_bis < $heute) {
-            $st['lizenz'] = ['rot', 'abgelaufen', trim($l . ' – abgelaufen am ' . tsvp_datum($r->lizenz_bis), ' –')];
-        } elseif ($r->lizenz_bis <= $bald) {
-            $st['lizenz'] = ['gelb', 'bis ' . $kurz($r->lizenz_bis), trim($l . ' – läuft am ' . tsvp_datum($r->lizenz_bis) . ' ab', ' –')];
+    // Alle Lizenzen der Person; maßgeblich ist das früheste Ablaufdatum
+    $alle_l = tsvp_person_lizenzen($r);
+    $mit_bis = array_values(array_filter($alle_l, function ($q) { return $q[3] !== ''; }));
+    usort($mit_bis, function ($a, $b) { return strcmp($a[3], $b[3]); });
+    $info = implode("\n", array_map(function ($q) { return $q[1] . ($q[3] !== '' ? ' – bis ' . tsvp_datum($q[3]) : ''); }, $alle_l));
+    $mehr = count($alle_l) > 1 ? ' (+' . (count($alle_l) - 1) . ')' : '';
+    if ($mit_bis) {
+        $bis = $mit_bis[0][3];
+        if ($bis < $heute) {
+            $st['lizenz'] = ['rot', 'abgelaufen' . $mehr, $info];
+        } elseif ($bis <= $bald) {
+            $st['lizenz'] = ['gelb', 'bis ' . $kurz($bis) . $mehr, $info];
         } else {
-            $st['lizenz'] = ['gruen', 'bis ' . $kurz($r->lizenz_bis), trim($l . ' – gültig bis ' . tsvp_datum($r->lizenz_bis), ' –')];
+            $st['lizenz'] = ['gruen', 'bis ' . $kurz($bis) . $mehr, $info];
         }
     } else {
-        $st['lizenz'] = ['na', $l ? 'ohne Datum' : '–', $l ?: 'Keine Lizenz hinterlegt'];
+        $st['lizenz'] = ['na', $alle_l ? 'ohne Datum' . $mehr : '–', $info ?: 'Keine Lizenz hinterlegt'];
     }
 
     // Nutzungsbedingungen
@@ -1538,13 +1562,28 @@ function tsvp_view_person_form($u, $id)
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, '– keine –'); ?></select></label>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
-                <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
+                <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
             <?php endif; ?>
         </div>
-        <div class="tsvp-grid" data-lizenz-wahl>
+        <div class="tsvp-grid" data-lizenz-wahl data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
             <label>Lizenz / Qualifikation<select name="lizenz" data-lizenz><?php echo tsvp_lizenz_options($p->lizenz ?? ''); ?></select></label>
             <label>Stundensatz (€)<input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? (float) $p->stundensatz : ''); ?>" placeholder="0,00" data-lizenz-satz></label>
             <label>Lizenz gültig bis<input type="date" name="lizenz_bis" value="<?php echo esc_attr($p->lizenz_bis ?? ''); ?>"></label>
+        </div>
+        <?php $weitere = (array) json_decode((string) ($p->lizenzen_weitere ?? ''), true); ?>
+        <div class="tsvp-weitere" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
+            <div class="tsvp-weitere__kopf"><strong>Weitere Lizenzen / Qualifikationen</strong>
+                <small class="tsvp-muted">z. B. wenn jemand mehrere Kurse mit unterschiedlichem Satz leitet – bei der Abrechnung wird pro Termin gewählt.</small></div>
+            <div data-weitere-zeilen>
+                <?php foreach (array_merge($weitere, [['lizenz' => '', 'bis' => '']]) as $i => $w) : ?>
+                    <div class="tsvp-weitere__zeile" data-weitere-zeile<?php echo $w['lizenz'] === '' ? ' data-vorlage hidden' : ''; ?>>
+                        <select name="lw_lizenz[]" data-lizenz-filter<?php echo $w['lizenz'] === '' ? ' disabled' : ''; ?>><?php echo tsvp_lizenz_options($w['lizenz'] ?? '', '– bitte wählen –'); ?></select>
+                        <input type="date" name="lw_bis[]" value="<?php echo esc_attr($w['bis'] ?? ''); ?>" aria-label="gültig bis" title="gültig bis"<?php echo $w['lizenz'] === '' ? ' disabled' : ''; ?>>
+                        <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-weitere-weg aria-label="Entfernen">✕</button>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-weitere-neu>+ weitere Lizenz</button>
         </div>
         <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
         <div class="tsvp-grid" data-fz>
@@ -1849,5 +1888,66 @@ function tsvp_view_mail_einstellungen($u)
         <label class="tsvp-check"><input type="checkbox" name="test" value="1"> Nach dem Speichern eine Test-Mail an mich (<?php echo esc_html($u->email); ?>) senden</label>
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
     </form>
+    <?php
+}
+
+/** Vorstand: Lizenzen – Standardliste (aus dem Vertrag) und individuelle Lizenzen. */
+function tsvp_view_lizenzen_verwaltung($u)
+{
+    global $wpdb;
+    $eigene = tsvp_lizenzen_eigene();
+    $leute  = (array) $wpdb->get_results('SELECT id, name, abteilung_id FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 ORDER BY name');
+    $edit   = isset($_GET['key'], $eigene[$_GET['key']]) ? sanitize_key($_GET['key']) : '';
+    $e      = $edit ? $eigene[$edit] : ['', '', 0, 0];
+    ?>
+    <div class="tsvp-card">
+        <h3 class="tsvp-sec">Individuelle Lizenzen</h3>
+        <p class="tsvp-muted">Eigene Qualifikationen mit eigenem Stundensatz – z. B. nur für eine Abteilung und eine bestimmte Person. Sie erscheinen nur dort in der Auswahl.</p>
+        <?php if ($eigene) : ?>
+        <div class="tsvp-tablewrap"><table class="tsvp-table">
+            <thead><tr><th>Bezeichnung</th><th class="num">Satz</th><th>Abteilung</th><th>Person</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($eigene as $k => $l) : $p = $l[3] ? tsvp_get_benutzer($l[3]) : null; ?>
+                <tr>
+                    <td><strong><?php echo esc_html($l[0]); ?></strong></td>
+                    <td class="num"><?php echo esc_html(tsvp_money($l[1])); ?></td>
+                    <td><?php echo $l[2] ? esc_html(tsvp_abteilung_name($l[2])) : 'alle'; ?></td>
+                    <td><?php echo $p ? esc_html($p->name) : 'alle'; ?></td>
+                    <td class="tsvp-nowrap">
+                        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen', 'key' => $k]); ?>">Ändern</a>
+                        <form method="post" class="tsvp-form--inline" onsubmit="return confirm('Diese Lizenz löschen? Personen, die sie haben, verlieren sie.');">
+                            <?php tsvp_form_fields('lizenz_eigene_loeschen'); ?><input type="hidden" name="key" value="<?php echo esc_attr($k); ?>">
+                            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">Löschen</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <?php endif; ?>
+    </div>
+
+    <form method="post" class="tsvp-card tsvp-form">
+        <?php tsvp_form_fields('lizenz_eigene_speichern'); ?>
+        <input type="hidden" name="key" value="<?php echo esc_attr($edit); ?>">
+        <h3 class="tsvp-sec"><?php echo $edit ? 'Lizenz ändern' : 'Neue individuelle Lizenz'; ?></h3>
+        <div class="tsvp-grid">
+            <label>Bezeichnung<input type="text" name="label" maxlength="80" required value="<?php echo esc_attr($e[0]); ?>" placeholder="z. B. Orthopädie (Alex)"></label>
+            <label>Stundensatz (€)<input type="number" name="satz" step="0.01" min="0.01" required inputmode="decimal" value="<?php echo $e[1] !== '' ? esc_attr($e[1]) : ''; ?>"></label>
+            <label>Nur in Abteilung<select name="abteilung_id"><option value="0">alle Abteilungen</option><?php foreach (tsvp_abteilungen() as $id => $n) : ?><option value="<?php echo (int) $id; ?>"<?php selected((int) $e[2], (int) $id); ?>><?php echo esc_html($n); ?></option><?php endforeach; ?></select></label>
+            <label>Nur für Person<select name="benutzer_id"><option value="0">alle Personen</option><?php foreach ($leute as $p) : ?><option value="<?php echo (int) $p->id; ?>"<?php selected((int) $e[3], (int) $p->id); ?>><?php echo esc_html($p->name . ($p->abteilung_id ? ' (' . tsvp_abteilung_name($p->abteilung_id) . ')' : '')); ?></option><?php endforeach; ?></select></label>
+        </div>
+        <div class="tsvp-actions">
+            <?php if ($edit) : ?><a class="tsvp-btn tsvp-btn--ghost" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Abbrechen</a><?php endif; ?>
+            <button class="tsvp-btn tsvp-btn--primary">Speichern</button>
+        </div>
+    </form>
+
+    <details class="tsvp-card">
+        <summary><strong>Standard-Lizenzen</strong> <span class="tsvp-muted">(aus dem Übungsleitervertrag)</span></summary>
+        <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
+            <?php foreach (tsvp_lizenzen() as $l) : ?><tr><td><?php echo esc_html($l[0]); ?></td><td class="num"><?php echo esc_html(tsvp_money($l[1])); ?></td></tr><?php endforeach; ?>
+        </table></div>
+    </details>
     <?php
 }

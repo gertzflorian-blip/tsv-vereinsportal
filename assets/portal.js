@@ -22,11 +22,14 @@
             var satz = parseFloat(form.getAttribute('data-satz')) || 0;
             var km = parseFloat(form.getAttribute('data-km')) || 0;
             var h = 0, tage = 0;
+            var verg = 0;
             form.querySelectorAll('[data-row]').forEach(function (r) {
                 var std = stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
                 var out = r.querySelector('[data-std]');
                 if (out) out.textContent = std ? std.toLocaleString('de-DE') : '–';
-                if (std) { h += std; tage++; }
+                var q = r.querySelector('[data-qual]');
+                var s = q ? (parseFloat(q.options[q.selectedIndex].getAttribute('data-satz')) || 0) : satz;
+                if (std) { h += std; tage++; verg += std * s; }
             });
             var fahrt = 0;
             var an = form.querySelector('[data-fahrt]');
@@ -43,7 +46,7 @@
             form.querySelector('[data-sum-h]').textContent = h.toLocaleString('de-DE');
             var fz = form.querySelector('[data-sum-fahrt-zeile]');
             if (fz) { fz.hidden = !fahrt; form.querySelector('[data-sum-fahrt]').textContent = euro(fahrt); }
-            form.querySelector('[data-sum-eur]').textContent = euro(h * satz + fahrt);
+            form.querySelector('[data-sum-eur]').textContent = euro(verg + fahrt);
         }
         if (form.hasAttribute('data-tsvp-antrag')) {
             var summe = 0;
@@ -318,6 +321,46 @@
     });
     root.querySelectorAll('[data-sichtbarkeit]').forEach(toggleAbteilung);
     root.querySelectorAll('[data-fz]').forEach(toggleFz);
+
+    // Individuelle Lizenzen nur in der passenden Abteilung / bei der passenden Person zeigen
+    function lizenzFilter(form) {
+        if (!form) return;
+        var abtSel = form.querySelector('[name="abteilung_id"]');
+        var abt = abtSel ? abtSel.value : (form.querySelector('[data-abt-fest]') || {}).value || '';
+        var box = form.querySelector('[data-lizenz-wahl]');
+        var pid = box ? box.getAttribute('data-person-id') : '0';
+        form.querySelectorAll('[data-lizenz], [data-lizenz-filter]').forEach(function (sel) {
+            sel.querySelectorAll('option[data-abt]').forEach(function (o) {
+                var ok = (o.getAttribute('data-abt') === '0' || o.getAttribute('data-abt') === String(abt))
+                      && (o.getAttribute('data-person') === '0' || o.getAttribute('data-person') === pid);
+                // Ausgewählte bleiben stehen (z. B. beim Hin- und Herschalten der Abteilung)
+                o.hidden = !ok && !o.selected;
+            });
+            sel.querySelectorAll('optgroup').forEach(function (g) {
+                g.hidden = !g.querySelector('option:not([hidden])');
+            });
+        });
+    }
+    root.querySelectorAll('[data-lizenz-wahl]').forEach(function (b) { lizenzFilter(b.closest('form')); });
+    document.addEventListener('change', function (e) {
+        if (e.target.name === 'abteilung_id') lizenzFilter(e.target.closest('form'));
+    });
+    // Weitere Lizenzen: Zeilen hinzufügen / entfernen
+    document.addEventListener('click', function (e) {
+        var neu = e.target.closest('[data-weitere-neu]');
+        if (neu) {
+            var box = neu.closest('[data-weitere-lizenzen]');
+            var vorlage = box.querySelector('[data-vorlage]');
+            var z = vorlage.cloneNode(true);
+            z.removeAttribute('data-vorlage'); z.hidden = false;
+            z.querySelectorAll('select, input').forEach(function (i) { i.disabled = false; i.value = ''; });
+            box.querySelector('[data-weitere-zeilen]').insertBefore(z, vorlage);
+            lizenzFilter(box.closest('form'));
+            z.querySelector('select').focus();
+        }
+        var weg = e.target.closest('[data-weitere-weg]');
+        if (weg) weg.closest('[data-weitere-zeile]').remove();
+    });
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
     function toggleFunktion(sel) {
