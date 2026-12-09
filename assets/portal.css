@@ -661,3 +661,15 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-row--zeit.tsvp-rows--qual { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px; }
     .tsvp .tsvp-row--zeit.tsvp-rows--qual select { grid-column: 1 / 3; grid-row: 4; }
 }
+
+/* Abteilungskarten: lange Übungsleiter-Listen eingeklappt */
+.tsvp .tsvp-abt__mehr { margin-top: .2rem; }
+.tsvp .tsvp-abt__mehr > summary { list-style: none; cursor: pointer; padding: .5rem .6rem; border-radius: 8px; font-size: .88rem; font-weight: 600; color: var(--tsvp-accent); text-align: center; background: var(--tsvp-accent-soft); }
+.tsvp .tsvp-abt__mehr > summary::-webkit-details-marker { display: none; }
+.tsvp .tsvp-abt__mehr > summary:hover { filter: brightness(.97); }
+.tsvp .tsvp-abt__mehr[open] > summary { margin-bottom: .3rem; }
+.tsvp .tsvp-abt__mehr .tsvp-abt__mehr-zu, .tsvp .tsvp-abt__mehr[open] .tsvp-abt__mehr-auf { display: none; }
+.tsvp .tsvp-abt__mehr[open] .tsvp-abt__mehr-zu { display: inline; }
+.tsvp .tsvp-abt__liste { display: block; margin-top: .4rem; font-size: .82rem; text-align: center; text-decoration: none; color: var(--tsvp-muted); }
+.tsvp .tsvp-abt__liste:hover { color: var(--tsvp-accent); }
+.tsvp .tsvp-abt__person .tsvp-badge { font-size: .7rem; padding: 2px 7px; white-space: nowrap; }

@@ -1799,9 +1799,19 @@ function tsvp_abteilung_karte($id, $name, $leute)
         <div class="tsvp-abt__block">
             <span class="tsvp-abt__label">Übungsleiter</span>
             <?php if ($uel) :
-                foreach ($uel as $p) {
+                $sichtbar = 4;   // lange Listen einklappen, damit die Seite übersichtlich bleibt
+                foreach (array_slice($uel, 0, count($uel) > $sichtbar + 1 ? $sichtbar : count($uel)) as $p) {
                     tsvp_abteilung_person($p, true);
                 }
+                if (count($uel) > $sichtbar + 1) : $rest = array_slice($uel, $sichtbar); ?>
+                    <details class="tsvp-abt__mehr">
+                        <summary><span class="tsvp-abt__mehr-auf">+ <?php echo count($rest); ?> weitere anzeigen</span><span class="tsvp-abt__mehr-zu">Weniger anzeigen</span></summary>
+                        <?php foreach ($rest as $p) {
+                            tsvp_abteilung_person($p, true);
+                        } ?>
+                    </details>
+                    <?php if ($id) : ?><a class="tsvp-abt__liste" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'abt' => $id]); ?>">Alle <?php echo count($uel); ?> in der Personenliste öffnen →</a><?php endif; ?>
+                <?php endif;
             else : ?>
                 <p class="tsvp-abt__leer">Noch keine Übungsleiter</p>
             <?php endif; ?>
