@@ -148,8 +148,8 @@ function tsvp_view_hilfe($u)
             ['Freigeben', 'Auf <strong>„Antrag freigeben“</strong> tippen. Sind mehrere Sportarten beteiligt, ist der Antrag erst komplett freigegeben, wenn alle zugestimmt haben.'],
         ], false, '', 'al');
 
-        tsvp_hilfe_abschnitt('Übungsleitungen deiner Abteilung verwalten', [
-            ['Übersicht', 'Unter <strong>„Verwaltung“</strong> siehst du alle Personen deiner Abteilung mit farbigem Status: <strong>grün</strong> in Ordnung, <strong>gelb</strong> bald fällig/offen, <strong>rot</strong> fehlt oder abgelaufen.'],
+        tsvp_hilfe_abschnitt('Übungsleitungen deiner Abteilung (Menüpunkt „Übungsleiter“)', [
+            ['Übersicht', 'Unter <strong>„Übungsleiter“</strong> siehst du alle Personen deiner Abteilung mit farbigem Status: <strong>grün</strong> in Ordnung, <strong>gelb</strong> bald fällig/offen, <strong>rot</strong> fehlt oder abgelaufen.'],
             ['Person anlegen', '<strong>„+ Person anlegen“</strong>, Name, E-Mail und Rolle eintragen.'],
             ['Lizenzen', 'Unter <strong>„Lizenzen / Qualifikationen“</strong> die Haupt-Lizenz wählen – der Stundensatz wird automatisch eingetragen – und <strong>gültig bis</strong> angeben. Weitere Lizenzen über <strong>„+ weitere Lizenz“</strong>.'],
             ['Führungszeugnis', 'Bei <strong>„Erweitertes Führungszeugnis gesehen“</strong> Ja wählen und das Datum eintragen – gültig bis wird automatisch auf 3 Jahre gesetzt.'],
@@ -167,7 +167,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Neue Registrierungen freischalten', [
-            ['Benachrichtigung', 'Registriert sich jemand für deine Abteilung, bekommst du eine E-Mail. Die Registrierung steht auch auf der <strong>Startseite unter „Zu prüfen“</strong> und in der <strong>Verwaltung</strong> ganz oben (gelb).'],
+            ['Benachrichtigung', 'Registriert sich jemand für deine Abteilung, bekommst du eine E-Mail. Die Registrierung steht auch auf der <strong>Startseite unter „Zu prüfen“</strong> und unter <strong>„Übungsleiter“</strong> ganz oben (gelb).'],
             ['Prüfen und ergänzen', 'Person öffnen, Angaben prüfen und <strong>Lizenz</strong> (und ggf. Führungszeugnis) eintragen.'],
             ['Freischalten', 'Auf <strong>„Speichern & freischalten“</strong> tippen. Die Person bekommt eine E-Mail und kann sich sofort mit ihrem selbst gewählten Passwort anmelden.'],
             ['Ablehnen', 'Kennst du die Person nicht oder ist sie falsch zugeordnet: unten <strong>„Registrierung ablehnen“</strong> – der Eintrag wird gelöscht, die Person bekommt eine kurze E-Mail.'],

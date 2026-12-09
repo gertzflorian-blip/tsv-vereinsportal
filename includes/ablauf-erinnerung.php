@@ -149,9 +149,9 @@ function tsvp_ablauf_erinnerung_senden()
         }
         tsvp_mail_pruefer($abt ?: null, 0, 'Zur Info: ablaufende Lizenzen / Führungszeugnisse', [
             'titel'   => 'Ablaufende Nachweise' . ($abt ? ' – ' . tsvp_abteilung_name($abt) : ''),
-            'text'    => ['zur Info: Bei folgenden Personen läuft ein Nachweis bald ab oder ist abgelaufen. Die Personen wurden selbst per E-Mail erinnert. Sobald ein neuer Nachweis vorliegt, trag bitte das neue Datum in der Verwaltung ein.'],
+            'text'    => ['zur Info: Bei folgenden Personen läuft ein Nachweis bald ab oder ist abgelaufen. Die Personen wurden selbst per E-Mail erinnert. Sobald ein neuer Nachweis vorliegt, trag bitte das neue Datum im Portal ein.'],
             'bloecke' => [['eintraege' => $eintraege]],
-            'button'  => ['Zur Verwaltung', tsvp_page_url(['bereich' => 'verwaltung'])],
+            'button'  => ['Im Portal öffnen', tsvp_page_url(['bereich' => 'verwaltung'])],
         ]);
     }
 

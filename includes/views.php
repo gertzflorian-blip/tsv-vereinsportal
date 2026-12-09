@@ -225,7 +225,8 @@ function tsvp_menu($u)
         $m['anliegen'] = 'Anliegen';
     }
     if (tsvp_darf_verwalten($u)) {
-        $m['verwaltung'] = 'Verwaltung';
+        // Abteilungsleitungen verwalten hier nur ihre Übungsleitungen – daher dort „Übungsleiter“
+        $m['verwaltung'] = tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter';
     }
     return $m;
 }
@@ -1315,7 +1316,7 @@ function tsvp_view_verwaltung($u)
     }
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Verwaltung</h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u) ? 'Alle Personen, Zugänge und Rollen – Abteilungen findest du unter „Abteilungen“.' : 'Übungsleitungen deiner Abteilung verwalten.'; ?></p></div>
+        <div><h2><?php echo tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter'; ?></h2><p class="tsvp-muted"><?php echo tsvp_is_vorstand($u) ? 'Alle Personen, Zugänge und Rollen – Abteilungen findest du unter „Abteilungen“.' : 'Übungsleitungen deiner Abteilung verwalten.'; ?></p></div>
         <?php if ($tab === 'personen') : ?>
             <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => 'neu']); ?>">+ Person anlegen</a></div>
         <?php endif; ?>
@@ -1656,7 +1657,7 @@ function tsvp_view_person_form($u, $id)
         $zur_abt = $p ? ((int) $p->abteilung_id ?: 'ohne') : (absint($_GET['abteilung'] ?? 0) ?: '');
         tsvp_back($zur_abt && $zur_abt !== 'ohne' ? tsvp_abteilung_name($zur_abt) : 'Abteilungen', array_filter(['bereich' => 'abteilungen', 'abt' => $zur_abt]));
     } else {
-        tsvp_back('Verwaltung', ['bereich' => 'verwaltung']);
+        tsvp_back(tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter', ['bereich' => 'verwaltung']);
     }
     // Vorbelegung, z. B. „+ Übungsleiter“ aus einer Abteilung heraus
     $vor_abteilung = isset($_GET['abteilung']) ? absint($_GET['abteilung']) : 0;
