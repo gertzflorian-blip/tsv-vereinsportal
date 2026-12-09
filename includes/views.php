@@ -208,7 +208,7 @@ function tsvp_view_app($u)
     $bereich = isset($_GET['bereich']) ? sanitize_key($_GET['bereich']) : 'start';
     $menu    = tsvp_menu($u);
     $nav_aktiv = in_array($bereich, ['auszahlungen', 'kurse'], true) ? 'abrechnungen' : $bereich;
-    if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen', 'kurse', 'hilfe'], true)) {
+    if (!isset($menu[$bereich]) && !in_array($bereich, ['konto', 'auszahlungen', 'kurse', 'hilfe', 'vertrag'], true)) {
         $bereich = 'start';
     }
     $rolle = tsvp_rollen()[$u->rolle] ?? '';
