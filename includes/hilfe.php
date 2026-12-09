@@ -25,100 +25,206 @@ function tsvp_hilfe_abschnitt($titel, $schritte, $offen = false, $hinweis = '', 
 
 function tsvp_view_hilfe($u)
 {
-    $vorstand = tsvp_ist_echter_vorstand($u) && !tsvp_in_ansicht($u);
-    $al       = tsvp_is_al($u) || $vorstand;
+    // Maßgeblich ist die Rolle, in der man gerade unterwegs ist (in der Vorschau also die der Abteilungsleitung).
+    $rolle  = $u->rolle;
+    $ist_v  = $rolle === 'vorstand';
+    $ist_al = in_array($rolle, ['abteilungsleiter', 'al_ul'], true);
+    $ist_ul = in_array($rolle, ['uebungsleiter', 'al_ul'], true);
+    $konto  = esc_html(tsvp_vereinskonto());
+    $fuer   = $ist_v ? 'Vorstand' : ($rolle === 'al_ul' ? 'Abteilungsleitung & Übungsleitung' : ($ist_al ? 'Abteilungsleitung' : 'Übungsleitung'));
     ?>
-    <div class="tsvp-pagehead"><div><h2>Anleitung</h2><p class="tsvp-muted">So funktioniert das Vereinsportal – Schritt für Schritt. Tippe auf ein Thema, um es aufzuklappen.</p></div>
+    <div class="tsvp-pagehead"><div><h2>Anleitung</h2><p class="tsvp-muted">So funktioniert das Vereinsportal für dich als <strong><?php echo esc_html($fuer); ?></strong> – Schritt für Schritt. Tippe auf ein Thema, um es aufzuklappen.</p></div>
         <div class="tsvp-pagehead__actions"><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
 
     <?php tsvp_app_installieren_karte(); ?>
 
     <section class="tsvp-section">
-        <h3>Für alle</h3>
+        <h3>Erste Schritte</h3>
         <?php
-        tsvp_hilfe_abschnitt('Anmelden und als App aufs Handy legen', [
-            ['Portal öffnen', 'Rufe <strong>tsv-much.de/vereinsportal</strong> auf und melde dich mit deiner E-Mail-Adresse und deinem Passwort an.'],
-            ['Passwort vergessen?', 'Auf der Anmeldeseite auf <strong>„Passwort vergessen?“</strong> tippen. Du bekommst einen Link per E-Mail.'],
-            ['Als App speichern', 'iPhone: in Safari auf <strong>Teilen → „Zum Home-Bildschirm“</strong>. Android: in Chrome über <strong>⋮ → „App installieren“</strong>. Am PC: oben auf dieser Seite <strong>„Jetzt installieren“</strong> (Chrome oder Edge).'],
-            ['Deine Daten', 'Unter <strong>„Mein Konto“</strong> (oben auf deinen Namen tippen) hinterlegst du deine IBAN und änderst dein Passwort.'],
+        tsvp_hilfe_abschnitt('Anmelden, Passwort und App', [
+            ['Erste Anmeldung', 'Du bekommst eine <strong>Einladung per E-Mail</strong>. Über den Link legst du dein Passwort fest. Danach meldest du dich auf <strong>tsv-much.de/vereinsportal</strong> mit E-Mail-Adresse und Passwort an.'],
+            ['Nutzungsbedingungen', 'Beim ersten Anmelden bestätigst du einmal die <strong>Nutzungsbedingungen und den Datenschutzhinweis</strong>. Erst danach kannst du das Portal nutzen.'],
+            ['Passwort vergessen?', 'Auf der Anmeldeseite <strong>„Passwort vergessen?“</strong> antippen – du bekommst einen neuen Link per E-Mail.'],
+            ['Als App installieren', 'Siehe oben auf dieser Seite: am PC mit Chrome oder Edge über <strong>„Jetzt installieren“</strong>, am iPhone über <strong>Teilen → „Zum Home-Bildschirm“</strong>, bei Android über <strong>⋮ → „App installieren“</strong>.'],
+            ['Mein Konto', 'Oben auf deinen Namen tippen: dort hinterlegst du deine <strong>IBAN</strong> für Auszahlungen und änderst dein Passwort.'],
         ], true);
 
-        tsvp_hilfe_abschnitt('Übungsleiter-Abrechnung (pro Quartal)', [
-            ['Formular öffnen', '<strong>Abrechnungen → „+ Neue Abrechnung“</strong> oder auf der Startseite <strong>„+ Abrechnung“</strong>.'],
-            ['Quartal wählen', 'Das Quartal auswählen, für das du abrechnest. Dein Stundensatz ergibt sich aus deiner Lizenz – die trägt die Abteilungsleitung ein.'],
-            ['Trainingstage eintragen', 'Für jeden Trainingstag <strong>Datum, Beginn und Ende</strong> eintragen. Die Stunden werden automatisch berechnet. Mit <strong>„+ Trainingstag hinzufügen“</strong> kommen weitere Zeilen dazu – Zeiten und Gruppe werden übernommen.'],
-            ['Fahrtkosten (optional)', 'Haken bei <strong>„Fahrtkosten abrechnen“</strong> setzen, Anzahl der Tage prüfen und die einfache Strecke in km eintragen. Erstattet werden 0,30 € je km, wenn der Weg mehr als 10 km beträgt.'],
-            ['Unterschreiben und einreichen', 'Mit Finger oder Maus im Unterschriftenfeld unterschreiben (oder über <strong>„Foto hochladen“</strong> ein Foto der Unterschrift nehmen), Angaben bestätigen und <strong>„Abrechnung einreichen“</strong>. Deine Abteilungsleitung bekommt automatisch eine E-Mail.' . ($al ? ' <strong>Als Abteilungsleitung</strong> ist deine eigene Abrechnung für deine Abteilung direkt zur Auszahlung freigegeben – der Vorstand wird informiert.' : '')],
-            ['Wie geht es weiter?', 'Die Abteilungsleitung prüft und unterschreibt, danach überweist der Vorstand. Über jeden Schritt bekommst du eine E-Mail. Mit <strong>„Drucken / PDF“</strong> speicherst du eine Kopie.'],
-        ], !$al, 'Pro Quartal ist eine Abrechnung je Abteilung möglich. Fehler entdeckt? Solange sie noch nicht geprüft ist, kannst du sie <strong>zurückziehen</strong> und neu einreichen.');
-
-        tsvp_hilfe_abschnitt('Auszahlungsantrag (Auslagen erstatten)', [
-            ['Formular öffnen', '<strong>Abrechnungen → Auszahlungsanträge → „+ Neuer Antrag“</strong>.'],
-            ['Belege eintragen', 'Für jeden Beleg <strong>Datum, Verwendungszweck und Betrag</strong> eintragen. Der Gesamtbetrag wird automatisch berechnet.'],
-            ['Belegdateien anhängen', 'Bis zu <strong>10 Dateien</strong> (PDF, Fotos oder Office-Dateien) auswählen – am Handy geht auch direkt die Kamera.'],
-            ['Bankverbindung und Unterschrift', 'Kontoinhaber*in und IBAN prüfen, unterschreiben und <strong>„Antrag stellen“</strong>.'],
-            ['Wie geht es weiter?', $al ? 'Anträge von Abteilungsleitungen für die eigene Abteilung sind direkt zur Auszahlung freigegeben – der Vorstand wird informiert. Anträge von Übungsleitern prüft zuerst die Abteilungsleitung.' : 'Zuerst prüft und unterschreibt deine Abteilungsleitung, dann genehmigt der Vorstand und überweist das Geld.'],
-        ]);
-
-        tsvp_hilfe_abschnitt('Kursabrechnung (Einnahmen aus Kursen)', [
-            ['Formular öffnen', '<strong>Abrechnungen → Kursabrechnungen → „+ Neue Kursabrechnung“</strong>.'],
-            ['Kursdaten', 'Kursbezeichnung, Wochentag, Uhrzeit, Kursbeginn und -ende sowie die Anzahl der Termine eintragen.'],
-            ['Einnahmen', 'Anzahl der Teilnehmenden und den Beitrag je Person – getrennt nach Mitgliedern und Nicht-Mitgliedern. Die Summe wird automatisch berechnet.'],
-            ['Einzahlen', 'Die Einnahmen werden auf das Vereinskonto <strong>' . esc_html(tsvp_vereinskonto()) . '</strong> eingezahlt.'],
-            ['Unterschreiben und einreichen', 'Unterschreiben und einreichen. Die Abteilungsleitung prüft, der Vorstand verbucht die Einnahmen.'],
+        tsvp_hilfe_abschnitt('E-Mails vom Portal', [
+            ['Absender', 'Alle Nachrichten kommen von <strong>noreply@tsv-much.de</strong>. Auf diese Adresse bitte <strong>nicht antworten</strong> – sie wird nicht gelesen.'],
+            ['Was du bekommst', $ist_v
+                ? 'Eingangsbestätigungen für eigene Einreichungen, Hinweise auf neue Vorgänge zur Genehmigung bzw. Auszahlung und Statusänderungen.'
+                : ($ist_al
+                    ? 'Eingangsbestätigungen, Hinweise auf neue Einreichungen deiner Abteilung, Statusänderungen und 7 Tage vor einer Hallensperrung eine Erinnerung.'
+                    : 'Eine Eingangsbestätigung für alles, was du einreichst, und eine Nachricht bei jeder Freigabe, Ablehnung oder Auszahlung.')],
+            ['Fragen?', 'Wende dich an deine Abteilungsleitung oder an den Vorstand (<strong>info@tsv-much.de</strong>).'],
         ]);
         ?>
     </section>
 
-    <?php if ($al) : ?>
+    <?php if ($ist_ul) : ?>
+    <section class="tsvp-section">
+        <h3>Für Übungsleitungen</h3>
+        <?php
+        tsvp_hilfe_abschnitt('Übungsleiter-Abrechnung (pro Quartal)', [
+            ['Formular öffnen', 'Auf der Startseite <strong>„+ Abrechnung“</strong> oder <strong>Abrechnungen → „+ Neue Abrechnung“</strong>.'],
+            ['Quartal und Abteilung', 'Quartal und Abteilung wählen. Dein <strong>Stundensatz</strong> ergibt sich aus deiner Lizenz – die trägt die Abteilungsleitung ein.'],
+            ['Trainingstage', 'Für jeden Trainingstag <strong>Datum, Beginn und Ende</strong> eintragen, die Stunden rechnet das Portal aus. <strong>„+ Trainingstag hinzufügen“</strong> übernimmt Zeiten und Gruppe aus der Zeile davor.'],
+            ['Mehrere Lizenzen?', 'Sind bei dir mehrere Lizenzen hinterlegt, wählst du <strong>pro Trainingstag</strong>, welche gilt – der passende Stundensatz wird automatisch genommen.'],
+            ['Fahrtkosten (optional)', 'Haken bei <strong>„Fahrtkosten abrechnen“</strong>, Anzahl der Tage und einfache Strecke in km eintragen. Erstattet werden 0,30 € je km, wenn der Weg mehr als 10 km beträgt.'],
+            ['Unterschreiben und einreichen', 'Mit Finger oder Maus unterschreiben (oder <strong>„Foto hochladen“</strong> mit einem Foto deiner Unterschrift), Angaben bestätigen und <strong>„Abrechnung einreichen“</strong>.'],
+            ['Wie geht es weiter?', $ist_al
+                ? 'Rechnest du für <strong>deine eigene Abteilung</strong> ab, ist die Abrechnung sofort zur Auszahlung freigegeben – der Vorstand wird informiert. Für eine andere Abteilung prüft deren Abteilungsleitung.'
+                : 'Deine Abteilungsleitung prüft und unterschreibt, danach überweist der Vorstand. Über jeden Schritt bekommst du eine E-Mail.'],
+        ], true, 'Pro Quartal ist eine Abrechnung je Abteilung möglich. Fehler entdeckt? Solange sie noch nicht geprüft ist, kannst du sie in der Abrechnung <strong>„Zurückziehen & löschen“</strong> und neu einreichen. Mit <strong>„Drucken / PDF“</strong> speicherst du eine Kopie.');
+
+        tsvp_hilfe_abschnitt('Auszahlungsantrag (Auslagen erstatten)', [
+            ['Formular öffnen', 'Startseite <strong>„+ Auszahlung“</strong> oder <strong>Abrechnungen → Auszahlungen → „+ Neuer Antrag“</strong>.'],
+            ['Wofür und Abteilung', 'Kurz beschreiben, wofür das Geld war (z. B. „Bälle für die E-Jugend“), und die Abteilung wählen.'],
+            ['Belege eintragen', 'Für jeden Beleg <strong>Datum, Text und Betrag</strong>. Der Gesamtbetrag wird automatisch berechnet.'],
+            ['Belegdateien anhängen', 'Bis zu <strong>10 Dateien</strong> (PDF, Fotos, Office) – am Handy geht auch direkt die Kamera.'],
+            ['Bankverbindung und Unterschrift', 'Kontoinhaber*in und IBAN prüfen, unterschreiben und <strong>„Antrag stellen“</strong>.'],
+            ['Wie geht es weiter?', $ist_al
+                ? 'Für <strong>deine eigene Abteilung</strong> ist der Antrag sofort zur Auszahlung freigegeben, der Vorstand überweist.'
+                : 'Zuerst befürwortet deine Abteilungsleitung, dann genehmigt der Vorstand und überweist das Geld.'],
+        ]);
+
+        tsvp_hilfe_abschnitt('Kursabrechnung (Einnahmen aus Kursen)', [
+            ['Formular öffnen', 'Startseite <strong>„+ Kurs“</strong> oder <strong>Abrechnungen → Kurse → „+ Neue Kursabrechnung“</strong>.'],
+            ['Kursdaten', 'Bezeichnung, Wochentag, Uhrzeit, Kursbeginn und -ende sowie die Anzahl der Termine.'],
+            ['Einnahmen', 'Anzahl der Teilnehmenden und Beitrag je Person – getrennt nach Mitgliedern und Nicht-Mitgliedern. Die Summe rechnet das Portal aus.'],
+            ['Einzahlen', 'Die Einnahmen zahlst du auf das Vereinskonto <strong>' . $konto . '</strong> ein.'],
+            ['Einreichen', 'Unterschreiben und einreichen. ' . ($ist_al ? 'Deine eigene Kursabrechnung prüft der Vorstand' : 'Die Abteilungsleitung prüft') . ', der Vorstand verbucht die Einnahmen.'],
+        ]);
+
+        tsvp_hilfe_abschnitt('Dein Übungsleitervertrag', [
+            ['Einladung', 'Wenn deine Abteilungsleitung einen Vertrag startet, bekommst du eine E-Mail mit einem <strong>persönlichen Link</strong> – dafür brauchst du keinen Portal-Zugang. Im Portal erscheint zusätzlich ein Hinweis auf der Startseite.'],
+            ['Ausfüllen', 'Deine Angaben ergänzen bzw. prüfen – z. B. Steuernummer und Finanzamt sowie die Angaben zum Übungsleiterfreibetrag (3.300 € im Jahr).'],
+            ['Unterschreiben', 'Unterschreiben und absenden. Danach unterschreibt die Abteilungsleitung für den Verein – du bekommst Bescheid, sobald der Vertrag gültig ist.'],
+            ['Ansehen', 'Unter <strong>„Mein Konto“</strong> findest du deinen Vertrag jederzeit zum Ansehen und Drucken.'],
+        ]);
+
+        tsvp_hilfe_abschnitt('Status verfolgen und Hallenplan', [
+            ['Status', 'Unter <strong>„Abrechnungen“</strong> siehst du alles, was du eingereicht hast, mit Status: <strong>Eingereicht → Freigegeben → Ausgezahlt</strong> (oder Abgelehnt mit Kommentar).'],
+            ['Abgelehnt?', 'Den Kommentar lesen, korrigieren und einfach <strong>neu einreichen</strong>.'],
+            ['Hallenplan', 'Unter <strong>„Hallen“</strong> siehst du, wer wann in welcher Halle trainiert, inklusive <strong>Sperrungen</strong> (rot schraffiert) und Absagen. Am Handy Halle und Tag oben auswählen.'],
+        ]);
+        ?>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($ist_al) : ?>
     <section class="tsvp-section">
         <h3>Für Abteilungsleitungen</h3>
         <?php
-        tsvp_hilfe_abschnitt('Abrechnungen prüfen und freigeben', [
-            ['Benachrichtigung', 'Reicht jemand aus deiner Abteilung etwas ein, bekommst du eine E-Mail mit Link. Alles Offene steht auch auf der <strong>Startseite unter „Zu prüfen“</strong>.'],
-            ['Prüfen', 'Stunden, Zeiten, Fahrtkosten und Stundensatz kontrollieren. Passt der Stundensatz zur Lizenz?'],
-            ['Freigeben', 'Unten im Feld <strong>„Prüfen“</strong> unterschreiben und auf <strong>„Freigeben“</strong> tippen. Der Vorstand wird informiert.'],
-            ['Ablehnen', 'Bei Fehlern einen Kommentar schreiben und <strong>„Ablehnen“</strong>. Die Person bekommt den Kommentar per E-Mail und kann neu einreichen.'],
+        tsvp_hilfe_abschnitt('Überblick auf der Startseite', [
+            ['Zu prüfen', 'Alles aus deiner Abteilung, das auf dich wartet, steht auf der <strong>Startseite unter „Zu prüfen“</strong> – Abrechnungen, Auszahlungsanträge, Kursabrechnungen und Verträge.'],
+            ['E-Mail', 'Zusätzlich bekommst du für jede neue Einreichung eine E-Mail mit direktem Link.'],
         ], true, '', 'al');
 
-        tsvp_hilfe_abschnitt('Auszahlungsanträge von Übungsleitern befürworten', [
-            ['Antrag öffnen', 'Anträge mit Status <strong>„Bei Abteilungsleitung“</strong> warten auf dich.'],
-            ['Belege prüfen', 'Positionen und Belegdateien ansehen.'],
-            ['Befürworten', 'Unterschreiben und <strong>„Befürworten & an Vorstand“</strong> tippen – oder mit Kommentar ablehnen.'],
+        tsvp_hilfe_abschnitt('Abrechnungen prüfen und freigeben', [
+            ['Öffnen', 'In der Liste „Zu prüfen“ oder unter <strong>Abrechnungen</strong> die Abrechnung antippen.'],
+            ['Prüfen', 'Trainingstage, Zeiten, Stundensatz/Lizenz und Fahrtkosten kontrollieren.'],
+            ['Freigeben', 'Unten im Feld <strong>„Prüfen“</strong> unterschreiben und <strong>„Freigeben“</strong>. Der Vorstand wird informiert und überweist.'],
+            ['Ablehnen', 'Bei Fehlern einen Kommentar schreiben und <strong>„Ablehnen“</strong>. Die Person bekommt den Kommentar per E-Mail und kann neu einreichen.'],
         ], false, '', 'al');
 
-        tsvp_hilfe_abschnitt('Kursabrechnungen und Aufnahmeanträge', [
-            ['Kursabrechnungen', 'Prüfen, unterschreiben und freigeben – wie bei den Stunden-Abrechnungen.'],
-            ['Aufnahmeanträge', 'Unter <strong>„Aufnahmen“</strong> siehst du die Anträge für deine Abteilung. Prüfen und <strong>„Antrag freigeben“</strong>. Sind mehrere Abteilungen beteiligt, ist der Antrag erst freigegeben, wenn alle zugestimmt haben.'],
+        tsvp_hilfe_abschnitt('Auszahlungsanträge befürworten', [
+            ['Öffnen', 'Anträge mit Status <strong>„Bei Abteilungsleitung“</strong> warten auf dich.'],
+            ['Belege prüfen', 'Positionen und angehängte Belegdateien ansehen.'],
+            ['Befürworten', 'Unterschreiben und <strong>„Befürworten & an Vorstand“</strong> – oder mit Kommentar ablehnen. Der Vorstand genehmigt und überweist.'],
         ], false, '', 'al');
 
-        tsvp_hilfe_abschnitt('Übungsleiter anlegen', [
-            ['Person anlegen', '<strong>Verwaltung → Personen → „+ Person anlegen“</strong>.'],
-            ['Lizenz wählen', 'Die <strong>Lizenz / Qualifikation</strong> auswählen – der Stundensatz wird automatisch eingetragen. Für Sonderfälle „Individueller Stundensatz“ wählen.'],
-            ['Einladen', 'Mit Haken bei <strong>„Einladung per E-Mail senden“</strong> bekommt die Person einen Link, um ihr Passwort festzulegen.'],
+        tsvp_hilfe_abschnitt('Kursabrechnungen freigeben', [
+            ['Prüfen', 'Teilnehmerzahlen und Beiträge kontrollieren.'],
+            ['Freigeben', 'Unterschreiben und <strong>„Freigeben“</strong>. Der Vorstand verbucht die Einnahmen, sobald sie auf dem Vereinskonto sind.'],
+        ], false, '', 'al');
+
+        tsvp_hilfe_abschnitt('Aufnahmeanträge neuer Mitglieder', [
+            ['Anträge finden', 'Unter <strong>„Aufnahmen“</strong> siehst du die Anträge für deine Sportart. Der Filter <strong>„Wartet auf AL“</strong> zeigt, was noch offen ist.'],
+            ['Prüfen', 'Antrag öffnen und die Angaben kontrollieren.'],
+            ['Freigeben', 'Auf <strong>„Antrag freigeben“</strong> tippen. Sind mehrere Sportarten beteiligt, ist der Antrag erst komplett freigegeben, wenn alle zugestimmt haben.'],
+        ], false, '', 'al');
+
+        tsvp_hilfe_abschnitt('Übungsleitungen deiner Abteilung verwalten', [
+            ['Übersicht', 'Unter <strong>„Verwaltung“</strong> siehst du alle Personen deiner Abteilung mit farbigem Status: <strong>grün</strong> in Ordnung, <strong>gelb</strong> bald fällig/offen, <strong>rot</strong> fehlt oder abgelaufen.'],
+            ['Person anlegen', '<strong>„+ Person anlegen“</strong>, Name, E-Mail und Rolle eintragen.'],
+            ['Lizenzen', 'Unter <strong>„Lizenzen / Qualifikationen“</strong> die Haupt-Lizenz wählen – der Stundensatz wird automatisch eingetragen – und <strong>gültig bis</strong> angeben. Weitere Lizenzen über <strong>„+ weitere Lizenz“</strong>.'],
+            ['Führungszeugnis', 'Bei <strong>„Erweitertes Führungszeugnis gesehen“</strong> Ja wählen und das Datum eintragen – gültig bis wird automatisch auf 3 Jahre gesetzt.'],
+            ['Zugang', 'Haken bei <strong>„Zugang aktiv“</strong> und <strong>„Einladung (erneut) per E-Mail senden“</strong> – die Person bekommt einen Link für ihr Passwort. In der Liste siehst du, ob sie eingeladen ist und wann sie zuletzt angemeldet war.'],
+        ], false, '', 'al');
+
+        tsvp_hilfe_abschnitt('Übungsleiter- und Helferverträge', [
+            ['Vertrag starten', 'In der Person unter <strong>„Übungsleitervertrag“</strong> → <strong>„Vertrag online abschließen“</strong>. Die Person bekommt einen persönlichen Link per E-Mail, ergänzt ihre Daten und unterschreibt – ohne Portal-Zugang.'],
+            ['Für den Verein unterschreiben', 'Danach erscheint der Vertrag bei dir unter <strong>„Zu prüfen“</strong>. Öffnen und <strong>„Für den Verein unterschreiben“</strong> – dann ist er gültig.'],
+            ['Papiervertrag', 'Liegt schon ein unterschriebener Vertrag vor: <strong>„Unterschriebenen Vertrag hochladen“</strong> (PDF oder Foto).'],
+            ['Link verloren?', 'In der Person den Link erneut senden.'],
+        ], false, '', 'al');
+
+        tsvp_hilfe_abschnitt('Hallen, Sperrungen und Protokolle', [
+            ['Hallenplan', 'Unter <strong>„Hallen“</strong> siehst du alle Belegungen und Sperrungen. Darunter stehen alle kommenden Sperrungen mit den betroffenen Gruppen.'],
+            ['Erinnerung', '<strong>7 Tage vor einer Sperrung</strong> bekommst du automatisch eine E-Mail mit den betroffenen TSV-Gruppen – Gruppen deiner Abteilung sind gelb markiert – und den weiteren kommenden Sperrungen als Info. Bitte gib das an deine Übungsleitungen weiter.'],
+            ['Protokolle', 'Unter <strong>„Protokolle“</strong> findest du die Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen.'],
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Eigene Abrechnungen und Anträge', [
-            ['Einreichen', 'Deine eigenen Abrechnungen, Anträge und Kursabrechnungen reichst du genauso ein wie alle anderen.'],
-            ['Prüfung', 'Niemand gibt eigene Einreichungen frei – deine prüft der Vorstand (Vier-Augen-Prinzip).'],
+            ['Einreichen', 'Deine eigenen Abrechnungen und Auszahlungsanträge reichst du genauso ein wie alle anderen.'],
+            ['Ohne Prüfung', 'Für <strong>deine eigene Abteilung</strong> sind sie sofort <strong>zur Auszahlung freigegeben</strong> – der Vorstand wird informiert und überweist.'],
+            ['Kursabrechnungen', 'Deine eigenen Kursabrechnungen prüft der Vorstand.'],
         ], false, '', 'al');
         ?>
     </section>
     <?php endif; ?>
 
-    <?php if ($vorstand) : ?>
+    <?php if ($ist_v) : ?>
     <section class="tsvp-section">
         <h3>Für den Vorstand</h3>
         <?php
-        tsvp_hilfe_abschnitt('Genehmigen, auszahlen, verbuchen', [
-            ['Auszahlungsanträge', 'Antrag öffnen, unterschreiben und <strong>„Genehmigen“</strong>. Nach der Überweisung <strong>„Als ausgezahlt markieren“</strong>.'],
-            ['Abrechnungen', 'Freigegebene Abrechnungen nach der Überweisung <strong>„Als ausgezahlt markieren“</strong>. Die Startseite zeigt, was zur Auszahlung bereitsteht.'],
-            ['Kursabrechnungen', 'Sind die Einnahmen auf dem Vereinskonto eingegangen: <strong>„Als verbucht markieren“</strong>.'],
-            ['Aufnahmeanträge', 'Unter <strong>„Aufnahmen“</strong> Status setzen, PDF öffnen und Felder kopieren. Fehlt eine Abteilungsfreigabe, kannst du <strong>als Vorstand freigeben</strong>.'],
+        tsvp_hilfe_abschnitt('Überblick auf der Startseite', [
+            ['Zu prüfen', 'Alle offenen Abrechnungen, Auszahlungsanträge (auch solche, die noch bei der Abteilungsleitung liegen), Kursabrechnungen und Verträge ohne Abteilungsleitung.'],
+            ['Zur Auszahlung freigegeben', 'Freigegebene Abrechnungen und genehmigte Anträge, die noch überwiesen werden müssen – mit Gesamtsumme in der Kachel <strong>„Bereit zur Auszahlung“</strong>.'],
+            ['E-Mails', 'Für neue Vorgänge zur Genehmigung bzw. Auszahlung bekommst du eine E-Mail mit direktem Link.'],
         ], true, '', 'vorstand');
 
+        tsvp_hilfe_abschnitt('Freigeben, genehmigen, auszahlen', [
+            ['Abrechnungen', 'Du kannst jede Abrechnung freigeben – unterschreiben und <strong>„Freigeben“</strong>. Nach der Überweisung <strong>„Als ausgezahlt markieren“</strong>.'],
+            ['Auszahlungsanträge', 'Unterschreiben und <strong>„Genehmigen“</strong> – auch direkt, wenn die Abteilungsleitung noch nicht befürwortet hat. Nach der Überweisung <strong>„Als ausgezahlt markieren“</strong>.'],
+            ['Kursabrechnungen', 'Sind die Einnahmen auf dem Vereinskonto: <strong>„Als verbucht markieren“</strong>.'],
+            ['Ablehnen', 'Mit Kommentar <strong>„Ablehnen“</strong> – die Person bekommt den Grund per E-Mail.'],
+            ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Aufnahmeanträge', [
+            ['Bearbeiten', 'Unter <strong>„Aufnahmen“</strong> Status setzen (Neu, In Bearbeitung, Aufgenommen, Abgelehnt), PDF öffnen und Felder für die Mitgliederverwaltung kopieren.'],
+            ['Freigabe der Abteilung', 'Du siehst, welche Abteilung schon freigegeben hat. Fehlt eine Freigabe, kannst du <strong>„Als Vorstand freigeben“</strong>.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Abteilungen und Personen', [
+            ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> siehst du jede Abteilung mit Leitung und Übungsleitungen – aufklappen für Vertrag, Führungszeugnis und Zugang je Person.'],
+            ['Personen', '<strong>Verwaltung → Personen</strong>: anlegen, Rolle wählen (Übungsleitung, Abteilungsleitung, Abteilungsleitung & Übungsleitung, Vorstand mit Funktion), Lizenzen, Führungszeugnis und Zugang pflegen. Sortieren und filtern über die Leiste oben.'],
+            ['Verträge', 'Gibt es in einer Abteilung keine Leitung, unterschreibst du Verträge für den Verein.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Einstellungen in der Verwaltung', [
+            ['Abteilungen', 'Abteilungen anlegen, umbenennen und löschen.'],
+            ['Lizenzen', 'Individuelle Lizenzen mit eigenem Stundensatz anlegen – auf Wunsch nur für eine Abteilung und eine bestimmte Person sichtbar.'],
+            ['Nutzungsbedingungen', 'Text ändern. Mit einer neuen Version müssen alle beim nächsten Anmelden erneut zustimmen.'],
+            ['E-Mail', 'Absendername und -adresse der Portal-Mails und die Kontaktadresse festlegen.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Hallenplan pflegen', [
+            ['Bearbeiten', 'Unter <strong>„Hallen“</strong> oben rechts im Plan auf <strong>„Bearbeiten“</strong>. Auf einen Eintrag klicken zum Ändern, auf eine freie Stelle für eine neue Belegung.'],
+            ['Sperrliste importieren', 'Im Bearbeiten-Modus <strong>„Sperrliste importieren“</strong> und die PDF der Gemeinde wählen. Die gefundenen Sperrungen prüfen und übernehmen.'],
+            ['Erinnerungen', 'Die Abteilungsleitungen bekommen 7 Tage vor jeder Sperrung automatisch eine E-Mail. Über <strong>„Erinnerungen an die Abteilungsleitungen“</strong> kannst du zusätzlich einmalig alle anschreiben.'],
+            ['Auswertung', 'Im Bearbeiten-Modus zeigt <strong>„Auswertung“</strong>, wie viele Stunden je Gruppe belegt sind und was durch Sperrungen ausfällt.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Protokolle', [
+            ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung oder Vereinsratssitzung) wählen und die Datei anhängen.'],
+            ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
+        ], false, '', 'vorstand');
+
         tsvp_hilfe_abschnitt('Ansicht einer Abteilungsleitung', [
-            ['Wechseln', 'Auf der Startseite bei <strong>„Ansicht als Abteilungsleitung“</strong> eine Abteilung wählen oder unter „Abteilungen“ auf <strong>„Als Leitung ansehen“</strong> tippen.'],
+            ['Wechseln', 'Auf der Startseite bei <strong>„Ansicht als Abteilungsleitung“</strong> eine Abteilung wählen oder unter „Abteilungen“ auf <strong>„Als Leitung ansehen“</strong>.'],
             ['Zurück', 'Über den gelben Balken oben: <strong>„← Zurück zur Vorstandsansicht“</strong>. In der Vorschau lässt sich nichts ändern.'],
         ], false, '', 'vorstand');
         ?>
