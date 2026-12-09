@@ -788,6 +788,9 @@ function tsvp_action_benutzer_speichern($u)
     } else {
         $lizenz = '';
     }
+    if (tsvp_lizenz_ohne_nachweis($lizenz)) {
+        $lizenz_bis = '';   // „Keine Lizenz“: kein Ablaufdatum
+    }
     $weitere = [];
     $lw_l = (array) tsvp_post('lw_lizenz', []);
     $lw_b = (array) tsvp_post('lw_bis', []);
@@ -796,6 +799,9 @@ function tsvp_action_benutzer_speichern($u)
         $bis = sanitize_text_field($lw_b[$i] ?? '');
         if ($k === '' || $k === $lizenz || tsvp_lizenz_label($k) === '' || !tsvp_lizenz_erlaubt($k, $abteilung, $id)) {
             continue;
+        }
+        if (tsvp_lizenz_ohne_nachweis($k)) {
+            $bis = '';
         }
         if ($bis !== '' && !tsvp_ist_datum($bis)) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);

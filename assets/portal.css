@@ -896,3 +896,5 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-regab summary { cursor: pointer; font-weight: 600; color: var(--tsvp-danger, #b42318); }
 .tsvp .tsvp-regab[open] summary { margin-bottom: .75rem; }
 .tsvp .tsvp-ptabelle tr.is-registrierung td { background: #fffbea; }
+
+.tsvp .tsvp-lizenzen__zeile input.is-nicht-noetig { background: #f1f4f9; color: var(--tsvp-muted); font-style: italic; cursor: default; }

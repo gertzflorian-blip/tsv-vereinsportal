@@ -1582,7 +1582,8 @@ function tsvp_person_status($r)
             $st['lizenz'] = ['gruen', 'bis ' . $kurz($bis) . $mehr, $info];
         }
     } else {
-        $st['lizenz'] = ['na', $alle_l ? 'ohne Datum' . $mehr : '–', $info ?: 'Keine Lizenz hinterlegt'];
+        $nur_keine = $alle_l && !array_filter($alle_l, function ($q) { return !tsvp_lizenz_ohne_nachweis($q[0]); });
+        $st['lizenz'] = ['na', $nur_keine ? 'keine Lizenz' . $mehr : ($alle_l ? 'ohne Datum' . $mehr : '–'), $info ?: 'Keine Lizenz hinterlegt'];
     }
 
     // Nutzungsbedingungen

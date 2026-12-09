@@ -45,7 +45,7 @@ function tsvp_ablauf_nachweise($p)
 {
     $out = [];
     foreach (tsvp_person_lizenzen($p) as $l) {
-        if ($l[3] !== '') {
+        if ($l[3] !== '' && !tsvp_lizenz_ohne_nachweis($l[0])) {
             $out[] = ['lizenz:' . ($l[0] ?: 'satz'), 'lizenz', stripos($l[1], 'lizenz') === 0 ? $l[1] : 'Lizenz: ' . $l[1], $l[3]];
         }
     }

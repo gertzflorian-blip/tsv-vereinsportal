@@ -342,7 +342,25 @@
         });
     }
     root.querySelectorAll('[data-lizenz-wahl]').forEach(function (b) { lizenzFilter(b.closest('form')); });
+
+    // „Keine Lizenz“: kein Gültig-bis-Datum nötig – Feld leeren und sperren
+    function lizenzDatum(sel) {
+        var zeile = sel && sel.closest('.tsvp-lizenzen__zeile');
+        var d = zeile && zeile.querySelector('input[name="lizenz_bis"], input[name="lw_bis[]"]');
+        if (!d) return;
+        var o = sel.options[sel.selectedIndex];
+        var keine = !!o && /^Keine Lizenz/i.test(o.textContent.trim());
+        if (keine) {
+            d.value = ''; d.type = 'text'; d.readOnly = true; d.tabIndex = -1;
+            d.placeholder = 'kein Datum nötig';
+        } else if (d.type !== 'date') {
+            d.type = 'date'; d.readOnly = false; d.removeAttribute('tabindex'); d.placeholder = '';
+        }
+        d.classList.toggle('is-nicht-noetig', keine);
+    }
+    root.querySelectorAll('.tsvp-lizenzen__zeile select').forEach(lizenzDatum);
     document.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('.tsvp-lizenzen__zeile select')) lizenzDatum(e.target);
         if (e.target.name === 'abteilung_id') lizenzFilter(e.target.closest('form'));
         if (e.target.hasAttribute('data-weitere-wahl')) {
             var o = e.target.options[e.target.selectedIndex];

@@ -149,6 +149,12 @@ function tsvp_lizenz_options($selected = '', $leer = 'Individueller Stundensatz'
 }
 
 /** Alle Lizenzen einer Person: Hauptlizenz + weitere. [[key, label, satz, bis], …] */
+/** „Keine Lizenz …“ – dafür gibt es kein Gültig-bis-Datum. */
+function tsvp_lizenz_ohne_nachweis($key)
+{
+    return $key !== '' && stripos(tsvp_lizenz_label($key), 'Keine Lizenz') === 0;
+}
+
 function tsvp_person_lizenzen($p)
 {
     $out = [];
