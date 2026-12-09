@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 function tsvp_hilfe_abschnitt($titel, $schritte, $offen = false, $hinweis = '', $farbe = '')
 {
     ?>
-    <details class="tsvp-hilfe<?php echo $farbe ? ' tsvp-hilfe--' . esc_attr($farbe) : ''; ?>"<?php echo $offen ? ' open' : ''; ?>>
+    <details class="tsvp-hilfe<?php echo $farbe ? ' tsvp-hilfe--' . esc_attr($farbe) : ''; ?>">
         <summary><?php echo esc_html($titel); ?></summary>
         <ol class="tsvp-hilfe__schritte">
             <?php foreach ($schritte as $s) : ?>
