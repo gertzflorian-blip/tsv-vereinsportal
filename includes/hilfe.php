@@ -108,6 +108,7 @@ function tsvp_view_hilfe($u)
             ['Status', 'Unter <strong>„Abrechnungen“</strong> siehst du alles, was du eingereicht hast, mit Status: <strong>Eingereicht → Freigegeben → Ausgezahlt</strong> (oder Abgelehnt mit Kommentar).'],
             ['Abgelehnt?', 'Den Kommentar lesen, korrigieren und einfach <strong>neu einreichen</strong>.'],
             ['Hallenplan', 'Unter <strong>„Hallen“</strong> siehst du, wer wann in welcher Halle trainiert, inklusive <strong>Sperrungen</strong> (rot schraffiert) und Absagen. Am Handy Halle und Tag oben auswählen.'],
+            ['Lizenz und Führungszeugnis', 'Läuft deine Lizenz oder dein erweitertes Führungszeugnis ab, bekommst du <strong>3 Monate</strong> und <strong>1 Monat</strong> vorher eine Erinnerung per E-Mail. Den neuen Nachweis zeigst du deiner Abteilungsleitung – sie trägt das Datum ein.'],
         ]);
         ?>
     </section>
@@ -151,6 +152,7 @@ function tsvp_view_hilfe($u)
             ['Person anlegen', '<strong>„+ Person anlegen“</strong>, Name, E-Mail und Rolle eintragen.'],
             ['Lizenzen', 'Unter <strong>„Lizenzen / Qualifikationen“</strong> die Haupt-Lizenz wählen – der Stundensatz wird automatisch eingetragen – und <strong>gültig bis</strong> angeben. Weitere Lizenzen über <strong>„+ weitere Lizenz“</strong>.'],
             ['Führungszeugnis', 'Bei <strong>„Erweitertes Führungszeugnis gesehen“</strong> Ja wählen und das Datum eintragen – gültig bis wird automatisch auf 3 Jahre gesetzt.'],
+            ['Erinnerungen', 'Läuft eine Lizenz oder das Führungszeugnis ab, bekommt die Person automatisch eine E-Mail – <strong>3 Monate</strong> und <strong>1 Monat</strong> vorher sowie am Ablauftag. Du bekommst jeweils eine Sammel-Mail zur Info. Neuen Nachweis ansehen und das neue Datum eintragen.'],
             ['Zugang', 'Haken bei <strong>„Zugang aktiv“</strong> und <strong>„Einladung (erneut) per E-Mail senden“</strong> – die Person bekommt einen Link für ihr Passwort. In der Liste siehst du, ob sie eingeladen ist und wann sie zuletzt angemeldet war.'],
         ], false, '', 'al');
 
