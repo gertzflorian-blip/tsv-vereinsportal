@@ -368,6 +368,10 @@ function tsvp_kann_antrag_status($u, $row, $neu)
     }
     $eigene = (int) $row->benutzer_id === (int) $u->id;
     // Anträge von Übungsleitern: erst befürwortet die Abteilungsleitung.
+    // Der Vorstand kann auch direkt genehmigen, ohne auf die Abteilungsleitung zu warten.
+    if ($row->status === 'pruefung_al' && $neu === 'genehmigt') {
+        return !$eigene && tsvp_is_vorstand($u);
+    }
     if ($row->status === 'pruefung_al' && in_array($neu, ['eingereicht', 'abgelehnt'], true)) {
         if ($eigene) {
             return false;

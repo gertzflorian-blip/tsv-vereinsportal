@@ -413,7 +413,7 @@ function tsvp_view_start($u)
         // Der Vorstand darf auch eigene Anträge genehmigen – daher alle offenen.
         $antraege_pruefen = $wpdb->get_results(
             "SELECT x.*, b.name AS person FROM $ant x LEFT JOIN $ben b ON b.id = x.benutzer_id
-             WHERE x.status = 'eingereicht' ORDER BY x.created_at ASC LIMIT 20"
+             WHERE x.status IN ('eingereicht','pruefung_al') ORDER BY x.created_at ASC LIMIT 50"
         );
         $a = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $abr WHERE status = 'freigegeben'");
         $b = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $ant WHERE status = 'genehmigt'");
@@ -509,7 +509,7 @@ function tsvp_view_start($u)
                         <li><a href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'id' => $r->id]); ?>">
                             <span class="tsvp-tag tsvp-tag--alt">Auszahlung</span>
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->zweck); ?></strong>
-                                <small><?php echo esc_html($r->person . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
+                                <small><?php echo esc_html($r->person . ' · ' . tsvp_abteilung_name($r->abteilung_id) . ($r->status === 'pruefung_al' && tsvp_is_vorstand($u) ? ' · Abteilungsleitung hat noch nicht befürwortet' : '')); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
                         </a></li>
                     <?php endforeach; ?>
@@ -824,6 +824,13 @@ function tsvp_status_box($u, $row, $typ)
         $kann_ok   = tsvp_kann_kurs_status($u, $row, 'freigegeben');
         $kann_aus  = tsvp_kann_kurs_status($u, $row, 'verbucht');
         $aus_status = 'verbucht';
+    } elseif ($row->status === 'pruefung_al' && tsvp_kann_antrag_status($u, $row, 'genehmigt')) {
+        // Vorstand: direkt genehmigen, auch wenn die Abteilungsleitung noch nicht befürwortet hat
+        $ok_status = 'genehmigt';
+        $ok_label  = 'Genehmigen';
+        $kann_ok   = true;
+        $kann_aus  = false;
+        $aus_status = 'ausgezahlt';
     } elseif ($row->status === 'pruefung_al') {
         $ok_status = 'eingereicht';
         $ok_label  = 'Befürworten & an Vorstand';
