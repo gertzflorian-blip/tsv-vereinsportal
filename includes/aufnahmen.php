@@ -149,6 +149,51 @@ function tsvp_aufnahme_offen($e)
     }));
 }
 
+/**
+ * Stand der Abteilungsleitungs-Freigaben je Sportart:
+ * [['sportart' => …, 'ok' => bool, 'am' => ISO-Zeit, 'von' => Name|''], …]
+ */
+function tsvp_aufnahme_al_stand($e)
+{
+    $done = (array) ($e['freigaben'] ?? []);
+    $wer  = [];
+    foreach ((array) ($e['freigabe_portal'] ?? []) as $f) {
+        foreach ((array) ($f['abteilungen'] ?? []) as $s) {
+            $wer[$s] = $f['von'] ?? '';
+        }
+    }
+    $out = [];
+    foreach (tsvp_aufnahme_noetig($e) as $s) {
+        $out[] = ['sportart' => $s, 'ok' => isset($done[$s]), 'am' => $done[$s] ?? '', 'von' => $wer[$s] ?? ''];
+    }
+    return $out;
+}
+
+/** Kurzanzeige der AL-Freigaben als kleine Marken (für Liste und Detail). */
+function tsvp_aufnahme_al_marken($e, $mit_details = false)
+{
+    $stand = tsvp_aufnahme_al_stand($e);
+    if (!$stand) {
+        return '<span class="tsvp-alfg tsvp-alfg--keine">keine AL-Freigabe nötig</span>';
+    }
+    $out = '';
+    foreach ($stand as $s) {
+        $text = ($s['ok'] ? '✓ ' : '⏳ ') . $s['sportart'];
+        $titel = $s['ok']
+            ? 'Freigegeben' . ($s['von'] ? ' von ' . $s['von'] : '') . ($s['am'] ? ' am ' . tsvp_aufnahme_zeit($s['am']) : '')
+            : 'Abteilungsleitung hat noch nicht freigegeben';
+        $out .= '<span class="tsvp-alfg ' . ($s['ok'] ? 'is-ok' : 'is-offen') . '" title="' . esc_attr($titel) . '">' . esc_html($text);
+        if ($mit_details) {
+            $out .= '<small>' . esc_html($s['ok'] ? trim(($s['von'] ? $s['von'] . ' · ' : '') . tsvp_aufnahme_zeit($s['am'])) : 'noch nicht freigegeben') . '</small>';
+        }
+        $out .= '</span>';
+    }
+    if (!empty($e['freigabe_durch_vorstand'])) {
+        $out .= '<span class="tsvp-alfg tsvp-alfg--vorstand">durch Vorstand freigegeben</span>';
+    }
+    return $out;
+}
+
 /** Wartet der Antrag noch auf Abteilungsleitungen? (wie im Vorstands-Dashboard) */
 function tsvp_aufnahme_wartet($e)
 {
@@ -562,7 +607,7 @@ function tsvp_view_aufnahmen($u)
     }
     ?>
     <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Name</th><th>Sportarten</th><th class="tsvp-hide-sm">Mitglied ab</th><th class="tsvp-hide-sm">Eingang</th><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Sportarten</th><th class="tsvp-hide-sm">Mitglied ab</th><th class="tsvp-hide-sm">Eingang</th><th>Freigabe AL</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($liste as $e) : $link = tsvp_aufnahme_link(['aid' => $e['id']]); ?>
             <tr data-href="<?php echo $link; ?>"<?php echo tsvp_aufnahme_wartet($e) && $vorstand ? ' class="is-wartet"' : ''; ?>>
@@ -572,6 +617,7 @@ function tsvp_view_aufnahmen($u)
                 <td><?php echo esc_html(implode(', ', (array) ($e['sportarten'] ?? [])) ?: '–'); ?></td>
                 <td class="tsvp-hide-sm"><?php echo esc_html(tsvp_aufnahme_datum($e['mitglied_beginn'] ?? '')); ?></td>
                 <td class="tsvp-hide-sm"><?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?></td>
+                <td class="tsvp-alfg-zelle"><?php echo tsvp_aufnahme_al_marken($e); ?></td>
                 <td><?php echo tsvp_aufnahme_status_badges($u, $e); ?></td>
             </tr>
         <?php endforeach; ?>
@@ -595,9 +641,6 @@ function tsvp_aufnahme_status_badges($u, $e)
     $labels = tsvp_aufnahme_status_labels();
     $st     = $e['status'] ?? 'neu';
     $out    = '<span class="tsvp-badge tsvp-badge--auf-' . esc_attr($st) . '">' . esc_html($labels[$st] ?? $st) . '</span>';
-    if (tsvp_aufnahme_wartet($e)) {
-        $out .= '<small class="tsvp-block tsvp-wartet">wartet auf AL: ' . esc_html(implode(', ', tsvp_aufnahme_offen($e)) ?: '–') . '</small>';
-    }
     return $out;
 }
 
@@ -654,17 +697,14 @@ function tsvp_view_aufnahme_detail($u, $id)
             <?php if ($hat('antrag.pdf')) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $datei('pdf'); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?></div>
     </div>
 
-    <?php if ($noetig && ($e['freigegeben'] ?? null) !== true) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">
-            <strong>Noch nicht vollständig freigegeben.</strong>
-            <?php echo count($noetig) > 1 ? 'Der Antrag ist erst freigegeben, wenn alle beteiligten Abteilungen zugestimmt haben.' : 'Die Abteilungsleitung hat noch nicht zugestimmt.'; ?>
-            <div class="tsvp-fglist">
-                <?php foreach ($noetig as $n) : ?>
-                    <span class="tsvp-fg <?php echo isset($fg[$n]) ? 'is-ok' : ''; ?>"><?php echo isset($fg[$n]) ? '✓ ' : '⏳ '; ?><?php echo esc_html($n); ?><?php if (isset($fg[$n])) : ?> <small><?php echo esc_html(tsvp_aufnahme_zeit($fg[$n])); ?></small><?php endif; ?></span>
-                <?php endforeach; ?>
-            </div>
+    <?php $komplett = !$noetig || ($e['freigegeben'] ?? null) === true || !tsvp_aufnahme_offen($e); ?>
+    <div class="tsvp-alstand <?php echo $komplett ? 'is-ok' : 'is-offen'; ?>">
+        <div class="tsvp-alstand__kopf">
+            <strong><?php echo !$noetig ? 'Keine Freigabe durch eine Abteilungsleitung nötig' : ($komplett ? 'Abteilungsleitung hat freigegeben' : 'Wartet auf Freigabe der Abteilungsleitung'); ?></strong>
+            <?php if ($noetig && !$komplett) : ?><span><?php echo count($noetig) > 1 ? 'Der Antrag ist erst freigegeben, wenn alle beteiligten Abteilungen zugestimmt haben.' : 'Die Abteilungsleitung hat noch nicht zugestimmt.'; ?></span><?php endif; ?>
         </div>
-    <?php endif; ?>
+        <?php if ($noetig) : ?><div class="tsvp-alstand__liste"><?php echo tsvp_aufnahme_al_marken($e, true); ?></div><?php endif; ?>
+    </div>
 
     <div class="tsvp-card">
         <h3 class="tsvp-sec">Persönliche Daten</h3>

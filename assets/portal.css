@@ -528,3 +528,18 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-vertrag { box-shadow: none; border: 0; padding: 0; max-width: none; }
     .tsvp .tsvp-vertrag__punkte > li, .tsvp .tsvp-vertrag__unterschriften { break-inside: avoid; }
 }
+
+/* Aufnahmen: Freigabe-Stand der Abteilungsleitungen */
+.tsvp .tsvp-alfg { display: inline-flex; flex-direction: column; margin: 2px 4px 2px 0; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.tsvp .tsvp-alfg.is-ok { background: #e3f4ea; color: #1f6b43; }
+.tsvp .tsvp-alfg.is-offen { background: #fff3d6; color: #8a5a00; }
+.tsvp .tsvp-alfg--keine { background: #eef1f5; color: #5b6b7f; font-weight: 500; }
+.tsvp .tsvp-alfg--vorstand { background: #e6eef9; color: #2b5ba5; }
+.tsvp .tsvp-alfg small { font-weight: 400; font-size: 11px; opacity: .85; }
+.tsvp .tsvp-alstand .tsvp-alfg { border-radius: 10px; padding: 6px 12px; font-size: 14px; }
+.tsvp .tsvp-alstand { margin: 0 0 1rem; padding: 12px 16px; border-radius: 12px; border: 1px solid; }
+.tsvp .tsvp-alstand.is-ok { background: #f2faf5; border-color: #bfe3cd; }
+.tsvp .tsvp-alstand.is-offen { background: #fffaf0; border-color: #f0d78c; }
+.tsvp .tsvp-alstand__kopf strong { display: block; }
+.tsvp .tsvp-alstand__kopf span { font-size: 14px; color: #5b6b7f; }
+.tsvp .tsvp-alstand__liste { margin-top: 8px; }
