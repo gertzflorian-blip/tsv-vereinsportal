@@ -214,15 +214,27 @@ function tsvp_send_link($u, $art = 'einladung')
     $verein = get_bloginfo('name');
 
     if ($art === 'einladung') {
-        $subject = 'Einladung zum Vereinsportal';
-        $text    = "Hallo {$u->name},\n\ndu hast einen Zugang zum Vereinsportal ({$verein}) bekommen. "
-                 . "Dort reichst du z. B. deine Abrechnungen ein und findest Protokolle und Formulare.\n\n"
-                 . "Lege über diesen Link dein Passwort fest:\n{$link}\n\n"
-                 . "Deine Anmeldung: {$u->email}\nDer Link ist 7 Tage gültig.";
+        $subject = 'Willkommen im Vereinsportal';
+        $text    = [
+            'titel'   => 'Willkommen im Vereinsportal!',
+            'name'    => $u->name,
+            'text'    => [
+                'für dich wurde ein Zugang zum Vereinsportal von ' . $verein . ' eingerichtet. Dort reichst du deine Abrechnungen und Auszahlungsanträge ein und findest Protokolle und Formulare.',
+                'Leg einfach über den Button dein persönliches Passwort fest – danach kannst du direkt loslegen.',
+            ],
+            'fakten'  => ['Dein Anmeldename' => $u->email],
+            'button'  => ['Passwort festlegen', $link],
+            'hinweis' => 'Der Link ist 7 Tage gültig. Ist er abgelaufen, nutze auf der Anmeldeseite „Passwort vergessen“.',
+        ];
     } else {
         $subject = 'Neues Passwort festlegen';
-        $text    = "Hallo {$u->name},\n\nüber diesen Link kannst du ein neues Passwort für das Vereinsportal festlegen:\n{$link}\n\n"
-                 . "Der Link ist 7 Tage gültig. Falls du das nicht angefordert hast, kannst du diese E-Mail ignorieren.";
+        $text    = [
+            'titel'   => 'Neues Passwort festlegen',
+            'name'    => $u->name,
+            'text'    => ['du hast ein neues Passwort für das Vereinsportal angefordert. Über den Button kannst du es festlegen.'],
+            'button'  => ['Neues Passwort festlegen', $link],
+            'hinweis' => 'Der Link ist 7 Tage gültig. Falls du das nicht angefordert hast, kannst du diese E-Mail einfach ignorieren – dein bisheriges Passwort bleibt gültig.',
+        ];
     }
     return tsvp_mail($u->email, $subject, $text);
 }

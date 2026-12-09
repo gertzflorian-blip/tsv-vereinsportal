@@ -288,10 +288,21 @@ function tsvp_action_aufnahme_freigabe($u)
         $sports = implode(', ', (array) ($neu['sportarten'] ?? []));
         tsvp_mail(
             apply_filters('tsvp_aufnahme_vorstand_mail', 'info@tsv-much.de'),
-            'Aufnahmeantrag freigegeben – ' . ($neu['name'] ?? '') . ' (' . $sports . ')',
-            "Der Aufnahmeantrag von " . ($neu['name'] ?? '') . " ist freigegeben" . ($vorstand ? ' (durch den Vorstand).' : ' – alle beteiligten Abteilungen haben zugestimmt.') . "\n\n"
-            . "Sportart: $sports\nMitglied ab: " . tsvp_aufnahme_datum($neu['mitglied_beginn'] ?? '') . "\nFreigegeben von: {$u->name}\n\n"
-            . "Zum Antrag: " . tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])
+            'Aufnahmeantrag freigegeben – ' . ($neu['name'] ?? ''),
+            [
+                'titel'  => 'Neues Mitglied freigegeben',
+                'text'   => ['Der Aufnahmeantrag von ' . ($neu['name'] ?? '') . ' ist freigegeben'
+                    . ($vorstand ? ' (durch den Vorstand).' : ' – alle beteiligten Abteilungen haben zugestimmt.')
+                    . ' Das Mitglied kann jetzt in der Mitgliederverwaltung angelegt werden.'],
+                'fakten' => [
+                    'Name'            => $neu['name'] ?? '',
+                    'Sportart'        => $sports,
+                    'Mitglied ab'     => tsvp_aufnahme_datum($neu['mitglied_beginn'] ?? ''),
+                    'Freigegeben von' => $u->name,
+                ],
+                'button' => ['Antrag öffnen', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
+                'ton'    => 'ok',
+            ]
         );
         tsvp_aufnahme_zurueck($id, 'aufnahme_frei');
     }

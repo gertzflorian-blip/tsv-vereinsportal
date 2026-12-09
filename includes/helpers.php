@@ -464,12 +464,6 @@ function tsvp_datei_typ($name)
 /* E-Mails                                                             */
 /* ------------------------------------------------------------------ */
 
-function tsvp_mail($to, $subject, $body)
-{
-    $body .= "\n\n—\nVereinsportal · " . get_bloginfo('name') . "\n" . tsvp_page_url();
-    return wp_mail($to, '[Vereinsportal] ' . $subject, $body, ['Content-Type: text/plain; charset=UTF-8']);
-}
-
 function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
 {
     global $wpdb;

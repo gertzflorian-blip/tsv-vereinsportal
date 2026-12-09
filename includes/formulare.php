@@ -350,13 +350,18 @@ function tsvp_action_kurs_speichern($u)
     ]);
     $id = (int) $wpdb->insert_id;
 
-    tsvp_mail_pruefer(
-        $abteilung,
-        $u->id,
-        'Neue Kursabrechnung: ' . $f['bezeichnung'],
-        $u->name . ' hat die Kursabrechnung „' . $f['bezeichnung'] . '“ eingereicht (Einnahmen ' . tsvp_money($summe_m + $summe_n) . ").\n\nZur Prüfung:\n"
-            . tsvp_page_url(['bereich' => 'kurse', 'id' => $id])
-    );
+    $link   = tsvp_page_url(['bereich' => 'kurse', 'id' => $id]);
+    $fakten = ['Kurs' => $f['bezeichnung'], 'Abteilung' => tsvp_abteilung_name($abteilung), 'Teilnehmende' => (string) ($m_anz + $n_anz), 'Einnahmen' => tsvp_money($summe_m + $summe_n)];
+    tsvp_mail_eingang($u, 'Deine Kursabrechnung ist angekommen', [
+        'vielen Dank! Deine Kursabrechnung „' . $f['bezeichnung'] . '“ ist bei uns eingegangen.',
+        'Bitte denk daran, die Einnahmen auf das Vereinskonto ' . tsvp_vereinskonto() . ' zu überweisen, falls noch nicht geschehen. Sobald die Abrechnung freigegeben ist, bekommst du Bescheid.',
+    ], $fakten, $link, 'Kursabrechnung ansehen');
+    tsvp_mail_pruefer($abteilung, $u->id, 'Neue Kursabrechnung: ' . $f['bezeichnung'], [
+        'titel'  => 'Neue Kursabrechnung zur Prüfung',
+        'text'   => [$u->name . ' hat eine Kursabrechnung eingereicht. Bitte prüfe sie und gib sie mit deiner Unterschrift frei.'],
+        'fakten' => ['Von' => $u->name] + $fakten,
+        'button' => ['Jetzt prüfen', $link],
+    ]);
     tsvp_redirect(['bereich' => 'kurse', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
 }
 
@@ -392,16 +397,17 @@ function tsvp_action_kurs_status($u)
     }
     $wpdb->update(tsvp_t('kurse'), $daten, ['id' => $id]);
 
-    $labels = tsvp_status_kurs();
-    tsvp_mail(
-        $row->person_email,
-        'Deine Kursabrechnung „' . $row->bezeichnung . '“: ' . $labels[$neu],
-        "Hallo {$row->person},\n\ndeine Kursabrechnung „{$row->bezeichnung}“ (Einnahmen " . tsvp_money($row->gesamt) . ') hat jetzt den Status „' . $labels[$neu] . '“.'
-            . ($kommentar !== '' ? "\n\nKommentar von {$u->name}:\n{$kommentar}" : '') . "\n\n" . tsvp_page_url($zurueck)
-    );
+    $link   = tsvp_page_url($zurueck);
+    $fakten = ['Kurs' => $row->bezeichnung, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Einnahmen' => tsvp_money($row->gesamt)];
+    tsvp_mail_status('kurs', $row, $neu, $u, $kommentar, $link, $fakten);
     if ($neu === 'freigegeben' && !tsvp_is_vorstand($u)) {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Kursabrechnung freigegeben: ' . $row->bezeichnung,
-            "{$u->name} hat die Kursabrechnung „{$row->bezeichnung}“ freigegeben (Einnahmen " . tsvp_money($row->gesamt) . ").\n\n" . tsvp_page_url($zurueck));
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Kursabrechnung freigegeben: ' . $row->bezeichnung, [
+            'titel'  => 'Kursabrechnung zum Verbuchen',
+            'text'   => [$u->name . ' hat die Kursabrechnung von ' . $row->person . ' geprüft und freigegeben. Sie kann jetzt verbucht werden.'],
+            'fakten' => ['Von' => $row->person] + $fakten + ['Freigegeben von' => $u->name],
+            'button' => ['Kursabrechnung öffnen', $link],
+            'ton'    => 'ok',
+        ]);
     }
     tsvp_redirect($zurueck + ['tsvp_msg' => 'status']);
 }

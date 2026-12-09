@@ -276,14 +276,24 @@ function tsvp_action_abrechnung_speichern($u)
     ]);
     $id = (int) $wpdb->insert_id;
 
-    tsvp_mail_pruefer(
-        $abteilung,
-        $u->id,
-        'Neue Abrechnung von ' . $u->name,
-        $u->name . ' hat die Abrechnung für das ' . tsvp_monat($quartal) . ' eingereicht ('
-            . tsvp_num($summe) . ' Std., ' . tsvp_money($verguetung + $fahrt_betrag) . ").\n\nZur Prüfung:\n"
-            . tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id])
-    );
+    $link   = tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id]);
+    $fakten = [
+        'Zeitraum'   => tsvp_monat($quartal),
+        'Abteilung'  => tsvp_abteilung_name($abteilung),
+        'Stunden'    => tsvp_num($summe) . ' Std.',
+        'Fahrtkosten'=> $fahrt_betrag > 0 ? tsvp_money($fahrt_betrag) : '',
+        'Betrag'     => tsvp_money($verguetung + $fahrt_betrag),
+    ];
+    tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
+        'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
+        'Sie wird jetzt geprüft. Sobald sie freigegeben ist, bekommst du Bescheid.',
+    ], $fakten, $link, 'Abrechnung ansehen');
+    tsvp_mail_pruefer($abteilung, $u->id, 'Neue Abrechnung von ' . $u->name, [
+        'titel'  => 'Neue Abrechnung zur Prüfung',
+        'text'   => [$u->name . ' hat eine Übungsleiterabrechnung eingereicht. Bitte prüfe sie und gib sie mit deiner Unterschrift frei.'],
+        'fakten' => ['Von' => $u->name] + $fakten,
+        'button' => ['Jetzt prüfen', $link],
+    ]);
 
     tsvp_redirect(['bereich' => 'abrechnungen', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
 }
@@ -321,19 +331,18 @@ function tsvp_action_abrechnung_status($u)
     }
     $wpdb->update(tsvp_t('abrechnungen'), $daten, ['id' => $id]);
 
-    $labels = tsvp_status_abrechnung();
-    tsvp_mail(
-        $row->person_email,
-        'Deine Abrechnung ' . tsvp_monat($row->monat) . ': ' . $labels[$neu],
-        "Hallo {$row->person},\n\ndeine Abrechnung für " . (tsvp_ist_quartal($row->monat) ? 'das ' : '') . tsvp_monat($row->monat) . ' (' . tsvp_money($row->betrag) . ') hat jetzt den Status „'
-            . $labels[$neu] . '“.' . ($kommentar !== '' ? "\n\nKommentar von {$u->name}:\n{$kommentar}" : '')
-            . "\n\n" . tsvp_page_url($zurueck)
-    );
+    $link   = tsvp_page_url($zurueck);
+    $fakten = ['Zeitraum' => tsvp_monat($row->monat), 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)];
+    tsvp_mail_status('abrechnung', $row, $neu, $u, $kommentar, $link, $fakten);
 
     if ($neu === 'freigegeben' && !tsvp_is_vorstand($u)) {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Abrechnung zur Auszahlung freigegeben',
-            "{$u->name} hat die Abrechnung von {$row->person} (" . tsvp_monat($row->monat) . ', ' . tsvp_money($row->betrag) . ") freigegeben.\n\n"
-            . tsvp_page_url($zurueck));
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Abrechnung zur Auszahlung freigegeben', [
+            'titel'  => 'Abrechnung zur Auszahlung freigegeben',
+            'text'   => [$u->name . ' hat die Abrechnung von ' . $row->person . ' geprüft und freigegeben. Sie kann jetzt ausgezahlt werden.'],
+            'fakten' => ['Von' => $row->person] + $fakten + ['Freigegeben von' => $u->name],
+            'button' => ['Abrechnung öffnen', $link],
+            'ton'    => 'ok',
+        ]);
     }
 
     tsvp_redirect($zurueck + ['tsvp_msg' => 'status']);
@@ -441,12 +450,27 @@ function tsvp_action_antrag_speichern($u)
     $id   = (int) $wpdb->insert_id;
     $link = tsvp_page_url(['bereich' => 'auszahlungen', 'id' => $id]);
 
+    $fakten = ['Zweck' => $zweck, 'Abteilung' => tsvp_abteilung_name($abteilung), 'Betrag' => tsvp_money($betrag), 'Belege' => count($belege) ? count($belege) . ' Datei(en)' : ''];
+    tsvp_mail_eingang($u, 'Dein Antrag ist bei uns eingegangen', [
+        'vielen Dank! Dein Auszahlungsantrag „' . $zweck . '“ ist bei uns eingegangen.',
+        $status === 'pruefung_al'
+            ? 'Zuerst schaut sich deine Abteilungsleitung den Antrag an, danach entscheidet der Vorstand.'
+            : 'Der Vorstand prüft ihn jetzt und entscheidet über die Auszahlung.',
+    ], $fakten, $link, 'Antrag ansehen');
     if ($status === 'pruefung_al') {
-        tsvp_mail_rolle('abteilungsleiter', $abteilung, $u->id, 'Auszahlungsantrag zur Prüfung',
-            "{$u->name} beantragt eine Auszahlung: {$zweck} (" . tsvp_money($betrag) . ").\n\nBitte prüfen und unterschreiben:\n" . $link);
+        tsvp_mail_rolle('abteilungsleiter', $abteilung, $u->id, 'Auszahlungsantrag zur Prüfung', [
+            'titel'  => 'Auszahlungsantrag zur Prüfung',
+            'text'   => [$u->name . ' hat eine Auszahlung beantragt. Bitte prüfe den Antrag und befürworte ihn mit deiner Unterschrift – danach geht er an den Vorstand.'],
+            'fakten' => ['Von' => $u->name] + $fakten,
+            'button' => ['Jetzt prüfen', $link],
+        ]);
     } else {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag',
-            "{$u->name} beantragt eine Auszahlung: {$zweck} (" . tsvp_money($betrag) . ', ' . tsvp_abteilung_name($abteilung) . ").\n\n" . $link);
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag', [
+            'titel'  => 'Neuer Auszahlungsantrag',
+            'text'   => [$u->name . ' hat eine Auszahlung beantragt. Bitte prüfe den Antrag und entscheide darüber.'],
+            'fakten' => ['Von' => $u->name] + $fakten,
+            'button' => ['Jetzt prüfen', $link],
+        ]);
     }
     tsvp_redirect(['bereich' => 'auszahlungen', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
 }
@@ -489,18 +513,17 @@ function tsvp_action_antrag_status($u)
         }
     }
     $wpdb->update(tsvp_t('antraege'), $daten, ['id' => $id]);
+    $link   = tsvp_page_url($zurueck);
+    $fakten = ['Zweck' => $row->zweck, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)];
     if ($neu === 'eingereicht') {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag',
-            "{$u->name} hat den Auszahlungsantrag von {$row->person} befürwortet: {$row->zweck} (" . tsvp_money($row->betrag) . ").\n\n" . tsvp_page_url($zurueck));
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Auszahlungsantrag befürwortet', [
+            'titel'  => 'Auszahlungsantrag zur Genehmigung',
+            'text'   => [$u->name . ' hat den Auszahlungsantrag von ' . $row->person . ' geprüft und befürwortet. Bitte entscheide jetzt über die Auszahlung.'],
+            'fakten' => ['Von' => $row->person] + $fakten + ['Befürwortet von' => $u->name],
+            'button' => ['Jetzt prüfen', $link],
+        ]);
     }
-
-    $labels = tsvp_status_antrag();
-    tsvp_mail(
-        $row->person_email,
-        'Dein Auszahlungsantrag: ' . $labels[$neu],
-        "Hallo {$row->person},\n\ndein Antrag „{$row->zweck}“ (" . tsvp_money($row->betrag) . ') hat jetzt den Status „' . $labels[$neu] . '“.'
-            . ($kommentar !== '' ? "\n\nKommentar von {$u->name}:\n{$kommentar}" : '') . "\n\n" . tsvp_page_url($zurueck)
-    );
+    tsvp_mail_status('antrag', $row, $neu, $u, $kommentar, $link, $fakten);
 
     tsvp_redirect($zurueck + ['tsvp_msg' => 'status']);
 }
