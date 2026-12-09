@@ -106,6 +106,10 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-sig.is-fehlt .tsvp-sig__flaeche { border-color: var(--tsvp-danger); background: #fff6f6; }
 .tsvp-sig.is-fehlt .tsvp-sig__label::after { content: " – bitte unterschreiben"; color: var(--tsvp-danger); font-weight: 600; }
 .tsvp-sig__fuss { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .35rem; font-size: .85rem; }
+.tsvp .tsvp-sigbild { margin: 0; min-width: 0; }
+.tsvp .tsvp-sigbild figcaption { font-size: .85rem; margin-bottom: .3rem; }
+.tsvp .tsvp-sigbild img { display: block; width: 100%; max-width: 340px; height: 110px; object-fit: contain; object-position: left bottom; padding-bottom: 4px; border-bottom: 1px solid #9aa8b8; box-sizing: border-box; }
+.tsvp .tsvp-vertrag__unterschriften > div { min-width: 0; }
 .tsvp-sigbild small { display: block; margin-top: .25rem; color: var(--tsvp-muted); font-size: .8rem; }
 .tsvp-sigbild__leer { display: grid; place-items: center; height: 90px; border: 1px dashed var(--tsvp-line); border-radius: 8px; color: var(--tsvp-muted); }
 .tsvp .tsvp-rows__head--zeit, .tsvp .tsvp-row--zeit { grid-template-columns: 150px 96px 96px 52px 1fr 36px; }
