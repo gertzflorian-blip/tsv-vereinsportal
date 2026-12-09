@@ -79,6 +79,8 @@ function tsvp_hallenplan_seite($u)
 
     // Pfade auf die Plugin-Dateien zeigen lassen (mit Version gegen alte Zwischenspeicher)
     $html = str_replace('<head>', '<head><base href="' . esc_url($basis) . '">', $html);
+    // Im Portal: Plan über die volle Breite, Sperrungen darunter (eigene Regeln in app.css)
+    $html = str_replace('<body>', '<body class="im-portal">', $html);
     foreach (['theme.css', 'app.css', 'js/plan.js', 'js/bearbeiten.js', 'js/auswertung.js'] as $f) {
         $html = str_replace('"' . $f . '"', '"' . $f . $v . '"', $html);
     }

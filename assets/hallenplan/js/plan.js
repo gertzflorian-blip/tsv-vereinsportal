@@ -327,8 +327,9 @@ const Ansicht = (() => {
 
     const spaltenBreite = s => {
       const o = Plan.ort(s.ortId);
-      if (o.teile?.length) return st.modus === 'tag' ? 'minmax(220px, 2fr)' : (s.datum.getDay() % 6 === 0 ? 'minmax(100px, .8fr)' : 'minmax(150px, 1.3fr)');
-      return `minmax(${st.modus === 'tag' ? 110 : 100}px, 1fr)`;
+      // Woche: alle sieben Tage sollen ohne Querscrollen passen (Wochenende etwas schmaler)
+      if (o.teile?.length) return st.modus === 'tag' ? 'minmax(220px, 2fr)' : (s.datum.getDay() % 6 === 0 ? 'minmax(72px, .8fr)' : 'minmax(100px, 1.3fr)');
+      return `minmax(${st.modus === 'tag' ? 110 : 80}px, 1fr)`;
     };
     let html = `<div class="raster" style="grid-template-columns: 52px ${spalten.map(spaltenBreite).join(' ')}">`;
     html += '<div class="kopfzelle"></div>' + spalten.map(s => {

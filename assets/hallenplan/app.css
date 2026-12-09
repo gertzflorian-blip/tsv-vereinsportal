@@ -216,3 +216,12 @@ body.bearbeiten .bearbeiten-zeile { display: flex; flex-wrap: wrap; }
   .kopf .woche strong { min-width: 0; flex: 1; font-size: 14px; }
   .kopf .btn-bearbeiten { width: 100%; justify-content: center; }
 }
+
+/* ---------- Im Vereinsportal: Plan volle Breite, Sperrungen darunter ---------- */
+body.im-portal .haupt { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; }
+body.im-portal .raster { min-width: 680px; }
+body.im-portal .seite { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+body.im-portal .seite > .karte { margin: 0; }
+body.im-portal #sperrliste .sperrliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+@media (max-width: 900px) { body.im-portal .seite { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { body.im-portal .haupt { padding: 12px; gap: 12px; } }
