@@ -102,6 +102,15 @@ function tsvp_mail_html($m)
         <?php foreach ((array) ($m['bloecke'] ?? []) as $b) : ?>
             <?php if (!empty($b['titel'])) : ?><h2 style="margin:22px 0 8px;font-size:16px;color:#173a6b;"><?php echo esc_html($b['titel']); ?></h2><?php endif; ?>
             <?php if (!empty($b['text'])) : ?><p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#5b6b7f;"><?php echo $e($b['text']); ?></p><?php endif; ?>
+            <?php foreach ((array) ($b['eintraege'] ?? []) as $x) : $h = !empty($x['hervor']); ?>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;border-collapse:separate;">
+                    <tr><td style="padding:10px 12px;border-radius:8px;border-left:4px solid <?php echo $h ? '#e0a106' : '#c9d6e8'; ?>;background:<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>;">
+                        <div style="font-size:14.5px;font-weight:700;color:#1f2a37;"><?php echo esc_html($x['kopf']); ?>
+                            <?php if (!empty($x['zusatz'])) : ?><span style="font-weight:400;color:#5b6b7f;"> · <?php echo esc_html($x['zusatz']); ?></span><?php endif; ?></div>
+                        <?php foreach ((array) ($x['zeilen'] ?? []) as $zeile) : ?><div style="font-size:13.5px;line-height:1.5;color:#3a4756;margin-top:2px;"><?php echo $e($zeile); ?></div><?php endforeach; ?>
+                    </td></tr>
+                </table>
+            <?php endforeach; ?>
             <?php if (!empty($b['zeilen'])) : ?>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px;border-collapse:collapse;font-size:13.5px;">
                 <?php if (!empty($b['kopf'])) : ?><tr><?php foreach ($b['kopf'] as $k) : ?><td style="padding:7px 9px;background:#eef3fa;color:#5b6b7f;font-size:12px;font-weight:600;"><?php echo esc_html($k); ?></td><?php endforeach; ?></tr><?php endif; ?>
@@ -163,6 +172,12 @@ function tsvp_mail_klartext($m)
         }
         if (!empty($b['text'])) {
             $t .= $b['text'] . "\n";
+        }
+        foreach ((array) ($b['eintraege'] ?? []) as $x) {
+            $t .= (!empty($x['hervor']) ? '» ' : '- ') . $x['kopf'] . (!empty($x['zusatz']) ? ' · ' . $x['zusatz'] : '') . "\n";
+            foreach ((array) ($x['zeilen'] ?? []) as $zeile) {
+                $t .= '  ' . $zeile . "\n";
+            }
         }
         foreach ((array) ($b['zeilen'] ?? []) as $z) {
             $h = !empty($z['_hervor']);

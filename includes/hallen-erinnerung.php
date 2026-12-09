@@ -168,6 +168,30 @@ function tsvp_hallen_zeit_text($s)
     return $tage . ', ' . $s['zeitVon'] . '–' . $s['zeitBis'] . ' Uhr';
 }
 
+/** Kurz für Listen: ['Sa 12.12. – So 13.12.', 'ganztägig'] (Jahr nur, wenn es nicht das aktuelle ist). */
+function tsvp_hallen_wann_kurz($s)
+{
+    $jahr = current_time('Y');
+    $f = function ($iso) use ($jahr) {
+        $t = DateTime::createFromFormat('!Y-m-d', $iso);
+        if (!$t) {
+            return $iso;
+        }
+        return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][(int) $t->format('w')] . ' ' . $t->format($t->format('Y') === $jahr ? 'd.m.' : 'd.m.Y');
+    };
+    $tage = ($s['bis'] ?? '') && $s['bis'] !== $s['von'] ? $f($s['von']) . ' – ' . $f($s['bis']) : $f($s['von']);
+    if (empty($s['zeitVon'])) {
+        $uhr = 'ganztägig';
+    } elseif ($s['zeitVon'] === '00:00') {
+        $uhr = 'bis ' . $s['zeitBis'] . ' Uhr';
+    } elseif (($s['zeitBis'] ?? '') === '23:59') {
+        $uhr = 'ab ' . $s['zeitVon'] . ' Uhr';
+    } else {
+        $uhr = $s['zeitVon'] . '–' . $s['zeitBis'] . ' Uhr';
+    }
+    return [$tage, $uhr];
+}
+
 /** Gehört die Hallenplan-Abteilung zur Portal-Abteilung der Person? */
 function tsvp_hallen_eigene($abt_hallen, $abt_portal)
 {
@@ -210,13 +234,21 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
             }
             $abts = array_keys($abts);
             sort($abts);
-            $zeilen[] = [tsvp_hallen_zeit_text($s), $orte, $s['grund'] ?? '', $abts ? implode(', ', $abts) : 'keine', '_hervor' => $mein];
+            list($wann, $uhr) = tsvp_hallen_wann_kurz($s);
+            $zeilen[] = [
+                'kopf'   => $wann,
+                'zusatz' => $uhr,
+                'zeilen' => [
+                    $orte . (!empty($s['grund']) ? ' – ' . $s['grund'] : ''),
+                    'Betroffen: ' . ($abts ? implode(', ', $abts) : 'keine TSV-Abteilung'),
+                ],
+                'hervor' => $mein,
+            ];
         }
         $bloecke[] = [
             'titel'  => 'Weitere bevorstehende Sperrungen',
             'text'   => 'Zur Info – alle Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage. Gelb markiert: Gruppen deiner Abteilung sind betroffen.',
-            'kopf'   => ['Wann', 'Halle', 'Grund', 'Betroffene Abteilungen'],
-            'zeilen' => $zeilen,
+            'eintraege' => $zeilen,
         ];
     }
     $erste = DateTime::createFromFormat('!Y-m-d', $faellig[0]['von']);
