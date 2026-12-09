@@ -146,6 +146,29 @@ function tsvp_install()
         KEY status (status)
     ) $c;");
 
+    dbDelta("CREATE TABLE " . tsvp_t('vertraege') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        benutzer_id bigint(20) unsigned NOT NULL,
+        abteilung_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        art varchar(10) NOT NULL DEFAULT 'ul',
+        quelle varchar(10) NOT NULL DEFAULT 'online',
+        status varchar(20) NOT NULL DEFAULT 'ul_offen',
+        daten longtext NULL,
+        datei varchar(255) NOT NULL DEFAULT '',
+        dateiname varchar(255) NOT NULL DEFAULT '',
+        gueltig_bis date NULL,
+        unterschrift_ul longtext NULL,
+        ul_am datetime NULL,
+        unterschrift_verein longtext NULL,
+        verein_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        verein_am datetime NULL,
+        erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY benutzer_id (benutzer_id),
+        KEY status (status)
+    ) $c;");
+
     dbDelta("CREATE TABLE " . tsvp_t('dokumente') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         titel varchar(190) NOT NULL,

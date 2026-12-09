@@ -75,6 +75,15 @@ function tsvp_notice()
         'abteilung_belegt'  => ['err', 'Der Abteilung sind noch Personen zugeordnet – sie kann nicht gelöscht werden.'],
         'abteilung_fehlt'   => ['err', 'Eine Abteilungsleitung braucht eine Abteilung.'],
         'datum'             => ['err', 'Bitte ein gültiges Datum eingeben.'],
+        'vertrag_bezeichnung'    => ['err', 'Bitte gib die Tätigkeit bzw. genaue Bezeichnung an.'],
+        'vertrag_gestartet'      => ['ok', 'Der Vertrag wurde vorbereitet und per E-Mail zum Ausfüllen und Unterschreiben verschickt.'],
+        'vertrag_daten'          => ['err', 'Bitte fülle Name, Vorname, Straße, Ort, Geburtsdatum und E-Mail vollständig aus.'],
+        'vertrag_selbstauskunft' => ['err', 'Bitte kreuze bei der Selbstauskunft an, was auf dich zutrifft (bei Selbstständigkeit mit Finanzamt und Steuernummer).'],
+        'vertrag_lizenz'         => ['err', 'Bitte kreuze deine Qualifikation/Lizenz an.'],
+        'vertrag_vertreter'      => ['err', 'Bitte gib den Namen des gesetzlichen Vertreters an.'],
+        'vertrag_unterschrieben' => ['ok', 'Danke! Dein Vertrag ist unterschrieben – jetzt unterschreibt die Abteilungsleitung für den Verein.'],
+        'vertrag_gueltig'        => ['ok', 'Unterschrieben – der Vertrag ist jetzt gültig.'],
+        'vertrag_hochgeladen'    => ['ok', 'Der Vertrag wurde hinterlegt.'],
         'fz_datum'          => ['err', 'Bitte gib an, wann das Führungszeugnis eingesehen wurde (nicht in der Zukunft).'],
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
@@ -261,6 +270,9 @@ function tsvp_view_app($u)
             case 'konto':
                 tsvp_view_konto($u);
                 break;
+            case 'vertrag':
+                tsvp_view_vertrag($u, absint($_GET['id'] ?? 0));
+                break;
             default:
                 tsvp_view_start($u);
         }
@@ -346,6 +358,30 @@ function tsvp_view_start($u)
             $u->id
         ));
     }
+    // Verträge: Unterschrift für den Verein (Abteilungsleitung; Vorstand nur, wo es keine Leitung gibt)
+    $ver = tsvp_t('vertraege');
+    $vertraege_pruefen = [];
+    if (empty($u->ansicht) && tsvp_is_al($u) && $u->abteilung_id) {
+        $vertraege_pruefen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.*, b.name AS person FROM $ver x LEFT JOIN $ben b ON b.id = x.benutzer_id
+             WHERE x.status = 'verein_offen' AND x.abteilung_id = %d AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
+            $u->abteilung_id,
+            $u->id
+        ));
+    } elseif (tsvp_is_vorstand($u)) {
+        $vertraege_pruefen = $wpdb->get_results($wpdb->prepare(
+            "SELECT x.*, b.name AS person FROM $ver x LEFT JOIN $ben b ON b.id = x.benutzer_id
+             WHERE x.status = 'verein_offen' AND x.benutzer_id <> %d
+               AND NOT EXISTS (SELECT 1 FROM $ben l WHERE l.aktiv = 1 AND l.rolle IN ('abteilungsleiter','al_ul') AND l.abteilung_id = x.abteilung_id AND l.id <> x.benutzer_id)
+             ORDER BY x.created_at ASC LIMIT 20",
+            $u->id
+        ));
+    }
+    $mein_vertrag_offen = empty($u->ansicht) ? $wpdb->get_var($wpdb->prepare(
+        "SELECT id FROM $ver WHERE benutzer_id = %d AND status = 'ul_offen' ORDER BY id DESC LIMIT 1",
+        $u->id
+    )) : null;
+
     $auszahlen_n = 0;
     $auszahlen_summe = 0.0;
     if (tsvp_is_vorstand($u)) {
@@ -379,6 +415,13 @@ function tsvp_view_start($u)
         <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
     <?php endif; ?>
 
+    <?php if ($mein_vertrag_offen) : ?>
+        <a class="tsvp-hinweiskarte" href="<?php echo tsvp_link(['bereich' => 'vertrag', 'id' => $mein_vertrag_offen]); ?>">
+            <strong>Dein Übungsleitervertrag wartet auf dich</strong>
+            <span>Bitte ergänze deine Angaben und unterschreibe den Vertrag online. →</span>
+        </a>
+    <?php endif; ?>
+
     <div class="tsvp-stats">
         <a class="tsvp-stat" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'filter' => 'meine']); ?>">
             <span>Meine offenen Abrechnungen</span><strong><?php echo (int) $meine_offen; ?></strong>
@@ -387,8 +430,9 @@ function tsvp_view_start($u)
             <span>Mir ausgezahlt <?php echo esc_html(current_time('Y')); ?></span><strong><?php echo esc_html(tsvp_money($meine_summe)); ?></strong>
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
-            <div class="tsvp-stat<?php echo (count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen)) ? ' tsvp-stat--hot' : ''; ?>">
-                <span>Warten auf deine Prüfung</span><strong><?php echo count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen); ?></strong>
+            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen); ?>
+            <div class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>">
+                <span>Warten auf deine Prüfung</span><strong><?php echo $n_pruefen; ?></strong>
             </div>
         <?php endif; ?>
         <?php if (tsvp_is_vorstand($u)) : ?>
@@ -401,7 +445,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_darf_verwalten($u)) : ?>
         <section class="tsvp-section">
             <h3>Zu prüfen</h3>
-            <?php if (!$pruefen && !$antraege_pruefen && !$kurse_pruefen) : ?>
+            <?php if (!$pruefen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
             <?php else : ?>
                 <ul class="tsvp-list">
@@ -419,6 +463,14 @@ function tsvp_view_start($u)
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->zweck); ?></strong>
                                 <small><?php echo esc_html($r->person . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
+                        </a></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($vertraege_pruefen as $r) : ?>
+                        <li><a href="<?php echo tsvp_link(['bereich' => 'vertrag', 'id' => $r->id]); ?>">
+                            <span class="tsvp-tag tsvp-tag--vertrag">Vertrag</span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($r->person); ?></strong>
+                                <small><?php echo esc_html(tsvp_vertrag_arten()[$r->art] . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
+                            <span class="tsvp-list__end">Unterschreiben</span>
                         </a></li>
                     <?php endforeach; ?>
                     <?php foreach ($kurse_pruefen as $r) : ?>
@@ -1172,7 +1224,7 @@ function tsvp_view_personen($u)
             $edit = tsvp_kann_person_bearbeiten($u, $r) || (int) $r->id === (int) $u->id; ?>
             <tr>
                 <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small>
-                    <?php foreach (tsvp_nachweis_hinweise($r) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
+                    <?php $vh = tsvp_vertrag_hinweis($r); foreach (array_merge($vh ? [$vh] : [], tsvp_nachweis_hinweise($r)) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
                 <td><?php echo esc_html($rollen[$r->rolle] ?? $r->rolle); ?></td>
                 <td class="tsvp-hide-sm"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : '–'; ?></td>
                 <td class="num tsvp-hide-sm"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
@@ -1264,6 +1316,7 @@ function tsvp_view_person_form($u, $id)
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary"><?php echo $p ? 'Speichern' : 'Anlegen'; ?></button></div>
     </form>
     <?php
+    tsvp_view_person_vertrag($u, $p);
 }
 
 function tsvp_view_abteilungen()
@@ -1521,4 +1574,5 @@ function tsvp_view_konto($u)
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
     </form>
     <?php
+    tsvp_view_konto_vertrag($u);
 }

@@ -261,6 +261,9 @@
         }
         if (e.target.hasAttribute('data-sichtbarkeit')) toggleAbteilung(e.target);
         if (e.target.hasAttribute('data-fz-wahl')) toggleFz(e.target.closest('[data-fz]'));
+        if (e.target.hasAttribute('data-vertrag-art')) toggleVertragArt(e.target.closest('[data-vertrag-start]'));
+        if (e.target.hasAttribute('data-auskunft')) toggleSteuer(e.target.closest('form'));
+        if (e.target.hasAttribute('data-unterzeichner')) toggleVertreter(e.target.closest('form'));
         if (e.target.hasAttribute('data-fz-am')) fzBis(e.target.closest('[data-fz]'));
     });
 
@@ -314,6 +317,34 @@
     });
     root.querySelectorAll('[data-sichtbarkeit]').forEach(toggleAbteilung);
     root.querySelectorAll('[data-fz]').forEach(toggleFz);
+    root.querySelectorAll('[data-vertrag-start]').forEach(toggleVertragArt);
+    root.querySelectorAll('[data-tsvp-vertrag]').forEach(function (f) { toggleSteuer(f); toggleVertreter(f); });
+
+    // Vertrag: Felder je nach Art / Auswahl ein- und ausblenden
+    function toggleVertragArt(box) {
+        if (!box) return;
+        var art = box.querySelector('[data-vertrag-art]').value;
+        box.querySelectorAll('[data-vertrag-nur]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-vertrag-nur') !== art;
+            el.querySelectorAll('select, input').forEach(function (i) { i.disabled = el.hidden; });
+        });
+    }
+    function toggleSteuer(form) {
+        var box = form && form.querySelector('[data-steuer]');
+        if (!box) return;
+        var sel = form.querySelector('[data-auskunft]:checked');
+        var an = !!sel && sel.value === 'selbstaendig';
+        box.hidden = !an;
+        box.querySelectorAll('input').forEach(function (i) { i.required = an; });
+    }
+    function toggleVertreter(form) {
+        var feld = form && form.querySelector('[data-vertreter]');
+        if (!feld) return;
+        var sel = form.querySelector('[data-unterzeichner]:checked');
+        var an = !!sel && sel.value === 'vertreter';
+        feld.hidden = !an;
+        feld.querySelector('input').required = an;
+    }
 
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt
     var head = root.querySelector('.tsvp-header');
