@@ -218,6 +218,7 @@ function tsvp_install()
     }
 
     tsvp_seed_reha_lizenzen();
+    tsvp_migration_al_abrechnungen();
     update_option('tsvp_db_version', TSVP_VERSION);
 }
 
@@ -252,4 +253,24 @@ function tsvp_seed_reha_lizenzen()
         $wpdb->update(tsvp_t('benutzer'), ['lizenzen_weitere' => wp_json_encode(array_values($w))], ['id' => $pid]);
     }
     update_option('tsvp_seed_reha_lizenzen', 1, false);
+}
+
+/**
+ * Einmalig: eigene, noch eingereichte Abrechnungen von Abteilungsleitungen (für die eigene Abteilung)
+ * direkt auf „freigegeben“ setzen – wie es für neue Abrechnungen inzwischen gilt. Keine Mails.
+ */
+function tsvp_migration_al_abrechnungen()
+{
+    global $wpdb;
+    if (get_option('tsvp_migration_al_abrechnungen')) {
+        return;
+    }
+    $abr = tsvp_t('abrechnungen');
+    $ben = tsvp_t('benutzer');
+    $wpdb->query(
+        "UPDATE $abr x JOIN $ben b ON b.id = x.benutzer_id
+            SET x.status = 'freigegeben', x.freigabe_von = x.benutzer_id, x.freigabe_am = x.created_at, x.unterschrift_freigabe = x.unterschrift
+          WHERE x.status = 'eingereicht' AND b.rolle IN ('abteilungsleiter','al_ul') AND b.abteilung_id > 0 AND b.abteilung_id = x.abteilung_id"
+    );
+    update_option('tsvp_migration_al_abrechnungen', 1, false);
 }
