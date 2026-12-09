@@ -344,6 +344,11 @@
     root.querySelectorAll('[data-lizenz-wahl]').forEach(function (b) { lizenzFilter(b.closest('form')); });
     document.addEventListener('change', function (e) {
         if (e.target.name === 'abteilung_id') lizenzFilter(e.target.closest('form'));
+        if (e.target.hasAttribute('data-weitere-wahl')) {
+            var o = e.target.options[e.target.selectedIndex];
+            var s = o ? parseFloat(o.getAttribute('data-satz')) : NaN;
+            e.target.closest('[data-weitere-zeile]').querySelector('[data-weitere-satz]').value = isNaN(s) ? '' : s.toFixed(2).replace('.', ',');
+        }
     });
     // Weitere Lizenzen: Zeilen hinzufügen / entfernen
     document.addEventListener('click', function (e) {
