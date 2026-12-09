@@ -915,3 +915,12 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-lnachweis { flex-direction: column; align-items: stretch; }
     .tsvp .tsvp-lnachweis__form { justify-content: space-between; }
 }
+
+/* Ladeanzeige (v. a. für die installierte App ohne Browser-Ladebalken) */
+html.tsvp-laedt::before { content: ""; position: fixed; top: 0; left: 0; z-index: 9999; height: 3px; width: 100%;
+    background: linear-gradient(90deg, transparent 0, var(--tsvp-gelb, #f5d000) 30%, #fff 50%, var(--tsvp-gelb, #f5d000) 70%, transparent 100%);
+    background-size: 50% 100%; background-repeat: no-repeat; animation: tsvp-laden 1s ease-in-out infinite; }
+html.tsvp-laedt, html.tsvp-laedt * { cursor: progress; }
+form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opacity: .7; }
+@keyframes tsvp-laden { 0% { background-position: -50% 0; } 100% { background-position: 150% 0; } }
+@media print { html.tsvp-laedt::before { display: none; } }

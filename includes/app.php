@@ -94,7 +94,9 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
     e.waitUntil(
-        caches.keys()
+        // Navigation Preload: Seitenabruf startet sofort parallel zum Start des Service Workers (schneller)
+        (self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => {}) : Promise.resolve())
+        .then(() => caches.keys())
             .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tsvp-') && k !== CACHE).map((k) => caches.delete(k))))
             .then(() => self.clients.claim())
     );
@@ -106,7 +108,15 @@ self.addEventListener('fetch', (e) => {
 
     // Seiten immer frisch vom Server – nur ohne Internet die Offline-Seite.
     if (req.mode === 'navigate') {
-        e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
+        e.respondWith((async () => {
+            try {
+                const vorab = await e.preloadResponse;
+                if (vorab) return vorab;
+                return await fetch(req);
+            } catch (err) {
+                return (await caches.match(OFFLINE)) || Response.error();
+            }
+        })());
         return;
     }
     // Design und Symbole des Portals aus dem Zwischenspeicher.

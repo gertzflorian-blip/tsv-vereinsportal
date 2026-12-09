@@ -343,6 +343,36 @@
     }
     root.querySelectorAll('[data-lizenz-wahl]').forEach(function (b) { lizenzFilter(b.closest('form')); });
 
+    // Ladeanzeige: In der installierten App fehlt die Lade-Animation des Browsers –
+    // deshalb oben ein Balken, sobald eine Seite geladen oder ein Formular abgeschickt wird.
+    (function () {
+        var html = document.documentElement;
+        function laedt() { html.classList.add('tsvp-laedt'); }
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            var a = e.target.closest('a[href]');
+            if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+            var href = a.getAttribute('href');
+            if (!href || href.charAt(0) === '#' || /^(mailto|tel|javascript):/i.test(href)) return;
+            if (a.origin !== location.origin) return;
+            if (a.pathname === location.pathname && a.search === location.search && a.hash) return;
+            if (/tsvp_datei=/.test(a.search)) return;   // Downloads öffnen keine neue Seite
+            laedt();
+        }, false);
+        document.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
+            var f = e.target;
+            if (f.target === '_blank') return;
+            if (f.classList.contains('is-gesendet')) { e.preventDefault(); return; }   // Doppelklick verhindern
+            f.classList.add('is-gesendet');
+            laedt();
+        }, false);
+        window.addEventListener('pageshow', function () {
+            html.classList.remove('tsvp-laedt');
+            document.querySelectorAll('form.is-gesendet').forEach(function (f) { f.classList.remove('is-gesendet'); });
+        });
+    })();
+
     // Datei gewählt → Formular gleich absenden (z. B. Lizenzkopie)
     document.addEventListener('change', function (e) {
         if (e.target.matches && e.target.matches('input[type=file][data-auto-submit]') && e.target.files.length) {
