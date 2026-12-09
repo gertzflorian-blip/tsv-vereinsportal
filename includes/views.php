@@ -164,6 +164,7 @@ function tsvp_view_login()
         <h2>Anmelden</h2>
         <form method="post" class="tsvp-form">
             <?php tsvp_form_fields('login'); ?>
+            <?php foreach (tsvp_login_ziel($_GET) as $k => $w) : ?><input type="hidden" name="ziel_<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($w); ?>"><?php endforeach; ?>
             <label>E-Mail<input type="email" name="email" required autocomplete="username"></label>
             <label>Passwort<input type="password" name="passwort" required autocomplete="current-password"></label>
             <button class="tsvp-btn tsvp-btn--primary tsvp-btn--block">Anmelden</button>

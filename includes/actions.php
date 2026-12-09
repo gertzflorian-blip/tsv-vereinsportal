@@ -82,10 +82,34 @@ function tsvp_post($key, $default = '')
 function tsvp_action_login()
 {
     $r = tsvp_login(sanitize_email(tsvp_post('email')), (string) tsvp_post('passwort'));
-    if ($r === true) {
-        tsvp_redirect();
+    $ziel = [];
+    foreach (['bereich', 'id', 'aid'] as $k) {
+        if (isset($_POST['ziel_' . $k])) {
+            $ziel[$k] = wp_unslash($_POST['ziel_' . $k]);
+        }
     }
-    tsvp_redirect(['tsvp_msg' => $r === 'gesperrt' ? 'gesperrt' : 'login_falsch']);
+    $ziel = tsvp_login_ziel($ziel);
+    if ($r === true) {
+        tsvp_redirect($ziel);
+    }
+    tsvp_redirect($ziel + ['tsvp_msg' => $r === 'gesperrt' ? 'gesperrt' : 'login_falsch']);
+}
+
+/** Wohin nach der Anmeldung? Nur bekannte Bereiche und einfache IDs (z. B. Link aus einer E-Mail). */
+function tsvp_login_ziel($q)
+{
+    $ziel = [];
+    $bereich = isset($q['bereich']) ? sanitize_key($q['bereich']) : '';
+    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe'], true)) {
+        $ziel['bereich'] = $bereich;
+        if (!empty($q['id'])) {
+            $ziel['id'] = absint($q['id']);
+        }
+        if (!empty($q['aid'])) {
+            $ziel['aid'] = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $q['aid']);
+        }
+    }
+    return array_filter($ziel);
 }
 
 function tsvp_action_passwort_setzen()
