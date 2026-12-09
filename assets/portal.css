@@ -55,6 +55,7 @@
 .tsvp-nav a:hover { color: var(--tsvp-ink); }
 .tsvp-nav a.is-active { color: var(--tsvp-accent); border-bottom-color: var(--tsvp-accent); }
 .tsvp-nav__icon { display: none; }
+.tsvp-nav a.tsvp-nav__hilfe, .tsvp-body .tsvp-nav a.tsvp-nav__hilfe { display: none; }
 
 /* Seitenkopf --------------------------------------------------------- */
 .tsvp-pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
@@ -431,10 +432,10 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
         padding: .55rem .1rem .5rem; margin: 0; border: 0; font-size: .68rem; font-weight: 600; letter-spacing: -.01em; }
     .tsvp-body .tsvp-nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .tsvp-body .tsvp-nav a.is-active { color: var(--tsvp-accent); }
-    .tsvp-body .tsvp-nav:has(a:nth-child(6)) .tsvp-nav__lang { display: none; }
-    .tsvp-body .tsvp-nav:has(a:nth-child(6)) .tsvp-nav__kurz { display: block; }
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(6)) .tsvp-nav__lang { display: none; }
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(6)) .tsvp-nav__kurz { display: block; }
     /* Bei sechs Reitern (Vorstand) etwas kleiner, damit alle Namen ganz passen */
-    .tsvp-body .tsvp-nav:has(a:nth-child(6)) a { font-size: .6rem; letter-spacing: -.02em; padding-left: 0; padding-right: 0; }
+    .tsvp-body .tsvp-nav:has(a:not(.tsvp-nav__hilfe):nth-child(6)) a { font-size: .6rem; letter-spacing: -.02em; padding-left: 0; padding-right: 0; }
     .tsvp-body .tsvp-nav__icon { display: block; }
     .tsvp-body .tsvp-header { padding-bottom: calc(.6rem + 4px); }
     .tsvp-body .tsvp-brand span span { display: none; }
@@ -739,6 +740,8 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp-body .tsvp-nav__icon { display: block; width: 20px; height: 20px; flex: none; }
     .tsvp-body .tsvp-nav__lang { display: inline; }
     .tsvp-body .tsvp-nav__kurz { display: none; }
+    .tsvp-body .tsvp-nav a.tsvp-nav__hilfe { display: flex; margin-top: auto; }
+    .tsvp-body .tsvp-header .tsvp-hilfe-btn { display: none; }
     .tsvp-body .tsvp-main { grid-area: inhalt; width: 100%; max-width: 1200px; padding: 28px 36px 0; }
     .tsvp-body .tsvp-footer { grid-area: fuss; padding: 1.5rem 36px 1.5rem; }
 }

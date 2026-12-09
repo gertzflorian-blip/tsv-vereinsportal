@@ -254,6 +254,7 @@ function tsvp_view_app($u)
         <?php foreach ($menu as $key => $label) : ?>
             <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
         <?php endforeach; ?>
+        <a href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" class="tsvp-nav__hilfe<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>"<?php echo $bereich === 'hilfe' ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon('hilfe'); ?><span class="tsvp-nav__lang">Anleitung</span></a>
     </nav>
     <main class="tsvp-main">
         <?php
@@ -313,6 +314,7 @@ function tsvp_nav_icon($key)
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
         'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+        'hilfe'        => '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',
         'verwaltung'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
     ];
     if (!isset($paths[$key])) {
