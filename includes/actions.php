@@ -56,7 +56,7 @@ function tsvp_handle_requests()
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
-        'zustimmung', 'nutzung_speichern',
+        'zustimmung', 'nutzung_speichern', 'hallen_test',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -105,7 +105,7 @@ function tsvp_login_ziel($q)
 {
     $ziel = [];
     $bereich = isset($q['bereich']) ? sanitize_key($q['bereich']) : '';
-    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe'], true)) {
+    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe', 'hallen'], true)) {
         $ziel['bereich'] = $bereich;
         if (!empty($q['id'])) {
             $ziel['id'] = absint($q['id']);

@@ -99,6 +99,18 @@ function tsvp_mail_html($m)
                 <?php endforeach; ?>
             </table>
         <?php endif; ?>
+        <?php foreach ((array) ($m['bloecke'] ?? []) as $b) : ?>
+            <?php if (!empty($b['titel'])) : ?><h2 style="margin:22px 0 8px;font-size:16px;color:#173a6b;"><?php echo esc_html($b['titel']); ?></h2><?php endif; ?>
+            <?php if (!empty($b['text'])) : ?><p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#5b6b7f;"><?php echo $e($b['text']); ?></p><?php endif; ?>
+            <?php if (!empty($b['zeilen'])) : ?>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px;border-collapse:collapse;font-size:13.5px;">
+                <?php if (!empty($b['kopf'])) : ?><tr><?php foreach ($b['kopf'] as $k) : ?><td style="padding:7px 9px;background:#eef3fa;color:#5b6b7f;font-size:12px;font-weight:600;"><?php echo esc_html($k); ?></td><?php endforeach; ?></tr><?php endif; ?>
+                <?php foreach ($b['zeilen'] as $z) : $hervor = !empty($z['_hervor']); unset($z['_hervor']); ?>
+                    <tr><?php foreach ($z as $zelle) : ?><td style="padding:7px 9px;border-bottom:1px solid #e6ebf2;vertical-align:top;<?php echo $hervor ? 'background:#fff3d6;font-weight:600;' : ''; ?>"><?php echo $e($zelle); ?></td><?php endforeach; ?></tr>
+                <?php endforeach; ?>
+            </table>
+            <?php endif; ?>
+        <?php endforeach; ?>
         <?php if (!empty($m['kommentar']['text'])) : ?>
             <div style="margin:16px 0;padding:12px 14px;border-left:4px solid #e0a106;background:#fff8e6;border-radius:6px;">
                 <div style="font-size:12px;color:#8a6a10;margin-bottom:4px;">Kommentar<?php echo !empty($m['kommentar']['von']) ? ' von ' . esc_html($m['kommentar']['von']) : ''; ?></div>
@@ -143,6 +155,20 @@ function tsvp_mail_klartext($m)
         }
     }
     if (!empty($m['fakten'])) {
+        $t .= "\n";
+    }
+    foreach ((array) ($m['bloecke'] ?? []) as $b) {
+        if (!empty($b['titel'])) {
+            $t .= $b['titel'] . "\n" . str_repeat('-', min(60, mb_strlen($b['titel']))) . "\n";
+        }
+        if (!empty($b['text'])) {
+            $t .= $b['text'] . "\n";
+        }
+        foreach ((array) ($b['zeilen'] ?? []) as $z) {
+            $h = !empty($z['_hervor']);
+            unset($z['_hervor']);
+            $t .= ($h ? '» ' : '- ') . implode(' | ', array_filter(array_map('strval', $z), 'strlen')) . "\n";
+        }
         $t .= "\n";
     }
     if (!empty($m['kommentar']['text'])) {

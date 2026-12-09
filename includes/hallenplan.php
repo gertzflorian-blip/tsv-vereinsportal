@@ -234,6 +234,7 @@ function tsvp_view_hallen($u)
                 <?php if (is_array($g) && !empty($g['am'])) : ?> Zuletzt geändert am <?php echo esc_html(tsvp_datum_utc($g['am'], 'd.m.Y H:i')); ?> von <?php echo esc_html($g['von']); ?>.<?php endif; ?></p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo esc_url(add_query_arg('tsvp_hallenplan', 'seite', tsvp_page_url())); ?>" target="_blank" rel="noopener">Im eigenen Fenster öffnen</a></div>
     </div>
+    <?php tsvp_view_hallen_erinnerung($u); ?>
     <iframe class="tsvp-hallenplan" src="<?php echo esc_url(add_query_arg('tsvp_hallenplan', 'seite', tsvp_page_url())); ?>" title="Hallenbelegung"></iframe>
     <?php
 }
