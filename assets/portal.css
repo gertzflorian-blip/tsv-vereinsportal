@@ -727,7 +727,7 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 
 /* Großer Bildschirm (App-Ansicht): Menü als Seitenleiste links ---------- */
 @media (min-width: 1000px) {
-    .tsvp-body .tsvp { max-width: none; display: grid; grid-template-columns: 248px minmax(0, 1fr);
+    .tsvp-body .tsvp:has(> .tsvp-nav) { max-width: none; display: grid; grid-template-columns: 248px minmax(0, 1fr);
         grid-template-areas: "kopf kopf" "menue inhalt" "menue fuss"; grid-template-rows: auto 1fr auto; align-items: start; padding: 0; min-height: 100vh; }
     .tsvp-body .tsvp-header { grid-area: kopf; margin: 0; padding-left: 24px; padding-right: 24px; }
     .tsvp-body .tsvp-nav { grid-area: menue; align-self: stretch; position: sticky; top: var(--tsvp-header-h, 70px);
