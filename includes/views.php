@@ -1237,7 +1237,11 @@ function tsvp_view_personen($u)
             $edit = tsvp_kann_person_bearbeiten($u, $r) || (int) $r->id === (int) $u->id; ?>
             <tr>
                 <td><strong><?php echo esc_html($r->name); ?></strong><br><small class="tsvp-muted"><?php echo esc_html($r->email); ?></small>
-                    <?php $vh = tsvp_vertrag_hinweis($r); foreach (array_merge($vh ? [$vh] : [], tsvp_nachweis_hinweise($r)) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
+                    <?php $vh = tsvp_vertrag_hinweis($r);
+                    $nh = (int) $r->aktiv && (int) ($r->zustimmung_version ?? 0) < tsvp_nutzung_version()
+                        ? ['eingereicht', (int) ($r->zustimmung_version ?? 0) > 0 ? 'Neue Nutzungsbedingungen noch nicht akzeptiert' : 'Nutzungsbedingungen noch nicht akzeptiert']
+                        : null;
+                    foreach (array_merge($nh ? [$nh] : [], $vh ? [$vh] : [], tsvp_nachweis_hinweise($r)) as $h) : ?><br><span class="tsvp-badge tsvp-badge--<?php echo esc_attr($h[0]); ?> tsvp-badge--klein"><?php echo esc_html($h[1]); ?></span><?php endforeach; ?></td>
                 <td><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
                 <td class="tsvp-hide-sm"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : '–'; ?></td>
                 <td class="num tsvp-hide-sm"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
