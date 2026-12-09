@@ -161,7 +161,7 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-hilfe__schritte li::before { content: counter(s); position: absolute; left: 0; top: .55rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--tsvp-accent); color: #fff; font-weight: 700; font-size: .82rem; }
 .tsvp-hilfe--al .tsvp-hilfe__schritte li::before { background: #e67e22; }
 .tsvp-hilfe--vorstand .tsvp-hilfe__schritte li::before { background: var(--tsvp-ok); }
-.tsvp-hilfe__schritte strong:first-child { display: block; }
+.tsvp-hilfe__schritte li > strong:first-child { display: block; }
 .tsvp-hilfe__schritte span { color: var(--tsvp-muted); }
 .tsvp-hilfe__schritte span strong { color: var(--tsvp-ink); }
 .tsvp-hilfe__hinweis { margin: 0 1rem .9rem; padding: .6rem .8rem; border-radius: 8px; background: var(--tsvp-accent-soft); font-size: .9rem; }
@@ -722,4 +722,23 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
     .tsvp .tsvp-abttabelle tr::after { content: ''; flex-basis: 100%; order: 4; }
     .tsvp .tsvp-abttabelle .tsvp-st[data-kurz]::before { content: attr(data-kurz) ': '; font-weight: 500; }
     .tsvp .tsvp-abttabelle .tsvp-st { font-size: .72rem; }
+}
+
+/* Großer Bildschirm (App-Ansicht): Menü als Seitenleiste links ---------- */
+@media (min-width: 1000px) {
+    .tsvp-body .tsvp { max-width: none; display: grid; grid-template-columns: 248px minmax(0, 1fr);
+        grid-template-areas: "kopf kopf" "menue inhalt" "menue fuss"; grid-template-rows: auto 1fr auto; align-items: start; padding: 0; min-height: 100vh; }
+    .tsvp-body .tsvp-header { grid-area: kopf; margin: 0; padding-left: 24px; padding-right: 24px; }
+    .tsvp-body .tsvp-nav { grid-area: menue; align-self: stretch; position: sticky; top: var(--tsvp-header-h, 70px);
+        height: calc(100vh - var(--tsvp-header-h, 70px)); display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+        margin: 0; padding: 20px 14px; background: #fff; border-bottom: 0; border-right: 1px solid var(--tsvp-line); }
+    .tsvp-body .tsvp-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0; border: 0; border-radius: 10px;
+        font-size: .95rem; font-weight: 550; color: var(--tsvp-muted); }
+    .tsvp-body .tsvp-nav a:hover { background: var(--tsvp-bg); color: var(--tsvp-ink); text-decoration: none; }
+    .tsvp-body .tsvp-nav a.is-active { background: var(--tsvp-accent-soft); color: var(--tsvp-accent); font-weight: 650; box-shadow: inset 3px 0 0 var(--tsvp-accent); }
+    .tsvp-body .tsvp-nav__icon { display: block; width: 20px; height: 20px; flex: none; }
+    .tsvp-body .tsvp-nav__lang { display: inline; }
+    .tsvp-body .tsvp-nav__kurz { display: none; }
+    .tsvp-body .tsvp-main { grid-area: inhalt; width: 100%; max-width: 1200px; padding: 28px 36px 0; }
+    .tsvp-body .tsvp-footer { grid-area: fuss; padding: 1.5rem 36px 1.5rem; }
 }
