@@ -1305,7 +1305,7 @@ function tsvp_view_personen($u)
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
         <thead><tr>
             <th>Person</th><th>Rolle</th><th class="num">Satz</th>
-            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
+            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang / letzter Login</th>
         </tr></thead>
         <tbody>
         <?php foreach ($liste as $x) :
@@ -1326,6 +1326,9 @@ function tsvp_view_personen($u)
                 <?php endforeach; ?>
                 <td data-label="Zugang">
                     <span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span>
+                    <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php echo !empty($r->last_login)
+                        ? 'zuletzt ' . esc_html(tsvp_datum_utc($r->last_login, 'd.m.y H:i'))
+                        : 'noch nie angemeldet'; ?></small>
                     <?php if ($edit && (int) $r->aktiv && (int) $r->id !== (int) $u->id) : ?>
                         <form method="post" class="tsvp-form--inline tsvp-ptabelle__einladen">
                             <?php tsvp_form_fields('benutzer_einladen'); ?>
@@ -1439,7 +1442,8 @@ function tsvp_view_person_form($u, $id)
     $selbst = $p && (int) $p->id === (int) $u->id;
     ?>
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
-        <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?></p></div></div>
+        <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
+            <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div></div>
     <form method="post" class="tsvp-card tsvp-form">
         <?php tsvp_form_fields('benutzer_speichern'); ?>
         <input type="hidden" name="id" value="<?php echo (int) $id; ?>">

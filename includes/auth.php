@@ -35,6 +35,11 @@ function tsvp_current_user()
 
     if (!$user && is_user_logged_in() && current_user_can('manage_options')) {
         $user = tsvp_wp_admin_user();
+        // Anmeldung über WordPress: „Letzter Login“ höchstens einmal pro Stunde aktualisieren
+        if ($user && !empty($user->id) && (empty($user->last_login) || strtotime($user->last_login) < strtotime(tsvp_now()) - HOUR_IN_SECONDS)) {
+            $wpdb->update(tsvp_t('benutzer'), ['last_login' => tsvp_now()], ['id' => $user->id]);
+            $user->last_login = tsvp_now();
+        }
     }
 
     // Vorstand in der Vorschau einer Abteilungsleitung?

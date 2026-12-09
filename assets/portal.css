@@ -613,3 +613,4 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 /* Hallenplan (läuft im iframe) */
 .tsvp .tsvp-hallenplan { display: block; width: 100%; height: calc(100vh - 210px); min-height: 640px; border: 1px solid var(--tsvp-line); border-radius: 12px; background: #fff; }
 @media (max-width: 720px) { .tsvp .tsvp-hallenplan { height: calc(100vh - 230px); min-height: 520px; } }
+.tsvp .tsvp-ptabelle__login { font-size: .74rem; margin-top: 2px; white-space: nowrap; }
