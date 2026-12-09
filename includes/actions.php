@@ -56,7 +56,7 @@ function tsvp_handle_requests()
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',
-        'zustimmung', 'nutzung_speichern', 'hallen_test',
+        'zustimmung', 'nutzung_speichern', 'hallen_test', 'mail_einstellungen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -864,4 +864,33 @@ function tsvp_handle_download()
     header('X-Content-Type-Options: nosniff');
     readfile($path);
     exit;
+}
+
+/** Vorstand: Absender der Portal-Mails festlegen. */
+function tsvp_action_mail_einstellungen($u)
+{
+    if (!tsvp_is_vorstand($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $zurueck = ['bereich' => 'verwaltung', 'tab' => 'email'];
+    $adresse = strtolower(sanitize_email(tsvp_post('adresse')));
+    $antwort = strtolower(sanitize_email(tsvp_post('antwort')));
+    if (!is_email($adresse) || ($antwort !== '' && !is_email($antwort))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'email']);
+    }
+    update_option('tsvp_mail_einstellungen', [
+        'name'    => mb_substr(sanitize_text_field(tsvp_post('name')), 0, 80),
+        'adresse' => $adresse,
+        'antwort' => $antwort,
+    ], false);
+    if (tsvp_post('test') && $u->email) {
+        $ok = tsvp_mail($u->email, 'Test des Absenders', [
+            'titel' => 'Test des Absenders',
+            'name'  => $u->name,
+            'text'  => ['diese Mail kommt mit dem neuen Absender des Vereinsportals. Prüfe oben im Postfach, ob Name und Adresse stimmen.'],
+            'ton'   => 'ok',
+        ]);
+        tsvp_redirect($zurueck + ['tsvp_msg' => $ok ? 'mail_test_ok' : 'mail_fehler']);
+    }
+    tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
 }

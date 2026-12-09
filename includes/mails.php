@@ -31,9 +31,31 @@ function tsvp_mail($to, $subject, $inhalt)
         $mailer->AltBody = $text;
     };
     add_action('phpmailer_init', $alt);
-    $ok = wp_mail($to, $subject . ' · ' . tsvp_mail_absender(), $html, ['Content-Type: text/html; charset=UTF-8']);
+    $ok = wp_mail($to, $subject . ' · ' . tsvp_mail_absender(), $html, tsvp_mail_header());
     remove_action('phpmailer_init', $alt);
     return $ok;
+}
+
+/** Absender-Einstellungen (Verwaltung → E-Mail). */
+function tsvp_mail_einstellungen()
+{
+    $e = (array) get_option('tsvp_mail_einstellungen', []);
+    return [
+        'name'     => isset($e['name']) && $e['name'] !== '' ? $e['name'] : 'TSV Much Vereinsportal',
+        'adresse'  => isset($e['adresse']) && is_email($e['adresse']) ? $e['adresse'] : 'noreply@tsv-much.de',
+        'antwort'  => isset($e['antwort']) && is_email($e['antwort']) ? $e['antwort'] : '',
+    ];
+}
+
+function tsvp_mail_header()
+{
+    $e = tsvp_mail_einstellungen();
+    $name = str_replace(['"', "\r", "\n", '<', '>'], '', $e['name']);
+    $h = ['Content-Type: text/html; charset=UTF-8', 'From: "' . $name . '" <' . $e['adresse'] . '>'];
+    if ($e['antwort']) {
+        $h[] = 'Reply-To: ' . $e['antwort'];
+    }
+    return $h;
 }
 
 function tsvp_mail_absender()
@@ -149,7 +171,7 @@ function tsvp_mail_html($m)
     </td></tr>
     <tr><td style="padding:16px 20px 22px;">
         <p style="margin:0;font-size:12px;line-height:1.5;color:#8a97a8;border-top:1px solid #e6ebf2;padding-top:14px;">
-            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<br>
+            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<?php echo tsvp_mail_einstellungen()['antwort'] ? '' : ' Bitte nicht auf diese E-Mail antworten.'; ?><br>
             <a href="<?php echo esc_url(tsvp_page_url()); ?>" style="color:#2b5ba5;">Zum Vereinsportal</a>
         </p>
     </td></tr>

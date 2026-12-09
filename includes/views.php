@@ -90,6 +90,7 @@ function tsvp_notice()
         'hallen_keine_daten'    => ['err', 'Im Hallenplan wurde im Portal noch nichts gespeichert. Trag zuerst eine Sperrung ein (oder importiere die Sperrliste).'],
         'hallen_keine_sperrung' => ['err', 'In den nächsten 60 Tagen gibt es keine Sperrung – für den Test bitte eine eintragen.'],
         'hallen_keine_al'       => ['err', 'Für diese Abteilung ist keine aktive Abteilungsleitung mit E-Mail-Adresse hinterlegt.'],
+        'mail_test_ok'      => ['ok', 'Gespeichert und Test-Mail an dich verschickt – schau in dein Postfach (auch im Spam-Ordner).'],
         'fz_datum'          => ['err', 'Bitte gib an, wann das Führungszeugnis eingesehen wurde (nicht in der Zukunft).'],
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
@@ -1183,7 +1184,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if (in_array($tab, ['abteilungen', 'nutzung'], true) && !tsvp_is_vorstand($u)) {
+    if (in_array($tab, ['abteilungen', 'nutzung', 'email'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1202,10 +1203,13 @@ function tsvp_view_verwaltung($u)
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
             <a class="<?php echo $tab === 'abteilungen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'abteilungen']); ?>">Abteilungen</a>
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
+            <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
         </div>
     <?php endif;
 
-    if ($tab === 'nutzung') {
+    if ($tab === 'email') {
+        tsvp_view_mail_einstellungen($u);
+    } elseif ($tab === 'nutzung') {
         tsvp_view_nutzung_verwaltung($u);
     } elseif ($tab === 'abteilungen') {
         tsvp_view_abteilungen();
@@ -1759,4 +1763,23 @@ function tsvp_view_konto($u)
     </form>
     <?php
     tsvp_view_konto_vertrag($u);
+}
+
+function tsvp_view_mail_einstellungen($u)
+{
+    $e = tsvp_mail_einstellungen();
+    ?>
+    <form method="post" class="tsvp-card tsvp-form">
+        <?php tsvp_form_fields('mail_einstellungen'); ?>
+        <h3 class="tsvp-sec">Absender der Portal-Mails</h3>
+        <p class="tsvp-muted">So erscheinen alle E-Mails des Vereinsportals im Postfach (Einladungen, Abrechnungen, Verträge, Hallen-Erinnerungen …). Die Absenderadresse sollte zur Domain tsv-much.de gehören, sonst landen Mails eher im Spam.</p>
+        <div class="tsvp-grid">
+            <label>Absendername<input type="text" name="name" maxlength="80" value="<?php echo esc_attr($e['name']); ?>" required></label>
+            <label>Absenderadresse<input type="email" name="adresse" value="<?php echo esc_attr($e['adresse']); ?>" required></label>
+            <label>Antworten an <small>(optional)</small><input type="email" name="antwort" value="<?php echo esc_attr($e['antwort']); ?>" placeholder="leer = „Bitte nicht antworten“"></label>
+        </div>
+        <label class="tsvp-check"><input type="checkbox" name="test" value="1"> Nach dem Speichern eine Test-Mail an mich (<?php echo esc_html($u->email); ?>) senden</label>
+        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
+    </form>
+    <?php
 }
