@@ -203,15 +203,19 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
         foreach ($weitere as $s) {
             $orte = implode(', ', array_map(function ($o) use ($d) { return tsvp_hallen_ortname($d, $o); }, (array) $s['orte']));
             $mein = false;
+            $abts = [];
             foreach (tsvp_hallen_betroffen($d, $s) as $g) {
                 $mein = $mein || tsvp_hallen_eigene($g['abteilung'], $eigene);
+                $abts[$g['abteilung']] = true;
             }
-            $zeilen[] = [tsvp_hallen_zeit_text($s), $orte, $s['grund'] ?? '', '_hervor' => $mein];
+            $abts = array_keys($abts);
+            sort($abts);
+            $zeilen[] = [tsvp_hallen_zeit_text($s), $orte, $s['grund'] ?? '', $abts ? implode(', ', $abts) : 'keine', '_hervor' => $mein];
         }
         $bloecke[] = [
             'titel'  => 'Weitere bevorstehende Sperrungen',
             'text'   => 'Zur Info – alle Sperrungen der nächsten ' . TSVP_HALLEN_AUSBLICK . ' Tage. Gelb markiert: Gruppen deiner Abteilung sind betroffen.',
-            'kopf'   => ['Wann', 'Halle', 'Grund'],
+            'kopf'   => ['Wann', 'Halle', 'Grund', 'Betroffene Abteilungen'],
             'zeilen' => $zeilen,
         ];
     }
