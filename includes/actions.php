@@ -500,6 +500,11 @@ function tsvp_action_antrag_speichern($u)
             $status = 'pruefung_al';
         }
     }
+    // Abteilungsleitung für die eigene Abteilung: keine Prüfung, direkt genehmigt (zur Auszahlung)
+    $direkt = tsvp_is_al($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
+    if ($direkt) {
+        $status = 'genehmigt';
+    }
 
     $wpdb->insert(tsvp_t('antraege'), [
         'benutzer_id'  => $u->id,
@@ -515,7 +520,11 @@ function tsvp_action_antrag_speichern($u)
         'status'       => $status,
         'kommentar'    => '',
         'created_at'   => tsvp_now(),
-    ]);
+    ] + ($direkt ? [
+        'unterschrift_freigabe' => $sig,
+        'freigabe_von'          => $u->id,
+        'freigabe_am'           => tsvp_now(),
+    ] : []));
     $id   = (int) $wpdb->insert_id;
     $link = tsvp_page_url(['bereich' => 'auszahlungen', 'id' => $id]);
 
@@ -524,9 +533,18 @@ function tsvp_action_antrag_speichern($u)
         'vielen Dank! Dein Auszahlungsantrag „' . $zweck . '“ ist bei uns eingegangen.',
         $status === 'pruefung_al'
             ? 'Zuerst schaut sich deine Abteilungsleitung den Antrag an, danach entscheidet der Vorstand.'
-            : 'Der Vorstand prüft ihn jetzt und entscheidet über die Auszahlung.',
+            : ($direkt ? 'Als Abteilungsleitung ist er direkt zur Auszahlung freigegeben. Der Vorstand kümmert sich jetzt um die Überweisung.'
+                       : 'Der Vorstand prüft ihn jetzt und entscheidet über die Auszahlung.'),
     ], $fakten, $link, 'Antrag ansehen');
-    if ($status === 'pruefung_al') {
+    if ($direkt) {
+        tsvp_mail_rolle('vorstand', null, $u->id, 'Auszahlungsantrag zur Auszahlung: ' . $u->name, [
+            'titel'  => 'Auszahlungsantrag zur Auszahlung freigegeben',
+            'text'   => [$u->name . ' hat als Abteilungsleitung einen Auszahlungsantrag gestellt. Er ist damit direkt zur Auszahlung freigegeben.'],
+            'fakten' => ['Von' => $u->name] + $fakten,
+            'button' => ['Antrag öffnen', $link],
+            'ton'    => 'ok',
+        ]);
+    } elseif ($status === 'pruefung_al') {
         tsvp_mail_rolle('abteilungsleiter', $abteilung, $u->id, 'Auszahlungsantrag zur Prüfung', [
             'titel'  => 'Auszahlungsantrag zur Prüfung',
             'text'   => [$u->name . ' hat eine Auszahlung beantragt. Bitte prüfe den Antrag und befürworte ihn mit deiner Unterschrift – danach geht er an den Vorstand.'],

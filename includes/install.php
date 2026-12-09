@@ -219,6 +219,7 @@ function tsvp_install()
 
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
+    tsvp_migration_al_antraege();
     update_option('tsvp_db_version', TSVP_VERSION);
 }
 
@@ -273,4 +274,21 @@ function tsvp_migration_al_abrechnungen()
           WHERE x.status = 'eingereicht' AND b.rolle IN ('abteilungsleiter','al_ul') AND b.abteilung_id > 0 AND b.abteilung_id = x.abteilung_id"
     );
     update_option('tsvp_migration_al_abrechnungen', 1, false);
+}
+
+/** Einmalig: offene Auszahlungsanträge von Abteilungsleitungen (eigene Abteilung) auf „genehmigt“ setzen. Keine Mails. */
+function tsvp_migration_al_antraege()
+{
+    global $wpdb;
+    if (get_option('tsvp_migration_al_antraege')) {
+        return;
+    }
+    $ant = tsvp_t('antraege');
+    $ben = tsvp_t('benutzer');
+    $wpdb->query(
+        "UPDATE $ant x JOIN $ben b ON b.id = x.benutzer_id
+            SET x.status = 'genehmigt', x.freigabe_von = x.benutzer_id, x.freigabe_am = x.created_at, x.unterschrift_freigabe = x.unterschrift
+          WHERE x.status IN ('eingereicht','pruefung_al') AND b.rolle IN ('abteilungsleiter','al_ul') AND b.abteilung_id > 0 AND b.abteilung_id = x.abteilung_id"
+    );
+    update_option('tsvp_migration_al_antraege', 1, false);
 }

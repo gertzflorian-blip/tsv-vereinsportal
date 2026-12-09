@@ -57,7 +57,7 @@ function tsvp_view_hilfe($u)
             ['Belege eintragen', 'Für jeden Beleg <strong>Datum, Verwendungszweck und Betrag</strong> eintragen. Der Gesamtbetrag wird automatisch berechnet.'],
             ['Belegdateien anhängen', 'Bis zu <strong>10 Dateien</strong> (PDF, Fotos oder Office-Dateien) auswählen – am Handy geht auch direkt die Kamera.'],
             ['Bankverbindung und Unterschrift', 'Kontoinhaber*in und IBAN prüfen, unterschreiben und <strong>„Antrag stellen“</strong>.'],
-            ['Wie geht es weiter?', $al ? 'Anträge von Abteilungsleitungen gehen direkt an den Vorstand. Anträge von Übungsleitern prüft zuerst die Abteilungsleitung.' : 'Zuerst prüft und unterschreibt deine Abteilungsleitung, dann genehmigt der Vorstand und überweist das Geld.'],
+            ['Wie geht es weiter?', $al ? 'Anträge von Abteilungsleitungen für die eigene Abteilung sind direkt zur Auszahlung freigegeben – der Vorstand wird informiert. Anträge von Übungsleitern prüft zuerst die Abteilungsleitung.' : 'Zuerst prüft und unterschreibt deine Abteilungsleitung, dann genehmigt der Vorstand und überweist das Geld.'],
         ]);
 
         tsvp_hilfe_abschnitt('Kursabrechnung (Einnahmen aus Kursen)', [
