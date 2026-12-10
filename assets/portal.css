@@ -1108,7 +1108,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-alt-auswahl .tsvp-form--inline { display: flex; margin: 0; padding: 0; }
 .tsvp .tsvp-alt-auswahl .tsvp-btn { margin: 0; }
 .tsvp .tsvp-alt-auswahl .tsvp-btn:disabled { opacity: .45; cursor: default; }
-.tsvp .tsvp-table th.tsvp-alt-cb, .tsvp .tsvp-table td.tsvp-alt-cb { width: 36px; padding-right: 0; }
+.tsvp .tsvp-table th.tsvp-alt-cb, .tsvp .tsvp-table td.tsvp-alt-cb { width: 2.8rem; padding-left: 0; padding-right: 0; text-align: center; background: #f7f9fc; border-right: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-table tr:has(> td.tsvp-alt-cb input:checked) > td.tsvp-alt-cb { background: #e8f1fd; }
+.tsvp .tsvp-table th.tsvp-alt-cb + th, .tsvp .tsvp-table td.tsvp-alt-cb + td { padding-left: 1rem; }
 .tsvp .tsvp-alt-cb input { width: 18px; height: 18px; margin: 0; cursor: pointer; vertical-align: middle; }
 .tsvp .tsvp-alt-druckleiste { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .tsvp .tsvp-alt-druckleiste .tsvp-btn { margin: 0; }
@@ -1179,6 +1181,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb { position: absolute; top: 0; bottom: 0; left: 0; width: 2.6rem !important; display: flex !important; align-items: center; justify-content: center; padding: 0 !important; margin: 0 !important; border: 0 !important; border-right: 1px solid var(--tsvp-line) !important; background: #f7f9fc; }
     .tsvp .tsvp-table--karten tbody tr:has(> td.tsvp-alt-cb input:checked) > td.tsvp-alt-cb { background: #e8f1fd; }
     .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb::before { content: none; }
+    .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb + td { padding-left: 0 !important; }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2) { display: block; text-align: left; padding-bottom: .45rem; margin-bottom: .3rem; border-bottom: 1px solid var(--tsvp-line); }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2)::before { content: none; }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2) .tsvp-badge { margin-top: .25rem; }
