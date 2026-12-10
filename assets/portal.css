@@ -1237,3 +1237,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-aufn-linkfrei p:last-child { margin: .8rem 0 0; }
 
 .tsvp .tsvp-badge--mv { background: #ece8fb; color: #5a3fc0; }
+
+.tsvp .tsvp-vertrag-erinnern { display: flex; align-items: center; gap: .5rem .9rem; flex-wrap: wrap; margin: 0 0 1rem; padding: 12px 16px; border-radius: 12px; border: 1px solid #f1d798; background: var(--tsvp-warn-soft); }
+.tsvp .tsvp-vertrag-erinnern span { flex: 1 1 260px; }
+.tsvp .tsvp-vertrag-erinnern .tsvp-btn { margin: 0; background: #fff; }
+.tsvp .tsvp-vertrag-erinnern small { flex-basis: 100%; }

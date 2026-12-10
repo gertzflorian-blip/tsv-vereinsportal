@@ -128,6 +128,8 @@ function tsvp_notice()
         'ansicht_gesperrt'  => ['err', 'In der Vorschau kannst du nichts ändern. Wechsle zurück zur Vorstandsansicht, um zu speichern.'],
         'aufnahme_frei'     => ['ok', 'Antrag vollständig freigegeben – der Vorstand (info@tsv-much.de) wurde per E-Mail informiert.'],
         'aufnahme_teil'     => ['ok', 'Deine Freigabe ist gespeichert. Es fehlt noch die Zustimmung weiterer Abteilungen.'],
+        'vertrag_erinnert'  => ['ok', 'Die Abteilungsleitung wurde per E-Mail erinnert – mit persönlichem Link zum Unterschreiben.'],
+        'vertrag_erinnert_niemand' => ['err', 'Es ist niemand mit E-Mail-Adresse hinterlegt, der für den Verein unterschreiben kann.'],
         'aufn_erinnert'     => ['ok', 'Die Abteilungsleitung wurde per E-Mail erinnert.'],
         'aufn_erinnert_niemand' => ['err', 'Für diese Sportart ist keine Abteilungsleitung mit E-Mail-Adresse hinterlegt.'],
         'aufnahme_fehler'   => ['err', 'Der Antrag konnte nicht gespeichert werden. Bitte versuche es noch einmal.'],

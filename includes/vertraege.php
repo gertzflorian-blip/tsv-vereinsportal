@@ -360,23 +360,7 @@ function tsvp_vertrag_ul_speichern($v, $u, $zurueck, $fertig)
         'token_bis'       => null,
     ], ['id' => $id]);
 
-    // Jede Abteilungsleitung (sonst der Vorstand) bekommt einen eigenen Link zum Unterschreiben – ohne Anmeldung
-    foreach (tsvp_vertrag_verein_empfaenger($v, $u->id) as $an) {
-        $token = tsvp_vertrag_verein_link_neu($id, $an->id);
-        tsvp_mail($an->email, 'Vertrag zur Unterschrift: ' . $u->name, [
-            'titel'   => 'Vertrag zur Unterschrift',
-            'name'    => $an->name,
-            'text'    => [$u->name . ' hat den ' . tsvp_vertrag_arten()[$v->art] . ' ausgefüllt und unterschrieben. Bitte prüfe die Angaben und unterschreibe für den Verein – damit wird der Vertrag gültig.'],
-            'fakten'  => [
-                'Übungsleiter/in' => $d['vorname'] . ' ' . $d['nachname'],
-                'Abteilung'       => tsvp_abteilung_name($v->abteilung_id),
-                'Tätigkeit'       => $d['bezeichnung'],
-                'Vergütung'       => tsvp_vertrag_verguetung_text($v->art, $d),
-            ],
-            'button'  => ['Vertrag prüfen & unterschreiben', $token !== '' ? tsvp_page_url(['vertrag_verein' => $token]) : tsvp_page_url(['bereich' => 'vertrag', 'id' => $id])],
-            'hinweis' => 'Der Button ist dein persönlicher Link: Er öffnet nur diesen Vertrag, funktioniert ohne Anmeldung, ist ' . TSVP_VERTRAG_LINK_TAGE . ' Tage gültig und kann einmal zum Unterschreiben benutzt werden. Bitte nicht weiterleiten.',
-        ]);
-    }
+    tsvp_vertrag_verein_mails(tsvp_get_vertrag($id), $u->id);
     tsvp_redirect($fertig + ['tsvp_msg' => 'vertrag_unterschrieben']);
 }
 
@@ -437,6 +421,62 @@ function tsvp_vertrag_verein_unterschreiben($v, $u, $sig)
 /* ------------------------------------------------------------------ */
 /* Persönlicher Link für die Vereinsunterschrift                       */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Mail(s) „Vertrag zur Unterschrift“ an die Abteilungsleitung (sonst Vorstand), jeweils mit persönlichem Link.
+ * $erinnerung: als Erinnerung formulieren. Liefert die Anzahl verschickter Mails.
+ */
+function tsvp_vertrag_verein_mails($v, $exclude_id, $erinnerung = false, $von = '')
+{
+    $d = $v->d;
+    $ul = trim(($d['vorname'] ?? '') . ' ' . ($d['nachname'] ?? '')) ?: $v->person;
+    $tage = $v->ul_am ? (int) floor((time() - strtotime($v->ul_am . ' UTC')) / DAY_IN_SECONDS) : 0;
+    $n = 0;
+    foreach (tsvp_vertrag_verein_empfaenger($v, $exclude_id) as $an) {
+        $token = tsvp_vertrag_verein_link_neu($v->id, $an->id);
+        $fakten = [
+            'Übungsleiter/in' => $ul,
+            'Abteilung'       => tsvp_abteilung_name($v->abteilung_id),
+            'Tätigkeit'       => $d['bezeichnung'] ?? '',
+            'Vergütung'       => tsvp_vertrag_verguetung_text($v->art, $d),
+        ];
+        if ($erinnerung && $von !== '') {
+            $fakten['Erinnert von'] = $von;
+        }
+        $ok = tsvp_mail($an->email, ($erinnerung ? 'Erinnerung: ' : '') . 'Vertrag zur Unterschrift: ' . $ul, [
+            'titel'   => $erinnerung ? 'Vertrag wartet auf deine Unterschrift' : 'Vertrag zur Unterschrift',
+            'name'    => $an->name,
+            'text'    => [$erinnerung
+                ? 'der ' . tsvp_vertrag_arten()[$v->art] . ' von ' . $ul . ' wartet' . ($tage > 1 ? ' seit ' . $tage . ' Tagen' : '') . ' noch auf die Unterschrift für den Verein. Erst danach ist er gültig.'
+                : $ul . ' hat den ' . tsvp_vertrag_arten()[$v->art] . ' ausgefüllt und unterschrieben. Bitte prüfe die Angaben und unterschreibe für den Verein – damit wird der Vertrag gültig.'],
+            'fakten'  => $fakten,
+            'button'  => ['Vertrag prüfen & unterschreiben', $token !== '' ? tsvp_page_url(['vertrag_verein' => $token]) : tsvp_page_url(['bereich' => 'vertrag', 'id' => $v->id])],
+            'hinweis' => 'Der Button ist dein persönlicher Link: Er öffnet nur diesen Vertrag, funktioniert ohne Anmeldung, ist ' . TSVP_VERTRAG_LINK_TAGE . ' Tage gültig und kann einmal zum Unterschreiben benutzt werden. Bitte nicht weiterleiten.',
+            'ton'     => $erinnerung ? 'warn' : 'info',
+        ]);
+        $n += $ok ? 1 : 0;
+    }
+    return $n;
+}
+
+/** Vorstand oder die Person selbst erinnert die Abteilungsleitung an die Vereinsunterschrift. */
+function tsvp_action_vertrag_erinnern($u)
+{
+    global $wpdb;
+    $id = absint(tsvp_post('id'));
+    $v  = tsvp_get_vertrag($id);
+    $zurueck = ['bereich' => 'vertrag', 'id' => $id];
+    if (!$v || $v->status !== 'verein_offen' || !(tsvp_is_vorstand($u) || (int) $v->benutzer_id === (int) $u->id)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    }
+    $n = tsvp_vertrag_verein_mails($v, $v->benutzer_id, true, $u->name);
+    if ($n) {
+        $d = $v->d;
+        $d['_erinnert'][] = ['von' => $u->name, 'am' => tsvp_now()];
+        $wpdb->update(tsvp_t('vertraege'), ['daten' => wp_json_encode($d)], ['id' => $id]);
+    }
+    tsvp_redirect($zurueck + ['tsvp_msg' => $n ? 'vertrag_erinnert' : 'vertrag_erinnert_niemand']);
+}
 
 /** Wer für den Verein unterschreiben soll: aktive Abteilungsleitung der Abteilung, sonst der Vorstand. */
 function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
@@ -879,6 +919,17 @@ function tsvp_view_vertrag($u, $id, $token = '', $verein_token = '')
         <div class="tsvp-notice tsvp-notice--warn tsvp-noprint">Das ist dein eigener Vertrag – für den Verein unterschreibt die Abteilungsleitung bzw. ein anderes Vorstandsmitglied.</div>
     <?php elseif ($v->status === 'verein_offen' && !empty($u->ansicht)) : ?>
         <div class="tsvp-notice tsvp-notice--warn tsvp-noprint">Du bist in der Vorschau einer Abteilungsleitung – hier kannst du nur lesen. Wechsle zurück in deine Vorstandsansicht, um zu unterschreiben.</div>
+    <?php endif; ?>
+
+    <?php if ($v->status === 'verein_offen' && $verein_token === '' && $token === '' && empty($u->ansicht) && (tsvp_is_vorstand($u) || $eigen)) :
+        $erinnert = (array) ($d['_erinnert'] ?? []);
+        $letzte   = $erinnert ? end($erinnert) : null; ?>
+        <form method="post" class="tsvp-vertrag-erinnern tsvp-noprint">
+            <?php tsvp_form_fields('vertrag_erinnern'); ?><input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
+            <span>Wartet auf die Unterschrift für den Verein<?php echo $v->ul_am ? ' – vom Übungsleiter unterschrieben am ' . esc_html(tsvp_datum_utc($v->ul_am)) : ''; ?>.</span>
+            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit">🔔 Abteilungsleitung erneut erinnern</button>
+            <?php if ($letzte) : ?><small class="tsvp-muted">Zuletzt erinnert am <?php echo esc_html(tsvp_datum_utc($letzte['am'], 'd.m.Y, H:i')); ?> Uhr von <?php echo esc_html($letzte['von']); ?><?php echo count($erinnert) > 1 ? ' (' . count($erinnert) . '×)' : ''; ?></small><?php endif; ?>
+        </form>
     <?php endif; ?>
 
     <article class="tsvp-card tsvp-vertrag">

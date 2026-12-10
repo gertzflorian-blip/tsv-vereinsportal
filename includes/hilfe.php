@@ -100,7 +100,7 @@ function tsvp_view_hilfe($u)
         tsvp_hilfe_abschnitt('Dein Übungsleitervertrag', [
             ['Einladung', 'Wenn deine Abteilungsleitung einen Vertrag startet, bekommst du eine E-Mail mit einem <strong>persönlichen Link</strong> – dafür brauchst du keinen Portal-Zugang. Im Portal erscheint zusätzlich ein Hinweis auf der Startseite.'],
             ['Ausfüllen', 'Deine Angaben ergänzen bzw. prüfen – z. B. Steuernummer und Finanzamt sowie die Angaben zum Übungsleiterfreibetrag (3.300 € im Jahr).'],
-            ['Unterschreiben', 'Unterschreiben und absenden. Danach unterschreibt die Abteilungsleitung für den Verein – du bekommst Bescheid, sobald der Vertrag gültig ist.'],
+            ['Unterschreiben', 'Unterschreiben und absenden. Danach unterschreibt die Abteilungsleitung für den Verein – du bekommst Bescheid, sobald der Vertrag gültig ist. Dauert es zu lange, kannst du im Vertrag <strong>„Abteilungsleitung erneut erinnern“</strong>.'],
             ['Ansehen', 'Unter <strong>„Mein Konto“</strong> findest du deinen Vertrag jederzeit zum Ansehen und Drucken.'],
         ]);
 
@@ -180,7 +180,7 @@ function tsvp_view_hilfe($u)
 
         tsvp_hilfe_abschnitt('Übungsleiter- und Helferverträge', [
             ['Vertrag starten', 'In der Person unter <strong>„Übungsleitervertrag“</strong> → <strong>„Vertrag online abschließen“</strong>. Die Person bekommt einen persönlichen Link per E-Mail, ergänzt ihre Daten und unterschreibt – ohne Portal-Zugang.'],
-            ['Für den Verein unterschreiben', 'Danach erscheint der Vertrag bei dir unter <strong>„Zu prüfen“</strong>. Öffnen und <strong>„Für den Verein unterschreiben“</strong> – dann ist er gültig.'],
+            ['Für den Verein unterschreiben', 'Danach erscheint der Vertrag bei dir unter <strong>„Zu prüfen“</strong>, und du bekommst eine E-Mail mit persönlichem Link (funktioniert ohne Anmeldung). Öffnen und <strong>„Für den Verein unterschreiben“</strong> – dann ist er gültig.'],
             ['Papiervertrag', 'Liegt schon ein unterschriebener Vertrag vor: <strong>„Unterschriebenen Vertrag hochladen“</strong> (PDF oder Foto).'],
             ['Link verloren?', 'In der Person den Link erneut senden.'],
         ], false, '', 'al');
