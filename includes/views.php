@@ -154,6 +154,9 @@ function tsvp_render_portal()
     if (isset($_GET['vertrag']) || isset($_GET['vertrag_fertig'])) {
         // Persönlicher Vertragslink aus der E-Mail – funktioniert ohne Anmeldung
         tsvp_view_vertrag_link();
+    } elseif (isset($_GET['vertrag_verein']) || isset($_GET['vertrag_verein_fertig'])) {
+        // Persönlicher Link zur Vereinsunterschrift – ohne Anmeldung, nur dieser Vertrag
+        tsvp_view_vertrag_verein_link();
     } elseif (isset($_GET['aufnahme']) || isset($_GET['aufnahme_fertig'])) {
         // Persönlicher Freigabe-Link für einen Aufnahmeantrag – ohne Anmeldung, nur dieser Antrag
         tsvp_view_aufnahme_link();

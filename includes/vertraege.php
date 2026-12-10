@@ -360,18 +360,23 @@ function tsvp_vertrag_ul_speichern($v, $u, $zurueck, $fertig)
         'token_bis'       => null,
     ], ['id' => $id]);
 
-    $link = tsvp_page_url(['bereich' => 'vertrag', 'id' => $id]);
-    tsvp_mail_pruefer($v->abteilung_id, $u->id, 'Vertrag zur Unterschrift: ' . $u->name, [
-        'titel'  => 'Vertrag zur Unterschrift',
-        'text'   => [$u->name . ' hat den ' . tsvp_vertrag_arten()[$v->art] . ' ausgefüllt und unterschrieben. Bitte prüfe die Angaben und unterschreibe für den Verein – damit wird der Vertrag gültig.'],
-        'fakten' => [
-            'Übungsleiter/in' => $d['vorname'] . ' ' . $d['nachname'],
-            'Abteilung'       => tsvp_abteilung_name($v->abteilung_id),
-            'Tätigkeit'       => $d['bezeichnung'],
-            'Vergütung'       => tsvp_vertrag_verguetung_text($v->art, $d),
-        ],
-        'button' => ['Vertrag prüfen & unterschreiben', $link],
-    ]);
+    // Jede Abteilungsleitung (sonst der Vorstand) bekommt einen eigenen Link zum Unterschreiben – ohne Anmeldung
+    foreach (tsvp_vertrag_verein_empfaenger($v, $u->id) as $an) {
+        $token = tsvp_vertrag_verein_link_neu($id, $an->id);
+        tsvp_mail($an->email, 'Vertrag zur Unterschrift: ' . $u->name, [
+            'titel'   => 'Vertrag zur Unterschrift',
+            'name'    => $an->name,
+            'text'    => [$u->name . ' hat den ' . tsvp_vertrag_arten()[$v->art] . ' ausgefüllt und unterschrieben. Bitte prüfe die Angaben und unterschreibe für den Verein – damit wird der Vertrag gültig.'],
+            'fakten'  => [
+                'Übungsleiter/in' => $d['vorname'] . ' ' . $d['nachname'],
+                'Abteilung'       => tsvp_abteilung_name($v->abteilung_id),
+                'Tätigkeit'       => $d['bezeichnung'],
+                'Vergütung'       => tsvp_vertrag_verguetung_text($v->art, $d),
+            ],
+            'button'  => ['Vertrag prüfen & unterschreiben', $token !== '' ? tsvp_page_url(['vertrag_verein' => $token]) : tsvp_page_url(['bereich' => 'vertrag', 'id' => $id])],
+            'hinweis' => 'Der Button ist dein persönlicher Link: Er öffnet nur diesen Vertrag, funktioniert ohne Anmeldung, ist ' . TSVP_VERTRAG_LINK_TAGE . ' Tage gültig und kann einmal zum Unterschreiben benutzt werden. Bitte nicht weiterleiten.',
+        ]);
+    }
     tsvp_redirect($fertig + ['tsvp_msg' => 'vertrag_unterschrieben']);
 }
 
@@ -389,6 +394,16 @@ function tsvp_action_vertrag_verein($u)
     if ($sig === '') {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
     }
+    tsvp_vertrag_verein_unterschreiben($v, $u, $sig);
+    tsvp_redirect($zurueck + ['tsvp_msg' => 'vertrag_gueltig']);
+}
+
+/** Für den Verein unterschreiben: Vertrag gültig, Vergütung übernehmen, Person informieren. */
+function tsvp_vertrag_verein_unterschreiben($v, $u, $sig)
+{
+    global $wpdb;
+    $id      = (int) $v->id;
+    $zurueck = ['bereich' => 'vertrag', 'id' => $id];
     $wpdb->update(tsvp_t('vertraege'), [
         'status'              => 'gueltig',
         'unterschrift_verein' => $sig,
@@ -417,7 +432,112 @@ function tsvp_action_vertrag_verein($u)
         'button' => ['Vertrag ansehen', $ansehen],
         'ton'    => 'ok',
     ]);
-    tsvp_redirect($zurueck + ['tsvp_msg' => 'vertrag_gueltig']);
+}
+
+/* ------------------------------------------------------------------ */
+/* Persönlicher Link für die Vereinsunterschrift                       */
+/* ------------------------------------------------------------------ */
+
+/** Wer für den Verein unterschreiben soll: aktive Abteilungsleitung der Abteilung, sonst der Vorstand. */
+function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
+{
+    global $wpdb;
+    $ben = tsvp_t('benutzer');
+    $leute = [];
+    if ($v->abteilung_id) {
+        $rollen = tsvp_al_rollen();
+        $leute = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $ben WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (" . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([(int) $v->abteilung_id, (int) $exclude_id], $rollen)
+        ));
+    }
+    if (!$leute) {
+        $leute = $wpdb->get_results($wpdb->prepare("SELECT * FROM $ben WHERE aktiv = 1 AND rolle = 'vorstand' AND id <> %d", (int) $exclude_id));
+    }
+    return array_values(array_filter((array) $leute, function ($p) { return is_email($p->email); }));
+}
+
+/** Neuen Link für eine Person anlegen; gilt nur für diesen Vertrag und nur für sie. */
+function tsvp_vertrag_verein_link_neu($vertrag_id, $benutzer_id)
+{
+    global $wpdb;
+    $links = json_decode((string) $wpdb->get_var($wpdb->prepare('SELECT verein_links FROM ' . tsvp_t('vertraege') . ' WHERE id = %d', $vertrag_id)), true);
+    $links = is_array($links) ? array_filter($links, function ($l) { return (int) ($l['bis'] ?? 0) > time(); }) : [];
+    $token = bin2hex(random_bytes(24));
+    $links[hash('sha256', $token)] = ['b' => (int) $benutzer_id, 'bis' => time() + TSVP_VERTRAG_LINK_TAGE * DAY_IN_SECONDS];
+    $ok = $wpdb->update(tsvp_t('vertraege'), ['verein_links' => wp_json_encode($links)], ['id' => (int) $vertrag_id]);
+    return $ok === false ? '' : $token;
+}
+
+/** [Vertrag, unterschreibende Person] zu einem gültigen Link – sonst null. */
+function tsvp_vertrag_by_verein_token($token)
+{
+    global $wpdb;
+    if (!preg_match('/^[a-f0-9]{48}$/', (string) $token)) {
+        return null;
+    }
+    $h   = hash('sha256', $token);
+    $ids = $wpdb->get_col($wpdb->prepare(
+        'SELECT id FROM ' . tsvp_t('vertraege') . " WHERE status = 'verein_offen' AND verein_links LIKE %s",
+        '%' . $wpdb->esc_like($h) . '%'
+    ));
+    foreach ((array) $ids as $id) {
+        $v = tsvp_get_vertrag((int) $id);
+        $links = $v ? json_decode((string) $v->verein_links, true) : null;
+        $l = is_array($links) ? ($links[$h] ?? null) : null;
+        if (!$l || (int) ($l['bis'] ?? 0) <= time()) {
+            continue;
+        }
+        $wer = tsvp_get_benutzer((int) $l['b']);
+        if ($wer && (int) $wer->aktiv && tsvp_kann_vertrag_verein($wer, $v)) {
+            return [$v, $wer];
+        }
+    }
+    return null;
+}
+
+/** Unterschrift über den persönlichen Link – ohne Anmeldung. */
+function tsvp_action_vertrag_verein_link()
+{
+    global $wpdb;
+    $token = sanitize_text_field(wp_unslash($_POST['token'] ?? ''));
+    $x = tsvp_vertrag_by_verein_token($token);
+    if (!$x) {
+        tsvp_redirect(['vertrag_verein' => 'ungueltig']);
+    }
+    list($v, $wer) = $x;
+    $sig = tsvp_sig_aus_post();
+    if ($sig === '') {
+        tsvp_redirect(['vertrag_verein' => $token, 'tsvp_msg' => 'unterschrift']);
+    }
+    tsvp_vertrag_verein_unterschreiben($v, $wer, $sig);
+    $wpdb->update(tsvp_t('vertraege'), ['verein_links' => ''], ['id' => (int) $v->id]);   // alle Links verbraucht
+    tsvp_redirect(['vertrag_verein_fertig' => 1]);
+}
+
+/** Öffentliche Seite zum persönlichen Unterschrifts-Link. */
+function tsvp_view_vertrag_verein_link()
+{
+    echo '<div class="tsvp-linkseite">';
+    echo '<div class="tsvp-auth__brand tsvp-linkseite__brand"><img class="tsvp-logo" src="' . esc_url(TSVP_URL . 'assets/logo.png') . '" alt="TSV Much" width="47" height="64"><div><strong>Vereinsportal</strong><span>' . esc_html(get_bloginfo('name')) . '</span></div></div>';
+    if (isset($_GET['vertrag_verein_fertig'])) {
+        echo '<div class="tsvp-card tsvp-linkseite__fertig"><h2>Vielen Dank!</h2>'
+            . '<p>Du hast den Vertrag für den Verein unterschrieben – er ist jetzt gültig. Die Übungsleitung bekommt eine E-Mail.</p>'
+            . '<p class="tsvp-muted">Du kannst dieses Fenster jetzt schließen.</p></div></div>';
+        return;
+    }
+    $token = sanitize_text_field(wp_unslash($_GET['vertrag_verein']));
+    $x = tsvp_vertrag_by_verein_token($token);
+    if (!$x) {
+        echo '<div class="tsvp-card tsvp-linkseite__fertig"><h2>Link nicht mehr gültig</h2>'
+            . '<p>Dieser Link ist abgelaufen oder der Vertrag wurde bereits für den Verein unterschrieben.</p>'
+            . '<p class="tsvp-muted">Du kannst den Vertrag auch nach der Anmeldung im Vereinsportal öffnen.</p></div></div>';
+        return;
+    }
+    tsvp_notice();
+    $x[1]->per_link = true;
+    tsvp_view_vertrag($x[1], (int) $x[0]->id, '', $token);
+    echo '</div>';
 }
 
 /** Link zum Ausfüllen erneut senden (z. B. abgelaufen oder Mail nicht angekommen). */
@@ -689,7 +809,7 @@ function tsvp_view_konto_vertrag($u)
 }
 
 /** Vertragsseite: Ansicht, Ausfüllen durch den Übungsleiter, Unterschrift des Vereins. */
-function tsvp_view_vertrag($u, $id, $token = '')
+function tsvp_view_vertrag($u, $id, $token = '', $verein_token = '')
 {
     $v = tsvp_get_vertrag($id);
     if (!tsvp_kann_vertrag_sehen($u, $v) || $v->quelle !== 'online') {
@@ -711,7 +831,7 @@ function tsvp_view_vertrag($u, $id, $token = '')
         ];
     }
 
-    if ($token !== '') {
+    if ($token !== '' || $verein_token !== '') {
         // Persönlicher Link: keine Navigation ins Portal
     } elseif ($eigen) {
         tsvp_back('Mein Konto', ['bereich' => 'konto']);
@@ -863,8 +983,13 @@ function tsvp_view_vertrag($u, $id, $token = '')
             <div>
                 <?php if ($verein) : ?>
                     <form method="post" class="tsvp-form" id="tsvp-vertrag-verein">
-                        <?php tsvp_form_fields('vertrag_verein'); ?>
-                        <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
+                        <?php if ($verein_token !== '') : ?>
+                            <?php tsvp_form_fields('vertrag_verein_link'); ?>
+                            <input type="hidden" name="token" value="<?php echo esc_attr($verein_token); ?>">
+                        <?php else : ?>
+                            <?php tsvp_form_fields('vertrag_verein'); ?>
+                            <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
+                        <?php endif; ?>
                         <?php tsvp_sig_feld('Für den Vorstand des TSV Much 1913 e.V.'); ?>
                         <p class="tsvp-muted">Unterschrift durch <?php echo esc_html($u->name); ?> (<?php echo esc_html(tsvp_rolle_label($u)); ?>)</p>
                         <button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht>Für den Verein unterschreiben</button>

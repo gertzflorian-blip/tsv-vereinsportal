@@ -175,6 +175,7 @@ function tsvp_install()
         erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
         token_hash varchar(64) NOT NULL DEFAULT '',
         token_bis datetime NULL,
+        verein_links longtext NULL,
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
         KEY benutzer_id (benutzer_id),

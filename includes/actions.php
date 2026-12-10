@@ -44,7 +44,7 @@ function tsvp_handle_requests()
         tsvp_redirect(['tsvp_msg' => 'sitzung']);
     }
 
-    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen', 'vertrag_link', 'registrieren', 'aufnahme_link'];
+    $oeffentlich = ['login', 'passwort_setzen', 'passwort_vergessen', 'vertrag_link', 'registrieren', 'aufnahme_link', 'vertrag_verein_link'];
     if (in_array($action, $oeffentlich, true)) {
         call_user_func('tsvp_action_' . $action);
         exit;
