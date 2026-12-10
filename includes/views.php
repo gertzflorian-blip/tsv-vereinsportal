@@ -639,26 +639,6 @@ function tsvp_view_start($u)
         </section>
     <?php endif; ?>
 
-    <?php if (tsvp_is_vorstand($u)) : ?>
-        <section class="tsvp-section" id="tsvp-auszahlung">
-            <h3>Zur Auszahlung freigegeben</h3>
-            <?php if (!$zur_auszahlung) : ?>
-                <?php tsvp_empty('Nichts offen', 'Freigegebene Abrechnungen und genehmigte Auszahlungsanträge erscheinen hier, bis sie als ausgezahlt markiert sind.'); ?>
-            <?php else : ?>
-                <ul class="tsvp-list">
-                    <?php foreach ($zur_auszahlung as $r) : $ist_abr = $r->art === 'abrechnung'; ?>
-                        <li><a href="<?php echo tsvp_link(['bereich' => $ist_abr ? 'abrechnungen' : 'auszahlungen', 'id' => $r->id]); ?>">
-                            <span class="tsvp-tag<?php echo $ist_abr ? '' : ' tsvp-tag--alt'; ?>"><?php echo $ist_abr ? 'Abrechnung' : 'Auszahlung'; ?></span>
-                            <span class="tsvp-list__main"><strong><?php echo esc_html($ist_abr ? $r->person : $r->zweck); ?></strong>
-                                <small><?php echo esc_html(($ist_abr ? tsvp_monat($r->monat) . ' · ' . tsvp_num($r->stunden) . ' Std.' : $r->person) . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
-                            <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
-                        </a></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </section>
-    <?php endif; ?>
-
     <?php if (function_exists('tsvp_aufnahme_statistik') && tsvp_darf_aufnahmen($u)) : ?>
         <?php tsvp_aufnahme_statistik($u); ?>
     <?php elseif (tsvp_darf_dokumente($u)) : ?>

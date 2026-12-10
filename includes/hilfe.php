@@ -206,7 +206,6 @@ function tsvp_view_hilfe($u)
         <?php
         tsvp_hilfe_abschnitt('Überblick auf der Startseite', [
             ['Zu prüfen', 'Alle offenen Abrechnungen, Auszahlungsanträge (auch solche, die noch bei der Abteilungsleitung liegen), Kursabrechnungen und Verträge ohne Abteilungsleitung.'],
-            ['Zur Auszahlung freigegeben', 'Freigegebene Abrechnungen und genehmigte Anträge, die noch überwiesen werden müssen, stehen in der Liste <strong>„Zur Auszahlung freigegeben“</strong>.'],
             ['E-Mails', 'Für neue Vorgänge zur Genehmigung bzw. Auszahlung bekommst du eine E-Mail mit direktem Link.'],
         ], true, '', 'vorstand');
 
