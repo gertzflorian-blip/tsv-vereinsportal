@@ -341,20 +341,25 @@ function tsvp_action_besch_erstellen($u)
         ]);
     }
     $titel = tsvp_besch_arten()[$art][1];
-    if ($format === 'pdf') {
-        $datei = count($personen) === 1 ? $titel . '_' . tsvp_besch_dateiname($personen[0]) . '.pdf'
-            : $titel . '_' . count($personen) . '_Personen_' . wp_date('Y-m-d', time()) . '.pdf';
-        tsvp_besch_senden(tsvp_besch_pdf($art, $personen), $datei, 'application/pdf');
-    }
-    // Word: eine Datei direkt, mehrere als ZIP
+    // Jede Person bekommt ihre eigene Datei: eine direkt, mehrere als ZIP
     $dateien = [];
     foreach ($personen as $w) {
-        $w['BEITRAGSSATZ'] = $w['BEITRAGSSATZ'];
-        $dateien[$titel . '_' . tsvp_besch_dateiname($w) . '.docx'] = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $w);
+        $basis = $titel . '_' . tsvp_besch_dateiname($w);
+        $name  = $basis . ($format === 'pdf' ? '.pdf' : '.docx');
+        for ($i = 2; isset($dateien[$name]); $i++) {
+            $name = $basis . '_' . $i . ($format === 'pdf' ? '.pdf' : '.docx');
+        }
+        if ($format === 'pdf') {
+            $pfad = wp_tempnam($name);
+            file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
+            $dateien[$name] = $pfad;
+        } else {
+            $dateien[$name] = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $w);
+        }
     }
-    $docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    $typ = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     if (count($dateien) === 1) {
-        tsvp_besch_senden(reset($dateien), key($dateien), $docx, true);
+        tsvp_besch_senden(reset($dateien), key($dateien), $typ, true);
     }
     $zipdatei = wp_tempnam('bescheinigungen.zip');
     $zip = new ZipArchive();
@@ -451,7 +456,7 @@ function tsvp_view_bescheinigungen($u)
     }
     ?>
     <div class="tsvp-pagehead"><div><h2>Bescheinigungen</h2>
-        <p class="tsvp-muted">Art wählen, ein oder mehrere Mitglieder hinzufügen – das fertige PDF (oder Word) wird heruntergeladen.</p></div></div>
+        <p class="tsvp-muted">Art wählen, ein oder mehrere Mitglieder hinzufügen – jede Person bekommt ihr eigenes Dokument (mehrere als ZIP oder einzeln per E-Mail).</p></div></div>
 
     <?php
     $versand = isset($_GET['versand']) ? get_transient('tsvp_besch_versand_' . (int) $u->id) : null;
@@ -495,7 +500,7 @@ function tsvp_view_bescheinigungen($u)
         <div class="tsvp-besch__extra" data-besch-fuer="fz">
             <label>Anrede im Text („… dass für <em>Frau</em> …“)
                 <select name="anrede"><option value="Frau">Frau</option><option value="Herrn">Herrn</option><option value="">ohne Anrede</option></select></label>
-            <p class="tsvp-small tsvp-muted">Bei mehreren Personen gilt die Anrede für alle – sonst einzeln erstellen oder „ohne Anrede“ wählen.</p>
+            <p class="tsvp-small tsvp-muted">Bei mehreren Personen gilt die Anrede für alle – bei gemischten Gruppen bitte einzeln erstellen oder „ohne Anrede“ wählen.</p>
         </div>
 
         <div class="tsvp-besch__extra" data-besch-fuer="mitglied">
