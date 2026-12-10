@@ -1314,7 +1314,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 }
 
 /* Persönliche Angaben (Person) + Anforderung Führungszeugnis */
-.tsvp .tsvp-person-angaben { display: grid; gap: .8rem; padding: 1rem 0; border-top: 1px solid var(--tsvp-line); border-bottom: 1px solid var(--tsvp-line); margin-bottom: .4rem; }
+.tsvp .tsvp-person-angaben, .tsvp .tsvp-person-fz { display: grid; gap: .8rem; padding: 1rem 0 0; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-person-fz > .tsvp-grid { margin: 0; }
 .tsvp .tsvp-person-angaben__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
 .tsvp .tsvp-person-angaben__grid > label { grid-column: span 2; }
 .tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__plz { grid-column: span 1; }
@@ -1348,3 +1349,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-dringend__los { flex: none; font-size: .88rem; font-weight: 600; color: #b42318; }
 .tsvp .tsvp-person-angaben__status { flex: 1 1 100%; display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; }
 .tsvp .tsvp-person-angaben__status a { font-weight: 600; }
+.tsvp .tsvp-lnachweise--inline { margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed var(--tsvp-line); }
+.tsvp .tsvp-lnachweise--inline .tsvp-sec { margin-top: 0; }
+.tsvp .tsvp-person-fz + .tsvp-lizenzen { margin-top: 1rem; }

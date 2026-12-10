@@ -1818,6 +1818,55 @@ function tsvp_view_person_form($u, $id)
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
             <?php endif; ?>
         </div>
+        <?php
+        // Persönliche Angaben – nötig für die Bestätigung des Vereins (Führungszeugnis); leere Felder aus dem Vertrag vorbelegen
+        $vd = $p ? tsvp_fz_vertragsdaten($p->id) : [];
+        $pa = function ($k) use ($p, $vd) { $v = (string) ($p->$k ?? ''); return $v !== '' ? $v : (string) ($vd[$k] ?? ''); };
+        $anf = $p ? tsvp_fz_anforderung($p->id) : null;
+        ?>
+        <div class="tsvp-person-angaben">
+            <div class="tsvp-lizenzen__titel"><strong>Persönliche Angaben</strong>
+                <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung des Vereins zum erweiterten Führungszeugnis.<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
+            <div class="tsvp-person-angaben__grid">
+                <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
+                <label>Anrede<select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
+                <label class="tsvp-person-angaben__weit">Straße und Hausnummer<input type="text" name="strasse" maxlength="190" autocomplete="off" value="<?php echo esc_attr($pa('strasse')); ?>" required></label>
+                <label class="tsvp-person-angaben__plz">PLZ<input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="off" value="<?php echo esc_attr($pa('plz')); ?>" required></label>
+                <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="off" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
+            </div>
+        </div>
+        <div class="tsvp-person-fz">
+            <div class="tsvp-lizenzen__titel"><strong>Erweitertes Führungszeugnis</strong></div>
+        <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
+        <div class="tsvp-grid" data-fz>
+            <label>Gesehen
+                <select name="fz_gesehen" data-fz-wahl>
+                    <option value="0"<?php selected($fz, 0); ?>>Nein</option>
+                    <option value="1"<?php selected($fz, 1); ?>>Ja</option>
+                </select>
+            </label>
+            <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
+            <div class="tsvp-fzbis" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Führungszeugnis gültig bis</span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong><small>eingesehen am + 3 Jahre</small></div>
+        </div>
+            <?php if ($p) : ?>
+            <?php $letzte = !$anf ? tsvp_fz_letzte($p->id) : null; ?>
+            <div class="tsvp-person-angaben__fz">
+                <?php if ($letzte) : $da = tsvp_fz_pdf_vorhanden($letzte->id); ?>
+                    <div class="tsvp-person-angaben__status">
+                        <span class="tsvp-st tsvp-st--gruen">✓ Bestätigung <?php echo $letzte->versand !== '' ? 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' per E-Mail verschickt' : 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' als PDF erstellt'; ?></span>
+                        <?php if ($da) : ?><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'fzpdf', 'id' => (int) $letzte->id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF ansehen</a>
+                            <small class="tsvp-muted">noch bis <?php echo esc_html(wp_date('d.m.Y', filemtime($da) + TSVP_FZ_PDF_TAGE * DAY_IN_SECONDS)); ?> hinterlegt</small><?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($anf) : ?>
+                    <span class="tsvp-st tsvp-st--gelb">Bestätigung angefordert am <?php echo esc_html(tsvp_datum_utc($anf->created_at, 'd.m.Y')); ?> – liegt beim Vorstand</span>
+                <?php else : ?>
+                    <button class="tsvp-btn tsvp-btn--ghost" name="fz_anfordern" value="1">Bestätigung vom Verein anfordern</button>
+                    <small class="tsvp-muted">Speichert die Angaben und gibt dem Vorstand ein ToDo, die Bestätigung für das erweiterte Führungszeugnis zu erstellen.</small>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+        </div>
         <?php $weitere = (array) json_decode((string) ($p->lizenzen_weitere ?? ''), true); ?>
         <div class="tsvp-lizenzen" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
             <div class="tsvp-lizenzen__titel"><strong>Lizenzen / Qualifikationen</strong>
@@ -1840,52 +1889,7 @@ function tsvp_view_person_form($u, $id)
                 <?php endforeach; ?>
             </div>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-weitere-neu>+ weitere Lizenz</button>
-        </div>
-        <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
-        <div class="tsvp-grid" data-fz>
-            <label>Erweitertes Führungszeugnis gesehen
-                <select name="fz_gesehen" data-fz-wahl>
-                    <option value="0"<?php selected($fz, 0); ?>>Nein</option>
-                    <option value="1"<?php selected($fz, 1); ?>>Ja</option>
-                </select>
-            </label>
-            <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
-            <div class="tsvp-fzbis" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Führungszeugnis gültig bis</span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong><small>eingesehen am + 3 Jahre</small></div>
-        </div>
-        <?php
-        // Persönliche Angaben – nötig für die Bestätigung des Vereins (Führungszeugnis); leere Felder aus dem Vertrag vorbelegen
-        $vd = $p ? tsvp_fz_vertragsdaten($p->id) : [];
-        $pa = function ($k) use ($p, $vd) { $v = (string) ($p->$k ?? ''); return $v !== '' ? $v : (string) ($vd[$k] ?? ''); };
-        $anf = $p ? tsvp_fz_anforderung($p->id) : null;
-        ?>
-        <div class="tsvp-person-angaben">
-            <div class="tsvp-lizenzen__titel"><strong>Persönliche Angaben</strong>
-                <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung des Vereins zum erweiterten Führungszeugnis.<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
-            <div class="tsvp-person-angaben__grid">
-                <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
-                <label>Anrede<select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
-                <label class="tsvp-person-angaben__weit">Straße und Hausnummer<input type="text" name="strasse" maxlength="190" autocomplete="off" value="<?php echo esc_attr($pa('strasse')); ?>" required></label>
-                <label class="tsvp-person-angaben__plz">PLZ<input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="off" value="<?php echo esc_attr($pa('plz')); ?>" required></label>
-                <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="off" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
-            </div>
-            <?php if ($p) : ?>
-            <?php $letzte = !$anf ? tsvp_fz_letzte($p->id) : null; ?>
-            <div class="tsvp-person-angaben__fz">
-                <?php if ($letzte) : $da = tsvp_fz_pdf_vorhanden($letzte->id); ?>
-                    <div class="tsvp-person-angaben__status">
-                        <span class="tsvp-st tsvp-st--gruen">✓ Bestätigung <?php echo $letzte->versand !== '' ? 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' per E-Mail verschickt' : 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' als PDF erstellt'; ?></span>
-                        <?php if ($da) : ?><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'fzpdf', 'id' => (int) $letzte->id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF ansehen</a>
-                            <small class="tsvp-muted">noch bis <?php echo esc_html(wp_date('d.m.Y', filemtime($da) + TSVP_FZ_PDF_TAGE * DAY_IN_SECONDS)); ?> hinterlegt</small><?php endif; ?>
-                    </div>
-                <?php endif; ?>
-                <?php if ($anf) : ?>
-                    <span class="tsvp-st tsvp-st--gelb">Bestätigung angefordert am <?php echo esc_html(tsvp_datum_utc($anf->created_at, 'd.m.Y')); ?> – liegt beim Vorstand</span>
-                <?php else : ?>
-                    <button class="tsvp-btn tsvp-btn--ghost" name="fz_anfordern" value="1">Bestätigung vom Verein anfordern</button>
-                    <small class="tsvp-muted">Speichert die Angaben und gibt dem Vorstand ein ToDo, die Bestätigung für das erweiterte Führungszeugnis zu erstellen.</small>
-                <?php endif; ?>
-            </div>
-            <?php endif; ?>
+            <?php tsvp_view_lizenz_nachweise($u, $p, false, true); ?>
         </div>
         <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>
             <p class="tsvp-muted tsvp-small">Passwort hat die Person bei der Registrierung selbst festgelegt – eine Einladung ist nicht nötig.</p>
@@ -1909,7 +1913,7 @@ function tsvp_view_person_form($u, $id)
         tsvp_registrierung_ablehnen_form($p);
         return;
     }
-    tsvp_view_lizenz_nachweise($u, $p);
+    echo $GLOBALS['tsvp_lnw_forms'] ?? ''; // Upload-Formulare der Lizenz-Kopien (Felder stehen oben im Formular)
     tsvp_view_person_vertrag($u, $p);
 }
 

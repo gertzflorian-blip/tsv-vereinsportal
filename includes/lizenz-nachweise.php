@@ -102,18 +102,23 @@ function tsvp_action_lizenz_nachweis($u)
 }
 
 /** Abschnitt „Kopien der Lizenzen“ – in der Person (Verwaltung) und unter „Mein Konto“. */
-function tsvp_view_lizenz_nachweise($u, $p, $im_konto = false)
+/**
+ * $im_formular: Ausgabe innerhalb des Personen-Formulars (direkt unter den Lizenzen). Die Upload-Felder
+ * gehören dann über das form-Attribut zu eigenen Formularen, die nach dem Personen-Formular ausgegeben werden.
+ */
+function tsvp_view_lizenz_nachweise($u, $p, $im_konto = false, $im_formular = false)
 {
     if (!$p || !tsvp_kann_lizenz_nachweis($u, $p)) {
         return;
     }
     $lizenzen = tsvp_lizenzen_mit_nachweis($p);
+    $klasse = $im_formular ? 'tsvp-lnachweise tsvp-lnachweise--inline' : 'tsvp-card tsvp-lnachweise';
     if (!$lizenzen) {
-        if ($im_konto) {
+        if ($im_konto || $im_formular) {
             return;
         }
         ?>
-        <section class="tsvp-card tsvp-lnachweise">
+        <section class="<?php echo $klasse; ?>">
             <h3 class="tsvp-sec">Kopien der Lizenzen</h3>
             <p class="tsvp-muted">Für <?php echo esc_html($p->name); ?> ist keine Lizenz hinterlegt, für die eine Kopie nötig ist. Wähle oben eine Lizenz und speichere – dann kannst du hier die Kopie hochladen.</p>
         </section>
@@ -122,7 +127,7 @@ function tsvp_view_lizenz_nachweise($u, $p, $im_konto = false)
     }
     $n = tsvp_lizenz_nachweise($p);
     ?>
-    <section class="tsvp-card tsvp-lnachweise">
+    <section class="<?php echo $klasse; ?>">
         <h3 class="tsvp-sec"><?php echo $im_konto ? 'Meine Lizenzen' : 'Kopien der Lizenzen'; ?></h3>
         <p class="tsvp-muted tsvp-small"><?php echo $im_konto
             ? 'Bitte lade eine Kopie (Foto oder PDF) deiner gültigen Lizenz hoch – auch nach jeder Verlängerung. Deine Abteilungsleitung bekommt Bescheid und trägt das neue Datum ein.'
@@ -144,19 +149,31 @@ function tsvp_view_lizenz_nachweise($u, $p, $im_konto = false)
                             <span class="tsvp-st tsvp-st--rot">Kopie fehlt</span>
                         <?php endif; ?>
                     </div>
-                    <form method="post" enctype="multipart/form-data" class="tsvp-lnachweis__form">
+                    <?php
+                    // Verstecktes Formular (bei $im_formular nach dem Personen-Formular ausgegeben)
+                    $fid = 'tsvp-lnw-' . sanitize_key($k);
+                    ob_start(); ?>
+                    <form method="post" enctype="multipart/form-data" id="<?php echo esc_attr($fid); ?>"<?php echo $im_formular ? ' hidden' : ' class="tsvp-lnachweis__form"'; ?>>
                         <?php tsvp_form_fields('lizenz_nachweis'); ?>
                         <input type="hidden" name="benutzer_id" value="<?php echo (int) $p->id; ?>">
                         <input type="hidden" name="lizenz" value="<?php echo esc_attr($k); ?>">
                         <?php if ($im_konto) : ?><input type="hidden" name="von" value="konto"><?php endif; ?>
+                    <?php $kopf = ob_get_clean();
+                    $fa = $im_formular ? ' form="' . esc_attr($fid) . '"' : '';
+                    if ($im_formular) {
+                        $GLOBALS['tsvp_lnw_forms'] = ($GLOBALS['tsvp_lnw_forms'] ?? '') . $kopf . '</form>';
+                        echo '<div class="tsvp-lnachweis__form">';
+                    } else {
+                        echo $kopf;
+                    } ?>
                         <label class="tsvp-btn tsvp-btn--sm<?php echo $hat ? '' : ' tsvp-btn--primary'; ?> tsvp-lnachweis__wahl">
                             <?php echo $hat ? 'Neue Kopie hochladen' : 'Kopie hochladen'; ?>
-                            <input type="file" name="nachweis" accept=".pdf,image/*" required data-auto-submit hidden>
+                            <input type="file" name="nachweis" accept=".pdf,image/*" required data-auto-submit hidden<?php echo $fa; ?>>
                         </label>
                         <?php if ($hat) : ?>
-                            <button class="tsvp-linkbtn tsvp-lnachweis__weg" name="loeschen" value="1" formnovalidate onclick="return confirm('Kopie wirklich löschen?');">Löschen</button>
+                            <button class="tsvp-linkbtn tsvp-lnachweis__weg" type="submit" name="loeschen" value="1" formnovalidate onclick="return confirm('Kopie wirklich löschen?');"<?php echo $fa; ?>>Löschen</button>
                         <?php endif; ?>
-                    </form>
+                    <?php echo $im_formular ? '</div>' : '</form>'; ?>
                 </li>
             <?php endforeach; ?>
         </ul>

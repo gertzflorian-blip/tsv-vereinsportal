@@ -487,8 +487,8 @@
     // Datei gewählt → Formular gleich absenden (z. B. Lizenzkopie)
     document.addEventListener('change', function (e) {
         if (e.target.matches && e.target.matches('input[type=file][data-auto-submit]') && e.target.files.length) {
-            var f = e.target.closest('form');
-            var l = f.querySelector('.tsvp-lnachweis__wahl');
+            var f = e.target.form || e.target.closest('form'); // auch Felder mit form-Attribut (Lizenz-Kopien im Personen-Formular)
+            var l = e.target.closest('.tsvp-lnachweis__wahl');
             if (l) l.classList.add('is-laedt');
             f.submit();
         }
