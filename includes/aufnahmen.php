@@ -1029,6 +1029,22 @@ function tsvp_aufnahme_aktionen($u, $e)
 
 /** Für die Startseite: wie viele Aufnahmeanträge warten auf $u? [anzahl, text, filter] oder null. */
 /** Startseite: Eingang der Aufnahmeanträge – Kennzahlen, letzte 12 Monate, nach Sportart. */
+/** Feste Farbe je Sportart – bleibt gleich, egal an welcher Stelle sie steht. */
+function tsvp_aufnahme_sportfarbe($sport)
+{
+    $feste = [
+        'badminton' => '#257de0', 'leichtathletik' => '#f47230', 'schwimmen' => '#00b894', 'volleyball' => '#f2a600',
+        'turnen' => '#ee7fac', 'fussball' => '#008a17', 'bogensport' => '#6a4ce2', 'praevention' => '#ec4647', 'reha' => '#ec4647',
+    ];
+    $n = tsvp_aufnahme_norm($sport);
+    foreach ($feste as $k => $f) {
+        if (strpos($n, $k) !== false) {
+            return $f;
+        }
+    }
+    return '#7a8a9e';
+}
+
 function tsvp_aufnahme_statistik($u)
 {
     if (!is_readable(tsvp_aufnahme_datei())) {
@@ -1091,9 +1107,9 @@ function tsvp_aufnahme_statistik($u)
         <div class="tsvp-section__head"><h3>Aufnahmeanträge</h3><a href="<?php echo tsvp_link(['bereich' => 'aufnahmen']); ?>">Alle anzeigen</a></div>
         <div class="tsvp-card">
             <div class="tsvp-aufst__zahlen">
-                <div><span>Diesen Monat</span><strong><?php echo (int) $dieser; ?></strong><small>Vormonat: <?php echo (int) $voriger; ?></small></div>
-                <div><span>Seit Jahresbeginn</span><strong><?php echo (int) $dieses_jahr; ?></strong><small>Vorjahr bis heute: <?php echo (int) $vorjahr; ?><?php $dl = $delta($dieses_jahr, $vorjahr); echo $dl ? ' · ' . esc_html($dl) : ''; ?></small></div>
-                <div><span>Letzte 12 Monate</span><strong><?php echo (int) $summe12; ?></strong><small>Ø <?php echo esc_html(number_format_i18n($summe12 / 12, 1)); ?> pro Monat</small></div>
+                <div class="is-blau"><span>Diesen Monat</span><strong><?php echo (int) $dieser; ?></strong><small>Vormonat: <?php echo (int) $voriger; ?></small></div>
+                <div class="is-gruen"><span>Seit Jahresbeginn</span><strong><?php echo (int) $dieses_jahr; ?></strong><small>Vorjahr bis heute: <?php echo (int) $vorjahr; ?><?php $dl = $delta($dieses_jahr, $vorjahr); echo $dl ? ' · ' . esc_html($dl) : ''; ?></small></div>
+                <div class="is-orange"><span>Letzte 12 Monate</span><strong><?php echo (int) $summe12; ?></strong><small>Ø <?php echo esc_html(number_format_i18n($summe12 / 12, 1)); ?> pro Monat</small></div>
             </div>
             <?php if (!$alle) : ?>
                 <p class="tsvp-muted">Noch keine Aufnahmeanträge eingegangen.</p>
@@ -1108,7 +1124,7 @@ function tsvp_aufnahme_statistik($u)
                         <div class="tsvp-aufst__spalte<?php echo $letzt ? ' is-jetzt' : ''; ?>" tabindex="0" data-tipp="<?php echo esc_attr($lang . ': ' . $n . ($n === 1 ? ' Antrag' : ' Anträge')); ?>">
                             <span class="tsvp-aufst__wert"><?php echo (int) $n; ?></span>
                             <span class="tsvp-aufst__bar" style="height:<?php echo $n ? max(3, round($n / $max * 100)) : 0; ?>%"></span>
-                            <span class="tsvp-aufst__monat"><?php echo esc_html($mn . ($i === 1 || substr($ym, 5) === '01' ? ' ’' . substr($ym, 2, 2) : '')); ?></span>
+                            <span class="tsvp-aufst__monat"><?php echo esc_html($mn); ?><?php if ($i === 1 || substr($ym, 5) === '01') : ?><small> ’<?php echo esc_html(substr($ym, 2, 2)); ?></small><?php endif; ?></span>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -1117,7 +1133,7 @@ function tsvp_aufnahme_statistik($u)
             <div class="tsvp-aufst__sport">
                 <h4>Nach Sportart <small>(letzte 12 Monate)</small></h4>
                 <?php foreach ($sport as $sa => $n) : ?>
-                    <div class="tsvp-aufst__zeile"><span><?php echo esc_html($sa); ?></span><span class="tsvp-aufst__spur"><span style="width:<?php echo round($n / $smax * 100); ?>%"></span></span><strong><?php echo (int) $n; ?></strong></div>
+                    <div class="tsvp-aufst__zeile"><span><i style="background:<?php echo esc_attr(tsvp_aufnahme_sportfarbe($sa)); ?>"></i><?php echo esc_html($sa); ?></span><span class="tsvp-aufst__spur"><span style="width:<?php echo round($n / $smax * 100); ?>%;background:<?php echo esc_attr(tsvp_aufnahme_sportfarbe($sa)); ?>"></span></span><strong><?php echo (int) $n; ?></strong></div>
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>
