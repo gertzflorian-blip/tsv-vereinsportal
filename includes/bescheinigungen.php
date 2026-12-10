@@ -483,6 +483,9 @@ function tsvp_view_bescheinigungen($u)
         </div>
     <?php endif; ?>
 
+    <?php if ($mitglieder && !array_filter($mitglieder, function ($m) { return is_email($m->email); })) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">In der gespeicherten Mitgliederliste fehlen alle E-Mail-Adressen – sie stammt noch aus einer älteren Version. Bitte unter <a href="#tsvp-besch-einst" data-besch-einst-auf><strong>Einstellungen</strong></a> die Mitgliederliste aus MeinVerein einmal neu hochladen.</div>
+    <?php endif; ?>
     <?php if (!$bereit) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Einmalig einrichten: unter <a href="#tsvp-besch-einst" data-besch-einst-auf><strong>Einstellungen</strong></a>
             <?php echo esc_html(implode(' und ', array_filter([!$stand ? 'die Mitgliederliste' : '', $fehlt ? 'die Vorlagen' : '']))); ?> hochladen.</div>
