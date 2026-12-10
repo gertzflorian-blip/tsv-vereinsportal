@@ -677,6 +677,13 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
+    // ToDo „Bestätigung Führungszeugnis“: Rückfrage vor dem Versand
+    root.querySelectorAll('[data-fz-mail]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+            if (!window.confirm('Bestätigung jetzt per E-Mail an ' + b.getAttribute('data-fz-mail') + ' schicken?')) { e.preventDefault(); }
+        });
+    });
+
     // Bescheinigungen: Personen sammeln, Zusatzfelder je nach Art, PDF oder E-Mail
     (function () {
         var f = root.querySelector('[data-besch]');
@@ -688,6 +695,8 @@
         var los = f.querySelectorAll('[data-besch-los]');
         var word = f.querySelector('[data-besch-word]');
         var mails = f.querySelector('[data-besch-mails]');
+        var vorschau = f.querySelector('[data-besch-vorschau]');
+        if (vorschau) vorschau.addEventListener('click', function () { f.setAttribute('target', '_blank'); });
         var gueltig = {};
         f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = o.hasAttribute('data-ohne-mail') ? 'ohne' : 'mit'; });
         function zeigen() {
@@ -702,6 +711,7 @@
             if (mails) mails.hidden = !mails.querySelector('label');
             ul.hidden = n === 0;
             los.forEach(function (b) { b.disabled = n === 0 || !gewaehlt(); });
+            if (vorschau) vorschau.disabled = n === 0 || !gewaehlt();
             los[0].textContent = (word && word.checked ? 'Word' : 'PDF') + (n > 1 ? ' herunterladen (' + n + ')' : ' herunterladen');
             los[1].textContent = n > 1 ? 'Per E-Mail senden (' + n + ')' : 'Per E-Mail senden';
         }

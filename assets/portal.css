@@ -1312,3 +1312,23 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-besch__mails label { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
     .tsvp .tsvp-besch__fuss .tsvp-btn { flex: 1 1 100%; }
 }
+
+/* Persönliche Angaben (Person) + Anforderung Führungszeugnis */
+.tsvp .tsvp-person-angaben { display: grid; gap: .8rem; padding-top: 1rem; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-person-angaben__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.tsvp .tsvp-person-angaben__grid > label { grid-column: span 2; }
+.tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__plz { grid-column: span 1; }
+.tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__ort { grid-column: span 3; }
+.tsvp .tsvp-person-angaben__grid label { margin: 0; }
+.tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__weit { grid-column: 1 / -1; }
+.tsvp .tsvp-person-angaben__fz { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.tsvp .tsvp-person-angaben__fz .tsvp-btn { margin: 0; }
+.tsvp .tsvp-person-angaben__fz small { flex: 1 1 16rem; }
+.tsvp .tsvp-fz-todo h3 { margin: 0 0 .8rem; font-size: 1rem; }
+.tsvp .tsvp-fz-todo .tsvp-besch__fuss { margin-top: 1rem; }
+.tsvp .tsvp-fz-todo > p { margin: .6rem 0 0; }
+@media (max-width: 560px) {
+    .tsvp .tsvp-person-angaben__grid { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-person-angaben__grid > label, .tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__plz, .tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__ort { grid-column: auto; }
+    .tsvp .tsvp-person-angaben__fz .tsvp-btn, .tsvp .tsvp-fz-todo .tsvp-besch__fuss .tsvp-btn { flex: 1 1 100%; }
+}

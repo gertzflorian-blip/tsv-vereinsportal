@@ -69,7 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
-        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'vertrag_erinnern',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'fz_todo_erstellen', 'vertrag_erinnern',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -855,12 +855,27 @@ function tsvp_action_benutzer_speichern($u)
         'fz_bis'       => $fz_am !== '' ? tsvp_fz_bis($fz_am) : null,
         'aktiv'        => $aktiv,
     ];
+    // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis)
+    $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
+    if ($geb !== '' && (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d'))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
+    }
+    $daten += [
+        'geburtsdatum' => $geb !== '' ? $geb : null,
+        'anrede'       => in_array(tsvp_post('anrede'), ['Frau', 'Herrn'], true) ? tsvp_post('anrede') : '',
+        'strasse'      => mb_substr(sanitize_text_field(tsvp_post('strasse')), 0, 190),
+        'plz'          => mb_substr(preg_replace('/[^0-9A-Za-z -]/', '', (string) tsvp_post('plz')), 0, 10),
+        'ort'          => mb_substr(sanitize_text_field(tsvp_post('ort')), 0, 120),
+    ];
 
     if ($freischalten) {
         $daten['registrierung'] = '';
     }
     if ($id) {
         $wpdb->update($tab, $daten, ['id' => $id]);
+        if (tsvp_post('fz_anfordern')) {
+            tsvp_fz_anfordern($u, tsvp_get_benutzer($id), $zurueck);
+        }
         if (!$aktiv) {
             tsvp_end_sessions($id);
         }

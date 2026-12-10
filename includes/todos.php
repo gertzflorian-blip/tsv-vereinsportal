@@ -466,6 +466,30 @@ function tsvp_view_todo_detail($u, $t)
         </dl>
         <?php if (trim((string) $t->text) !== '') : ?><div class="tsvp-anl-text"><?php echo nl2br(esc_html($t->text)); ?></div><?php endif; ?>
     </div>
+    <?php $fzp = !empty($t->fz_person) ? tsvp_get_benutzer($t->fz_person) : null; if ($fzp && function_exists('tsvp_fz_werte')) : $fehlt = tsvp_fz_fehlende($fzp); ?>
+    <div class="tsvp-card tsvp-fz-todo">
+        <h3>Bestätigung Führungszeugnis</h3>
+        <dl class="tsvp-meta">
+            <div><dt>Für</dt><dd><?php echo esc_html($fzp->name); ?></dd></div>
+            <div><dt>Geburtsdatum</dt><dd><?php echo $fzp->geburtsdatum ? esc_html(tsvp_datum($fzp->geburtsdatum)) : '–'; ?></dd></div>
+            <div><dt>Anschrift</dt><dd><?php echo esc_html(trim($fzp->strasse . ', ' . trim($fzp->plz . ' ' . $fzp->ort), ', ') ?: '–'); ?></dd></div>
+            <div><dt>Abteilung</dt><dd><?php echo esc_html($fzp->abteilung_id ? tsvp_abteilung_name($fzp->abteilung_id) : '–'); ?></dd></div>
+            <div><dt>E-Mail</dt><dd><?php echo esc_html($fzp->email); ?></dd></div>
+        </dl>
+        <?php if ($fehlt) : ?>
+            <p class="tsvp-notice tsvp-notice--warn">Es fehlen noch: <?php echo esc_html(implode(', ', $fehlt)); ?> – bitte bei der <a href="<?php echo esc_url(tsvp_link(['bereich' => 'verwaltung', 'person' => $fzp->id])); ?>">Person</a> ergänzen.</p>
+        <?php else : ?>
+            <form method="post" class="tsvp-besch__fuss" data-fz-todo>
+                <?php tsvp_form_fields('fz_todo_erstellen'); ?>
+                <input type="hidden" name="id" value="<?php echo (int) $t->id; ?>">
+                <button class="tsvp-btn" type="submit" name="format" value="vorschau" formtarget="_blank">Vorschau</button>
+                <button class="tsvp-btn" type="submit" name="format" value="pdf" formtarget="_blank">PDF herunterladen</button>
+                <button class="tsvp-btn tsvp-btn--primary" type="submit" name="format" value="mail" data-fz-mail="<?php echo esc_attr($fzp->name); ?>">Per E-Mail an <?php echo esc_html(strtok($fzp->name, ' ')); ?> senden</button>
+            </form>
+            <p class="tsvp-small tsvp-muted">Herunterladen oder Senden erledigt das ToDo automatisch.</p>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <?php if ($verlauf) : ?>
         <h3 class="tsvp-anl-verlauf-titel">Verlauf</h3>

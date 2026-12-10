@@ -108,7 +108,7 @@ function tsvp_besch_pdf($art, $personen)
         require_once TSVP_DIR . 'lib/fpdf/fpdf.php';
     }
     $img  = TSVP_DIR . 'assets/bescheinigung/';
-    $sig  = $art === 'mitglied' ? tsvp_besch_unterschrift() : null;
+    $sig_m = tsvp_besch_unterschrift();
     $fuss = tsvp_besch_fusszeile();
 
     $pdf = new FPDF('P', 'mm', 'A4');
@@ -183,6 +183,8 @@ function tsvp_besch_pdf($art, $personen)
             $pdf->MultiCell($B, $zeile, tsvp_pdf_t($t), 0, 'L');
             $pdf->Ln($abstand);
         };
+        $art = $w['_art'] ?? $art; // Vorschau: verschiedene Arten in einem PDF
+        $sig = $art === 'mitglied' ? $sig_m : null;
         if ($art === 'mitglied') {
             $pdf->SetXY($L, 54);
             $pdf->SetFont('Helvetica', 'B', 12);
