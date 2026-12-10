@@ -1069,3 +1069,19 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-todo { padding: .7rem .8rem; gap: 10px; align-items: flex-start; }
     .tsvp .tsvp-todo__status { display: none; }
 }
+
+/* Profilfotos ------------------------------------------------------------ */
+.tsvp-avatar { overflow: hidden; flex: none; }
+.tsvp-avatar--foto { background: #dfe6ef !important; padding: 0; }
+.tsvp-avatar--foto img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.tsvp-body .tsvp-header .tsvp-avatar--foto { box-shadow: 0 0 0 2px var(--tsvp-gelb); }
+.tsvp .tsvp-avatar--gross { width: 84px; height: 84px; font-size: 2rem; }
+.tsvp .tsvp-fotokarte { display: flex; align-items: center; gap: 18px; }
+.tsvp .tsvp-fotokarte__text { flex: 1; min-width: 0; }
+.tsvp .tsvp-fotokarte__text h3 { margin-top: 0; }
+.tsvp .tsvp-fotokarte__text p { margin: .2rem 0 .7rem; }
+.tsvp .tsvp-fotokarte__form { display: flex; align-items: center; gap: .9rem; margin: 0; flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-fotokarte { align-items: flex-start; gap: 14px; }
+    .tsvp .tsvp-avatar--gross { width: 64px; height: 64px; font-size: 1.6rem; }
+}

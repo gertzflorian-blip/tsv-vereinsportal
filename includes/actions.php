@@ -69,7 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
-        'todo_speichern', 'todo_beitrag', 'todo_loeschen',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -942,6 +942,9 @@ function tsvp_handle_download()
     }
     $art = sanitize_key($_GET['tsvp_datei']);
     $id  = absint($_GET['id'] ?? 0);
+    if ($art === 'foto') {
+        tsvp_foto_ausliefern($u, $id);   // eigene Cache-Header, beendet die Anfrage
+    }
     if ($art === 'aufnahme') {
         tsvp_aufnahme_download($u);
     }

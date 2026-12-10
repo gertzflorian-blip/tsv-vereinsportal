@@ -47,7 +47,7 @@ function tsvp_view_hilfe($u)
             ['Nutzungsbedingungen', 'Beim ersten Anmelden bestätigst du einmal die <strong>Nutzungsbedingungen und den Datenschutzhinweis</strong>. Erst danach kannst du das Portal nutzen.'],
             ['Passwort vergessen?', 'Auf der Anmeldeseite <strong>„Passwort vergessen?“</strong> antippen – du bekommst einen neuen Link per E-Mail.'],
             ['Als App installieren', 'Siehe oben auf dieser Seite: am PC mit Chrome oder Edge über <strong>„Jetzt installieren“</strong>, am iPhone über <strong>Teilen → „Zum Home-Bildschirm“</strong>, bei Android über <strong>⋮ → „App installieren“</strong>.'],
-            ['Mein Konto', 'Oben auf deinen Namen tippen: dort hinterlegst du deine <strong>IBAN</strong> für Auszahlungen und änderst dein Passwort.'],
+            ['Mein Konto', 'Oben auf deinen Namen tippen: dort lädst du ein <strong>Profilfoto</strong> hoch, hinterlegst deine <strong>IBAN</strong> für Auszahlungen und änderst dein Passwort.'],
         ], true);
 
         tsvp_hilfe_abschnitt('E-Mails vom Portal', [

@@ -32,6 +32,7 @@ function tsvp_install()
         lizenz_bis date NULL,
         lizenzen_weitere longtext NULL,
         lizenz_nachweise longtext NULL,
+        foto varchar(64) NOT NULL DEFAULT '',
         fz_gesehen tinyint(1) NOT NULL DEFAULT 0,
         fz_am date NULL,
         fz_bis date NULL,

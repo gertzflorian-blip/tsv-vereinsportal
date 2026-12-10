@@ -45,6 +45,9 @@ function tsvp_notice()
         'hochgeladen_info'     => ['ok', 'Protokoll hochgeladen – alle Abteilungsleitungen wurden per E-Mail informiert.'],
         'anliegen_gesendet'    => ['ok', 'Dein Anliegen ist beim Vorstand – alle Vorstandsmitglieder wurden per E-Mail informiert.'],
         'anliegen_antwort'     => ['ok', 'Gesendet.'],
+        'foto_gespeichert'     => ['ok', 'Foto gespeichert.'],
+        'foto_geloescht'       => ['ok', 'Foto entfernt.'],
+        'foto_fehler'          => ['err', 'Das Foto konnte nicht verarbeitet werden. Bitte ein JPG- oder PNG-Bild (max. 20 MB) wählen.'],
         'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],
         'nachweis_geloescht'   => ['ok', 'Kopie gelöscht.'],
         'registriert'       => ['ok', 'Danke für deine Registrierung! Deine Abteilungsleitung bzw. der Vorstand schaltet deinen Zugang frei – du bekommst dann eine E-Mail.'],
@@ -264,7 +267,7 @@ function tsvp_view_app($u)
         </a>
         <div class="tsvp-user">
             <a class="tsvp-user__name<?php echo $bereich === 'konto' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'konto']); ?>">
-                <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($u->name, 0, 1))); ?></span>
+                <?php echo tsvp_avatar($u); ?>
                 <span><?php echo esc_html($u->name); ?><small><?php echo esc_html($rolle); ?></small></span>
             </a>
             <a class="tsvp-hilfe-btn<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" title="Anleitung" aria-label="Anleitung"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg></a>
@@ -1550,7 +1553,7 @@ function tsvp_view_personen($u)
             $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : ''; ?>
             <tr class="<?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
                 <td class="tsvp-ptabelle__person"><div>
-                    <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($r->name, 0, 1))); ?></span>
+                    <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
@@ -1785,6 +1788,9 @@ function tsvp_view_person_form($u, $id)
         return;
     }
     tsvp_view_lizenz_nachweise($u, $p);
+    if ($p) {
+        tsvp_view_foto($u, $p);
+    }
     tsvp_view_person_vertrag($u, $p);
 }
 
@@ -2070,7 +2076,7 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
             $link = tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id, 'von' => 'abteilungen']); ?>
             <tr class="is-klickbar <?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?>" data-href="<?php echo $link; ?>">
                 <td class="tsvp-ptabelle__person"><div>
-                    <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($r->name, 0, 1))); ?></span>
+                    <?php echo tsvp_avatar($r); ?>
                     <span><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
@@ -2228,7 +2234,7 @@ function tsvp_abteilung_person($p, $mit_satz = false)
     $url = tsvp_link(['bereich' => 'verwaltung', 'person' => $p->id, 'von' => 'abteilungen']);
     ?>
     <a class="tsvp-abt__person<?php echo (int) $p->aktiv ? '' : ' is-inaktiv'; ?>" href="<?php echo $url; ?>">
-        <span class="tsvp-avatar"><?php echo esc_html(mb_strtoupper(mb_substr($p->name, 0, 1))); ?></span>
+        <?php echo tsvp_avatar($p); ?>
         <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($p->rolle === 'al_ul') : ?><small>Leitung &amp; Übungsleitung</small><?php endif; ?><?php if ($mit_satz && (float) $p->stundensatz > 0) : ?><small><?php echo esc_html(tsvp_money($p->stundensatz)); ?> pro Stunde</small><?php endif; ?></span>
         <?php if (!(int) $p->aktiv) : ?>
             <span class="tsvp-badge tsvp-badge--inaktiv">Deaktiviert</span>
@@ -2291,6 +2297,7 @@ function tsvp_view_konto($u)
 {
     ?>
     <div class="tsvp-pagehead"><div><h2>Mein Konto</h2><p class="tsvp-muted">Deine Daten für Abrechnungen und Auszahlungen.</p></div></div>
+    <?php tsvp_view_foto($u, $u, true); ?>
     <form method="post" class="tsvp-card tsvp-form">
         <?php tsvp_form_fields('konto_speichern'); ?>
         <div class="tsvp-grid">
