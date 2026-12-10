@@ -72,6 +72,7 @@
 a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-stat span { display: block; color: var(--tsvp-muted); font-size: .88rem; }
 .tsvp-stat strong { display: block; font-size: 1.6rem; margin-top: .2rem; font-variant-numeric: tabular-nums; }
+.tsvp-stat__teile { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.35; color: var(--tsvp-muted); }
 .tsvp-stat--hot { border-color: var(--tsvp-accent); background: var(--tsvp-accent-soft); }
 
 /* Hinweise ----------------------------------------------------------- */

@@ -535,9 +535,21 @@ function tsvp_view_start($u)
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
             <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen) + count($reg_offen) + ($aufn_hinweis ? (int) $aufn_hinweis[0] : 0); ?>
-            <div class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>">
+            <?php
+            $teile = [];
+            $plural = function ($n, $eins, $mehr) { return $n . ' ' . ($n === 1 ? $eins : $mehr); };
+            $n_aufn = $aufn_hinweis ? (int) $aufn_hinweis[0] : 0;
+            if ($n_aufn) { $teile[] = $plural($n_aufn, 'Aufnahmeantrag', 'Aufnahmeanträge'); }
+            if ($pruefen) { $teile[] = $plural(count($pruefen), 'Abrechnung', 'Abrechnungen'); }
+            if ($antraege_pruefen) { $teile[] = $plural(count($antraege_pruefen), 'Auszahlungsantrag', 'Auszahlungsanträge'); }
+            if ($kurse_pruefen) { $teile[] = $plural(count($kurse_pruefen), 'Kursabrechnung', 'Kursabrechnungen'); }
+            if ($vertraege_pruefen) { $teile[] = $plural(count($vertraege_pruefen), 'Vertrag', 'Verträge'); }
+            if ($reg_offen) { $teile[] = $plural(count($reg_offen), 'Registrierung', 'Registrierungen'); }
+            ?>
+            <a class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>" href="#tsvp-zu-pruefen">
                 <span>Warten auf deine Prüfung</span><strong><?php echo $n_pruefen; ?></strong>
-            </div>
+                <small class="tsvp-stat__teile"><?php echo $teile ? esc_html(implode(' · ', $teile)) : 'Nichts offen'; ?></small>
+            </a>
         <?php endif; ?>
         <?php if (tsvp_is_vorstand($u)) : ?>
             <a class="tsvp-stat" href="#tsvp-auszahlung">
@@ -547,7 +559,7 @@ function tsvp_view_start($u)
     </div>
 
     <?php if (tsvp_darf_verwalten($u)) : ?>
-        <section class="tsvp-section">
+        <section class="tsvp-section" id="tsvp-zu-pruefen">
             <h3>Zu prüfen</h3>
             <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen && !$reg_offen && !$aufn_hinweis) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
