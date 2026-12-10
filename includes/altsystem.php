@@ -370,27 +370,47 @@ function tsvp_action_alt_status($u)
 function tsvp_action_alt_loeschen($u)
 {
     $art = sanitize_key(tsvp_post('art'));
-    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
     if (!tsvp_is_vorstand($u) || !tsvp_alt_ordner($art)) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
-    $f = tsvp_alt_finden($art, $id);
-    if (!$f) {
-        tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => 'alt_fehler']);
+    $ids = tsvp_alt_ids(tsvp_post('ids', []) ?: [tsvp_post('id')]);
+    $geloescht = 0;
+    foreach ($ids as $id) {
+        $f = tsvp_alt_finden($art, $id);
+        if (!$f) {
+            continue;
+        }
+        $pfad = $f[2];
+        $dir  = dirname($pfad) . '/';
+        $anhang = basename((string) ($f[1]['anhang_datei'] ?? ''));
+        if ($anhang !== '' && is_file($dir . $anhang)) {
+            @unlink($dir . $anhang);
+        }
+        $pdf = preg_replace('/\.json$/', '.pdf', $pfad);
+        if ($pdf !== $pfad && is_file($pdf)) {
+            @unlink($pdf);
+        }
+        if (@unlink($pfad)) {
+            $geloescht++;
+        }
+        delete_transient('tsvp_alt_liste_' . $art);
     }
-    $pfad = $f[2];
-    $dir  = dirname($pfad) . '/';
-    $anhang = basename((string) ($f[1]['anhang_datei'] ?? ''));
-    if ($anhang !== '' && is_file($dir . $anhang)) {
-        @unlink($dir . $anhang);
+    $msg = !$geloescht ? 'alt_fehler' : ($geloescht === 1 ? 'alt_geloescht' : 'alt_geloescht_mehr');
+    tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => $msg]);
+}
+
+/** Bereinigte, eindeutige IDs (8 Zeichen) aus einem Array oder einer Kommaliste. */
+function tsvp_alt_ids($roh)
+{
+    $roh = is_array($roh) ? $roh : explode(',', (string) $roh);
+    $ids = [];
+    foreach ($roh as $x) {
+        $x = preg_replace('/[^a-z0-9]/', '', strtolower((string) $x));
+        if (strlen($x) === 8) {
+            $ids[$x] = true;
+        }
     }
-    $pdf = preg_replace('/\.json$/', '.pdf', $pfad);
-    if ($pdf !== $pfad && is_file($pdf)) {
-        @unlink($pdf);
-    }
-    $ok = @unlink($pfad);
-    delete_transient('tsvp_alt_liste_' . $art);
-    tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => $ok ? 'alt_geloescht' : 'alt_fehler']);
+    return array_slice(array_keys($ids), 0, 500);
 }
 
 /* ------------------------------------------------------------------ */
@@ -407,6 +427,10 @@ function tsvp_view_altsystem($u)
     $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($_GET['alt'] ?? '')));
     if (strlen($id) === 8) {
         tsvp_view_altsystem_detail($u, $art, $id);
+        return;
+    }
+    if (!empty($_GET['druck'])) {
+        tsvp_view_altsystem_druck($u, $art, tsvp_alt_ids($_GET['ids'] ?? []));
         return;
     }
     $liste = tsvp_alt_liste($art, !empty($_GET['neu_laden']));
@@ -432,7 +456,7 @@ function tsvp_view_altsystem($u)
     <p class="tsvp-muted tsvp-alt-intro">Abrechnungen und Anträge aus den bisherigen Online-Formularen. <?php echo tsvp_is_vorstand($u) ? 'Den Status „überwiesen“ kannst du im Eintrag setzen. Das alte Dashboard zeigt die Änderung ebenfalls.' : 'Du siehst die Einträge deiner Abteilung.'; ?></p>
     <div class="tsvp-seg tsvp-alt-arten">
         <?php foreach (tsvp_alt_arten() as $k => $a) : ?>
-            <a class="<?php echo $k === $art ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $k]); ?>"><?php echo esc_html($a[0]); ?></a>
+            <a class="<?php echo $k === $art ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $k]); ?>"><span class="tsvp-seg__lang"><?php echo esc_html($a[0]); ?></span><span class="tsvp-seg__kurz"><?php echo esc_html(['abrechnung' => 'Übungsleiter', 'auszahlung' => 'Auszahlungen', 'kurs' => 'Kurse'][$k]); ?></span></a>
         <?php endforeach; ?>
     </div>
 
@@ -466,11 +490,26 @@ function tsvp_view_altsystem($u)
     endif;
     $summe = array_sum(array_map(function ($e) { return (float) $e['betrag']; }, $rows)); ?>
     <p class="tsvp-small tsvp-muted"><?php echo count($rows); ?> Einträge<?php echo $summe ? ' · Summe ' . esc_html(tsvp_money($summe)) : ''; ?></p>
+    <div class="tsvp-alt-auswahl" data-alt-auswahl>
+        <span class="tsvp-small" data-alt-zahl>Keine ausgewählt</span>
+        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" target="_blank" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+            <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+            <input type="hidden" name="bereich" value="abrechnungen"><input type="hidden" name="tab" value="alt"><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="druck" value="1">
+            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled>PDF / Drucken</button>
+        </form>
+        <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+            <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                <?php tsvp_form_fields('alt_loeschen'); ?><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>">
+                <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" type="submit" disabled data-confirm="Die ausgewählten Einträge endgültig löschen? Sie verschwinden auch aus dem alten System und lassen sich nicht wiederherstellen.">Löschen</button>
+            </form>
+        <?php endif; ?>
+    </div>
     <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Name</th><th>Abteilung</th><th><?php echo $art === 'abrechnung' ? 'Zeitraum' : ($art === 'kurs' ? 'Kurs' : 'Art'); ?></th><th>Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+        <thead><tr><th class="tsvp-alt-cb"><input type="checkbox" data-alt-alle aria-label="Alle auswählen"></th><th>Name</th><th>Abteilung</th><th><?php echo $art === 'abrechnung' ? 'Zeitraum' : ($art === 'kurs' ? 'Kurs' : 'Art'); ?></th><th>Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $e) : $l = $link(['alt' => $e['id']]); ?>
             <tr class="is-klickbar" data-href="<?php echo $l; ?>">
+                <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($e['id']); ?>" data-alt-id aria-label="<?php echo esc_attr(($e['name'] ?: 'Eintrag') . ' auswählen'); ?>"></td>
                 <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($e['name'] ?: '–'); ?></strong></a></td>
                 <td><?php echo esc_html($e['abteilung'] ?: '–'); ?></td>
                 <td><?php echo esc_html($e['was'] ?: '–'); ?></td>
@@ -492,15 +531,41 @@ function tsvp_alt_sig($src, $label)
     return '<div class="tsvp-alt-sig"><span>' . esc_html($label) . '</span><img src="' . esc_attr($src) . '" alt="Unterschrift ' . esc_attr($label) . '"></div>';
 }
 
-function tsvp_view_altsystem_detail($u, $art, $id)
+/** Mehrere Einträge untereinander, je Eintrag eine Seite – zum Drucken bzw. Speichern als PDF. */
+function tsvp_view_altsystem_druck($u, $art, $ids)
 {
-    tsvp_back(tsvp_alt_arten()[$art][0] . ' (altes System)', ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art]);
+    ?>
+    <div class="tsvp-alt-druckleiste tsvp-noprint">
+        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art]); ?>">← Zur Liste</a>
+        <span class="tsvp-small tsvp-muted"><?php echo count($ids); ?> Einträge · Im Druckfenster „Als PDF speichern“ wählen.</span>
+        <button type="button" class="tsvp-btn tsvp-btn--sm" data-print>PDF / Drucken</button>
+    </div>
+    <?php
+    if (!$ids) {
+        tsvp_empty('Nichts ausgewählt', 'Bitte in der Liste Einträge auswählen.');
+        return;
+    }
+    echo '<div data-autodruck></div>';
+    foreach ($ids as $id) {
+        echo '<section class="tsvp-alt-seite">';
+        tsvp_view_altsystem_detail($u, $art, $id, true);
+        echo '</section>';
+    }
+}
+
+function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
+{
+    if (!$druck) {
+        tsvp_back(tsvp_alt_arten()[$art][0] . ' (altes System)', ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art]);
+    }
     $f = tsvp_alt_finden($art, $id);
     if ($f && !tsvp_alt_sichtbar($u, $f[0])) {
         $f = null;
     }
     if (!$f) {
-        tsvp_empty('Nicht gefunden', 'Der Eintrag ist nicht (mehr) vorhanden oder du darfst ihn nicht sehen.');
+        if (!$druck) {
+            tsvp_empty('Nicht gefunden', 'Der Eintrag ist nicht (mehr) vorhanden oder du darfst ihn nicht sehen.');
+        }
         return;
     }
     list($eintrag, $d) = $f;
@@ -520,14 +585,16 @@ function tsvp_view_altsystem_detail($u, $art, $id)
     <div class="tsvp-pagehead"><div><h2><?php echo esc_html($eintrag['name'] ?: '–'); ?></h2>
         <p class="tsvp-muted"><?php echo esc_html($eintrag['was'] . ' · ' . $eintrag['abteilung']); ?> · altes System</p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_alt_status_badge($art, $eintrag['status']); ?><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button>
-            <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+            <?php if (!$druck && tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
                 <form method="post" class="tsvp-form tsvp-form--inline">
                     <?php tsvp_form_fields('alt_loeschen'); ?><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
                     <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" type="submit" data-confirm="Diesen Eintrag endgültig löschen? Er verschwindet auch aus dem alten System und lässt sich nicht wiederherstellen.">Löschen</button>
                 </form>
             <?php endif; ?></div></div>
 
-    <?php if ($wartet) : ?>
+    <?php if ($druck) :
+        // keine Hinweise/Buttons im Druck
+    elseif ($wartet) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></div>
     <?php elseif (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) :
         $ist = $eintrag['status'] === 'ueberwiesen'; ?>

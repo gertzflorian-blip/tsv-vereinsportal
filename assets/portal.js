@@ -642,6 +642,41 @@
         zeigen();
     })();
 
+    // Archiv „altes System“: Einträge auswählen → PDF/Drucken oder Löschen
+    (function () {
+        var leiste = root.querySelector('[data-alt-auswahl]');
+        if (!leiste) return;
+        var boxen = function () { return Array.prototype.slice.call(root.querySelectorAll('[data-alt-id]')); };
+        var alle = root.querySelector('[data-alt-alle]');
+        var zahl = leiste.querySelector('[data-alt-zahl]');
+        function aktualisieren() {
+            var b = boxen(), n = b.filter(function (x) { return x.checked; }).length;
+            zahl.textContent = n === 0 ? 'Keine ausgewählt' : (n === 1 ? '1 ausgewählt' : n + ' ausgewählt');
+            leiste.classList.toggle('is-aktiv', n > 0);
+            leiste.querySelectorAll('button[type=submit]').forEach(function (btn) { btn.disabled = n === 0; });
+            if (alle) { alle.checked = n > 0 && n === b.length; alle.indeterminate = n > 0 && n < b.length; }
+        }
+        root.addEventListener('change', function (e) {
+            if (e.target === alle) boxen().forEach(function (x) { x.checked = alle.checked; });
+            if (e.target === alle || e.target.hasAttribute('data-alt-id')) aktualisieren();
+        });
+        leiste.querySelectorAll('form[data-alt-sammel]').forEach(function (f) {
+            f.addEventListener('submit', function () {
+                f.querySelectorAll('input[name="ids[]"]').forEach(function (x) { x.remove(); });
+                boxen().forEach(function (x) {
+                    if (!x.checked) return;
+                    var h = document.createElement('input');
+                    h.type = 'hidden'; h.name = 'ids[]'; h.value = x.value;
+                    f.appendChild(h);
+                });
+            });
+        });
+        aktualisieren();
+    })();
+    if (root.querySelector('[data-autodruck]')) {
+        window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+    }
+
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt
     var head = root.querySelector('.tsvp-header');
     function setHeaderHoehe() {

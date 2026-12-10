@@ -49,6 +49,7 @@ function tsvp_notice()
         'alt_ueberwiesen'      => ['ok', 'Als überwiesen markiert. Die Person wurde per E-Mail informiert, falls eine Adresse hinterlegt ist.'],
         'alt_verbucht'         => ['ok', 'Als verbucht markiert.'],
         'alt_geloescht'        => ['ok', 'Eintrag gelöscht.'],
+        'alt_geloescht_mehr'   => ['ok', 'Die ausgewählten Einträge wurden gelöscht.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],
         'foto_geloescht'       => ['ok', 'Foto entfernt.'],
@@ -696,9 +697,10 @@ function tsvp_view_abrechnungen($u)
 {
     if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u)) {
         ?>
+        <?php if (empty($_GET['druck'])) : ?>
         <div class="tsvp-pagehead"><div><h2>Abrechnungen</h2><p class="tsvp-muted">Archiv aus den bisherigen Online-Formularen.</p></div></div>
-        <?php
-        if (empty($_GET['alt'])) {
+        <?php endif;
+        if (empty($_GET['alt']) && empty($_GET['druck'])) {
             tsvp_abrechnung_umschalter($u, 'alt');
         }
         tsvp_view_altsystem($u);
