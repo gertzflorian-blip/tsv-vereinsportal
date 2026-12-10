@@ -22,6 +22,21 @@ function tsvp_mv_spalten()
     ];
 }
 
+/**
+ * Sportart aus dem Aufnahmeformular → Abteilung (Ebene 1) in MeinVerein.
+ * Namen genau wie unter MeinVerein → Vereinsstruktur.
+ */
+function tsvp_mv_ebene($sportart)
+{
+    $map = apply_filters('tsvp_mv_ebenen', [
+        'Prävention + Reha'    => 'Koronarsport',
+        'Reha- Koronarsport'   => 'Koronarsport',
+        'Rehasport'            => 'Koronarsport',
+        'Eltern / Kind Turnen' => 'Turnen',
+    ]);
+    return $map[$sportart] ?? $sportart;
+}
+
 /** YYYY-MM-DD → DateTime (oder null) */
 function tsvp_mv_datum($s)
 {
@@ -47,7 +62,7 @@ function tsvp_mv_zeilen($e)
     $iban = strtoupper(preg_replace('/\s+/', '', (string) ($s['iban'] ?? '')));
     $eingang = !empty($e['eingegangen']) ? wp_date('d.m.Y', strtotime($e['eingegangen'])) : '';
     $notiz = trim('Online-Aufnahmeantrag' . ($eingang ? ' vom ' . $eingang : '')
-        . (count($sports) > 1 ? '. Sportarten: ' . implode(', ', $sports) : '')
+        . (count($sports) > 1 || ($sports && tsvp_mv_ebene($sports[0]) !== $sports[0]) ? '. Sportart laut Antrag: ' . implode(', ', $sports) : '')
         . '. Fotos/Videos: ' . (!empty($c['fotos']) ? 'ja' : 'nein') . '.');
 
     $basis = [
@@ -58,7 +73,7 @@ function tsvp_mv_zeilen($e)
         'Ort'               => (string) ($p['ort'] ?? ''),
         'Land'              => 'Deutschland',
         'Mitglied seit'     => tsvp_mv_datum($e['mitglied_beginn'] ?? ($d['mitgliedBeginn'] ?? '')),
-        'Ebene 1'           => $sports[0] ?? '',
+        'Ebene 1'           => isset($sports[0]) ? tsvp_mv_ebene($sports[0]) : '',
         'Ehrenmitglied'     => 'Nein',
         'Status'            => 'Aktiv',
         'Notizen'           => $notiz,
