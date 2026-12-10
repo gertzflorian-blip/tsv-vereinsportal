@@ -677,11 +677,17 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
-    // Bescheinigungen: Zusatzfelder je nach Art ein-/ausblenden
+    // Bescheinigungen: Zusatzfelder je nach Art, mehrere Mitglieder sammeln
     (function () {
         var f = root.querySelector('[data-besch]');
         if (!f) return;
         var art = f.querySelector('[data-besch-art]');
+        var feld = f.querySelector('[data-besch-mitglied]');
+        var liste = f.querySelector('[data-besch-liste]');
+        var ul = liste.querySelector('ul');
+        var zahl = liste.querySelector('[data-besch-zahl]');
+        var gueltig = {};
+        f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = true; });
         function zeigen() {
             f.querySelectorAll('[data-besch-fuer]').forEach(function (el) {
                 var an = el.getAttribute('data-besch-fuer') === art.value;
@@ -689,8 +695,39 @@
                 el.querySelectorAll('input, select').forEach(function (i) { i.disabled = !an; });
             });
         }
+        function zaehlen() {
+            var n = ul.children.length;
+            liste.hidden = n === 0;
+            zahl.textContent = n === 1 ? '1 Person ausgewählt' : n + ' Personen ausgewählt';
+        }
+        function hinzu() {
+            var v = feld.value.trim();
+            var m = v.match(/#(\d+)\s*$/);
+            if (!m || !gueltig[v]) { feld.focus(); return false; }
+            if (!ul.querySelector('input[value="' + m[1] + '"]')) {
+                var li = document.createElement('li');
+                var name = v.replace(/\s*·\s*#\d+\s*$/, '');
+                li.innerHTML = '<span></span><input type="hidden" name="ids[]"><button type="button" aria-label="Entfernen">×</button>';
+                li.querySelector('span').textContent = name;
+                li.querySelector('input').value = m[1];
+                li.querySelector('button').addEventListener('click', function () { li.remove(); zaehlen(); });
+                ul.appendChild(li);
+            }
+            feld.value = '';
+            zaehlen();
+            return true;
+        }
+        f.querySelector('[data-besch-add]').addEventListener('click', hinzu);
+        feld.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); hinzu(); } });
+        feld.addEventListener('change', function () { if (gueltig[feld.value.trim()]) hinzu(); });
+        f.querySelector('[data-besch-leeren]').addEventListener('click', function () { ul.innerHTML = ''; zaehlen(); });
+        f.addEventListener('submit', function (e) {
+            if (feld.value.trim() && gueltig[feld.value.trim()]) hinzu();
+            if (!ul.children.length) { e.preventDefault(); feld.focus(); feld.setCustomValidity('Bitte mindestens ein Mitglied hinzufügen.'); feld.reportValidity(); setTimeout(function () { feld.setCustomValidity(''); }, 2000); }
+        });
         art.addEventListener('change', zeigen);
         zeigen();
+        zaehlen();
     })();
 
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt

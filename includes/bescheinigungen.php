@@ -192,6 +192,8 @@ function tsvp_action_besch_vorlage($u)
     }
     $zip->close();
     move_uploaded_file($f['tmp_name'], tsvp_besch_vorlage_pfad($art));
+    delete_option('tsvp_besch_fusszeile');   // Fußzeile/Unterschrift beim nächsten PDF neu aus der Vorlage lesen
+    @unlink(trailingslashit(tsvp_private_dir()) . 'unterschrift.png');
     tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_vorlage_ok']);
 }
 
@@ -234,26 +236,11 @@ function tsvp_besch_fuellen($vorlage, $werte)
     return $tmp;
 }
 
-function tsvp_action_besch_erstellen($u)
+/** Werte für eine Person (für PDF und Word-Vorlage). */
+function tsvp_besch_werte($p, $art)
 {
-    global $wpdb;
-    $zurueck = ['bereich' => 'bescheinigungen'];
-    if (!tsvp_darf_bescheinigungen($u)) {
-        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
-    }
-    $art = sanitize_key(tsvp_post('art'));
-    if (!isset(tsvp_besch_arten()[$art]) || !is_file(tsvp_besch_vorlage_pfad($art))) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_keine_vorlage']);
-    }
-    // Auswahl kommt als „Nachname, Vorname · geb. … · #id“
-    $wahl = (string) tsvp_post('mitglied');
-    $id   = preg_match('/#(\d+)\s*$/', $wahl, $m) ? (int) $m[1] : absint(tsvp_post('mitglied_id'));
-    $p    = $id ? tsvp_besch_mitglied($id) : null;
-    if (!$p) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_kein_mitglied', 'art' => $art]);
-    }
     $geb = $p->geburtstag ? wp_date('d.m.Y', strtotime($p->geburtstag . ' 12:00:00')) : '';
-    $werte = [
+    $w = [
         'NAME'         => trim($p->vorname . ' ' . $p->nachname),
         'VORNAME'      => $p->vorname,
         'NACHNAME'     => $p->nachname,
@@ -268,6 +255,12 @@ function tsvp_action_besch_erstellen($u)
         'ANREDE'       => in_array(tsvp_post('anrede'), ['Frau', 'Herrn'], true) ? tsvp_post('anrede') : '',
         'BEITRAGSSATZ' => '',
     ];
+    // Abteilung im Text: abweichende Eingabe > Abteilung aus MeinVerein; leer = ohne
+    $abt = '';
+    if (tsvp_post('abteilung_nennen')) {
+        $abt = trim(sanitize_text_field((string) tsvp_post('abteilung_text'))) ?: trim((string) $p->abteilung);
+    }
+    $w['ABTEILUNG_SATZ'] = 'in unserem Sportverein' . ($abt !== '' ? ' in der Abteilung ' . $abt : '') . '.';
     if ($art === 'mitglied' && !tsvp_post('ohne_beitrag')) {
         $jahr   = absint(tsvp_post('jahr')) ?: (int) wp_date('Y', time());
         $betrag = trim((string) tsvp_post('betrag'));
@@ -275,30 +268,100 @@ function tsvp_action_besch_erstellen($u)
             : ($p->geburtstag && function_exists('tsvp_aufnahme_grundbeitrag') ? (float) tsvp_aufnahme_grundbeitrag($p->geburtstag, $jahr) : 0);
         $wann   = trim(sanitize_text_field((string) tsvp_post('eingezogen'))) ?: 'Februar ' . $jahr;
         if ($betrag > 0) {
-            $werte['BEITRAGSSATZ'] = 'Der Beitrag für das Jahr ' . $jahr . ' in Höhe von ' . number_format($betrag, 2, ',', '.')
+            $w['BEITRAGSSATZ'] = 'Der Beitrag für das Jahr ' . $jahr . ' in Höhe von ' . number_format($betrag, 2, ',', '.')
                 . "\u{202F}€ wurde bereits im " . $wann . ' eingezogen.';
         }
     }
-    $wpdb->insert(tsvp_t('bescheinigungen'), [
-        'art'          => $art,
-        'mitglied_nr'  => (int) $p->nr,
-        'name'         => $werte['NAME'],
-        'erstellt_von' => (int) $u->id,
-        'created_at'   => current_time('mysql', true),
-    ]);
-    $tmp = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $werte);
-    $datei = tsvp_besch_arten()[$art][1] . '_' . preg_replace('/[^A-Za-z0-9_-]/', '', remove_accents(str_replace(' ', '_', $werte['NAME']))) . '.docx';
+    return $w;
+}
+
+function tsvp_besch_dateiname($w)
+{
+    return preg_replace('/[^A-Za-z0-9_-]/', '', remove_accents(str_replace(' ', '_', $w['NAME'])));
+}
+
+function tsvp_besch_senden($inhalt_oder_pfad, $datei, $typ, $ist_pfad = false)
+{
     while (ob_get_level()) {
         ob_end_clean();
     }
     nocache_headers();
-    header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    header('Content-Type: ' . $typ);
     header('Content-Disposition: attachment; filename="' . $datei . '"');
-    header('Content-Length: ' . filesize($tmp));
+    header('Content-Length: ' . ($ist_pfad ? filesize($inhalt_oder_pfad) : strlen($inhalt_oder_pfad)));
     header('X-Content-Type-Options: nosniff');
-    readfile($tmp);
-    @unlink($tmp);
+    if ($ist_pfad) {
+        readfile($inhalt_oder_pfad);
+        @unlink($inhalt_oder_pfad);
+    } else {
+        echo $inhalt_oder_pfad;
+    }
     exit;
+}
+
+function tsvp_action_besch_erstellen($u)
+{
+    global $wpdb;
+    $zurueck = ['bereich' => 'bescheinigungen'];
+    if (!tsvp_darf_bescheinigungen($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $art    = sanitize_key(tsvp_post('art'));
+    $format = tsvp_post('format') === 'word' ? 'word' : 'pdf';
+    if (!isset(tsvp_besch_arten()[$art])) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    }
+    if ($format === 'word' && !is_file(tsvp_besch_vorlage_pfad($art))) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_keine_vorlage']);
+    }
+    // Ausgewählte Mitglieder: Liste (ids[]) + ggf. noch im Suchfeld stehende Auswahl „… · #id“
+    $ids = array_map('absint', (array) ($_POST['ids'] ?? []));
+    if (preg_match('/#(\d+)\s*$/', (string) tsvp_post('mitglied'), $m)) {
+        $ids[] = (int) $m[1];
+    }
+    $ids = array_slice(array_values(array_unique(array_filter($ids))), 0, 100);
+    $personen = [];
+    foreach ($ids as $id) {
+        if ($p = tsvp_besch_mitglied($id)) {
+            $personen[] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr];
+        }
+    }
+    if (!$personen) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_kein_mitglied', 'art' => $art]);
+    }
+    foreach ($personen as $w) {
+        $wpdb->insert(tsvp_t('bescheinigungen'), [
+            'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'],
+            'erstellt_von' => (int) $u->id, 'created_at' => current_time('mysql', true),
+        ]);
+    }
+    $titel = tsvp_besch_arten()[$art][1];
+    if ($format === 'pdf') {
+        $datei = count($personen) === 1 ? $titel . '_' . tsvp_besch_dateiname($personen[0]) . '.pdf'
+            : $titel . '_' . count($personen) . '_Personen_' . wp_date('Y-m-d', time()) . '.pdf';
+        tsvp_besch_senden(tsvp_besch_pdf($art, $personen), $datei, 'application/pdf');
+    }
+    // Word: eine Datei direkt, mehrere als ZIP
+    $dateien = [];
+    foreach ($personen as $w) {
+        $w['BEITRAGSSATZ'] = $w['BEITRAGSSATZ'];
+        $dateien[$titel . '_' . tsvp_besch_dateiname($w) . '.docx'] = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $w);
+    }
+    $docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (count($dateien) === 1) {
+        tsvp_besch_senden(reset($dateien), key($dateien), $docx, true);
+    }
+    $zipdatei = wp_tempnam('bescheinigungen.zip');
+    $zip = new ZipArchive();
+    $zip->open($zipdatei, ZipArchive::OVERWRITE);
+    foreach ($dateien as $n => $pfad) {
+        $zip->addFile($pfad, $n);
+    }
+    $zip->close();
+    foreach ($dateien as $pfad) {
+        @unlink($pfad);
+    }
+    tsvp_besch_senden($zipdatei, $titel . '_' . count($dateien) . '_Personen_' . wp_date('Y-m-d', time()) . '.zip', 'application/zip', true);
 }
 
 /** Vorlage herunterladen (zum Prüfen/Anpassen in Word). */
@@ -341,11 +404,12 @@ function tsvp_view_bescheinigungen($u)
     }
     ?>
     <div class="tsvp-pagehead"><div><h2>Bescheinigungen</h2>
-        <p class="tsvp-muted">Mitglied suchen, Art wählen – das fertige Word-Dokument wird heruntergeladen.</p></div></div>
+        <p class="tsvp-muted">Art wählen, ein oder mehrere Mitglieder hinzufügen – das fertige PDF (oder Word) wird heruntergeladen.</p></div></div>
 
-    <?php if (!$stand || $fehlt) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">Bitte zuerst unten unter <strong>„Einstellungen“</strong>
-            <?php echo !$stand ? 'den Mitglieder-Export aus MeinVerein' : ''; ?><?php echo !$stand && $fehlt ? ' und ' : ''; ?><?php echo $fehlt ? 'die Vorlage(n) „' . esc_html(implode('“, „', $fehlt)) . '“' : ''; ?> hochladen.</div>
+    <?php if (!$stand) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Bitte zuerst unten unter <strong>„Einstellungen“</strong> den Mitglieder-Export aus MeinVerein hochladen.</div>
+    <?php elseif ($fehlt) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Unter <strong>„Einstellungen“</strong> fehlen noch Vorlagen (<?php echo esc_html(implode(', ', $fehlt)); ?>). Daraus kommen Unterschrift und Fußzeile mit Bankverbindung – ohne sie fehlen diese im PDF, und Word geht nicht.</div>
     <?php endif; ?>
 
     <form method="post" class="tsvp-card tsvp-form tsvp-besch" target="_blank" data-besch>
@@ -355,21 +419,34 @@ function tsvp_view_bescheinigungen($u)
                 <select name="art" data-besch-art>
                     <?php foreach ($arten as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a[0]); ?></option><?php endforeach; ?>
                 </select></label>
-            <label>Mitglied
-                <input type="text" name="mitglied" list="tsvp-mitglieder" required autocomplete="off" placeholder="Nachnamen eintippen …" data-besch-mitglied>
+            <label>Mitglied hinzufügen
+                <span class="tsvp-besch__suche">
+                    <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen …" data-besch-mitglied>
+                    <button type="button" class="tsvp-btn tsvp-btn--sm" data-besch-add>Hinzufügen</button>
+                </span>
                 <datalist id="tsvp-mitglieder">
                     <?php foreach ((array) $mitglieder as $m) : ?>
                         <option value="<?php echo esc_attr($m->nachname . ', ' . $m->vorname . ($m->geburtstag ? ' · geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : '') . ($m->ort ? ' · ' . $m->ort : '') . ' · #' . $m->id); ?>"></option>
                     <?php endforeach; ?>
                 </datalist></label>
         </div>
+        <div class="tsvp-besch__liste" data-besch-liste hidden>
+            <div class="tsvp-besch__listekopf"><strong data-besch-zahl></strong><button type="button" class="tsvp-linkbtn" data-besch-leeren>Liste leeren</button></div>
+            <ul></ul>
+        </div>
 
         <div class="tsvp-besch__extra" data-besch-fuer="fz">
             <label>Anrede im Text („… dass für <em>Frau</em> …“)
                 <select name="anrede"><option value="Frau">Frau</option><option value="Herrn">Herrn</option><option value="">ohne Anrede</option></select></label>
+            <p class="tsvp-small tsvp-muted">Bei mehreren Personen gilt die Anrede für alle – sonst einzeln erstellen oder „ohne Anrede“ wählen.</p>
         </div>
 
         <div class="tsvp-besch__extra" data-besch-fuer="mitglied">
+            <div class="tsvp-besch__grid">
+                <label class="tsvp-check"><input type="checkbox" name="abteilung_nennen" value="1" checked> Abteilung nennen („… in der Abteilung Turnen.“)</label>
+                <label>Abteilung abweichend <small>optional</small>
+                    <input type="text" name="abteilung_text" placeholder="sonst wie in MeinVerein (Ebene 1)"></label>
+            </div>
             <div class="tsvp-besch__grid tsvp-besch__grid--3">
                 <label>Beitrag für das Jahr
                     <input type="number" name="jahr" min="2000" max="2100" value="<?php echo esc_attr(wp_date('Y', time())); ?>"></label>
@@ -379,11 +456,15 @@ function tsvp_view_bescheinigungen($u)
                     <input type="text" name="eingezogen" placeholder="Februar <?php echo esc_attr(wp_date('Y', time())); ?>"></label>
             </div>
             <label class="tsvp-check"><input type="checkbox" name="ohne_beitrag" value="1"> Satz zum Beitrag weglassen</label>
-            <p class="tsvp-small tsvp-muted">Ohne Eingabe nimmt das Portal den Vereinsbeitrag nach Alter (85 / 95 / 115 €). Bei Eltern-Kind-Turnen oder Abteilungsbeiträgen bitte den Betrag eintragen.</p>
+            <p class="tsvp-small tsvp-muted">Ohne Eingabe nimmt das Portal je Person den Vereinsbeitrag nach Alter (85 / 95 / 115 €). Ein eingetragener Betrag gilt für alle ausgewählten Personen.</p>
         </div>
 
         <div class="tsvp-besch__fuss">
-            <button class="tsvp-btn tsvp-btn--primary" type="submit"<?php disabled(!$stand); ?>>Dokument erstellen</button>
+            <select name="format" class="tsvp-besch__format" aria-label="Format">
+                <option value="pdf">als PDF</option>
+                <option value="word">als Word-Datei</option>
+            </select>
+            <button class="tsvp-btn tsvp-btn--primary" type="submit" data-besch-los<?php disabled(!$stand); ?>>Dokument erstellen</button>
             <?php if ($stand) : ?><span class="tsvp-small tsvp-muted"><?php echo (int) $stand['anzahl']; ?> Mitglieder · Stand <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?></span><?php endif; ?>
         </div>
     </form>
