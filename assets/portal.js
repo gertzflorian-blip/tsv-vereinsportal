@@ -754,6 +754,11 @@
             });
             b.form.querySelector('[value=pdf]').addEventListener('click', function () { b.form.setAttribute('target', '_blank'); });
         });
+        root.querySelectorAll('[data-besch-loeschen]').forEach(function (b) {
+            b.addEventListener('click', function (e) {
+                if (!window.confirm('Eintrag für ' + b.getAttribute('data-besch-loeschen') + ' aus „Zuletzt erstellt“ löschen?')) { e.preventDefault(); }
+            });
+        });
         root.querySelectorAll('[data-besch-einst-auf]').forEach(function (a) {
             a.addEventListener('click', function () { var d = root.querySelector('#tsvp-besch-einst'); if (d) d.open = true; });
         });

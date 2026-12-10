@@ -299,6 +299,17 @@ function tsvp_besch_werte_aus_verlauf($v)
     return $w + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
 }
 
+/** Eintrag aus „Zuletzt erstellt“ löschen. */
+function tsvp_action_besch_loeschen($u)
+{
+    global $wpdb;
+    if (!tsvp_darf_bescheinigungen($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $wpdb->delete(tsvp_t('bescheinigungen'), ['id' => absint(tsvp_post('id'))]);
+    tsvp_redirect(['bereich' => 'bescheinigungen', 'tsvp_msg' => 'besch_geloescht']);
+}
+
 /** Eintrag aus „Zuletzt erstellt“ erneut herunterladen oder per E-Mail senden. */
 function tsvp_action_besch_erneut($u)
 {
@@ -621,12 +632,17 @@ function tsvp_view_bescheinigungen($u)
             <?php foreach ($verlauf as $v) : ?>
                 <li><div><span><?php echo esc_html($v->name); ?></span>
                     <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></div>
-                    <form method="post" class="tsvp-besch__erneut" target="_blank">
+                    <div class="tsvp-besch__erneut"><form method="post" target="_blank">
                         <?php tsvp_form_fields('besch_erneut'); ?>
                         <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
                         <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" name="format" value="pdf">Herunterladen</button>
                         <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" name="format" value="mail" data-besch-erneut-mail="<?php echo esc_attr($v->name); ?>">Senden</button>
-                    </form></li>
+                    </form>
+                    <form method="post">
+                        <?php tsvp_form_fields('besch_loeschen'); ?>
+                        <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
+                        <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-besch__weg" type="submit" data-besch-loeschen="<?php echo esc_attr($v->name); ?>">Löschen</button>
+                    </form></div></li>
             <?php endforeach; ?>
         </ul>
     </details>

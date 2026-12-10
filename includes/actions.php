@@ -69,7 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
-        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'vertrag_erinnern',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'vertrag_erinnern',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
