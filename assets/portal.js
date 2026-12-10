@@ -677,6 +677,22 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
+    // Bescheinigungen: Zusatzfelder je nach Art ein-/ausblenden
+    (function () {
+        var f = root.querySelector('[data-besch]');
+        if (!f) return;
+        var art = f.querySelector('[data-besch-art]');
+        function zeigen() {
+            f.querySelectorAll('[data-besch-fuer]').forEach(function (el) {
+                var an = el.getAttribute('data-besch-fuer') === art.value;
+                el.hidden = !an;
+                el.querySelectorAll('input, select').forEach(function (i) { i.disabled = !an; });
+            });
+        }
+        art.addEventListener('change', zeigen);
+        zeigen();
+    })();
+
     // Höhe der Kopfzeile merken, damit die Navigation darunter kleben bleibt
     var head = root.querySelector('.tsvp-header');
     function setHeaderHoehe() {

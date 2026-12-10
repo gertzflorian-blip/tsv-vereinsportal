@@ -52,6 +52,14 @@ function tsvp_notice()
         'alt_geloescht_mehr'   => ['ok', 'Die ausgewählten Einträge wurden gelöscht.'],
         'aufn_sammel_status'   => ['ok', 'Status der ausgewählten Anträge aktualisiert.'],
         'aufn_sammel_geloescht'=> ['ok', 'Die ausgewählten Anträge wurden gelöscht.'],
+        'besch_import_ok'      => ['ok', 'Mitgliederliste aktualisiert.'],
+        'besch_import_datei'   => ['err', 'Bitte den Excel-Export (.xlsx) aus MeinVerein auswählen.'],
+        'besch_import_leer'    => ['err', 'In der Datei wurden keine Mitglieder gefunden.'],
+        'besch_import_spalten' => ['err', 'Die Spalten „Nachname“ und „Vorname“ fehlen – ist das der Export „Aktuelle Mitglieder“?'],
+        'besch_vorlage_ok'     => ['ok', 'Vorlage gespeichert.'],
+        'besch_vorlage_datei'  => ['err', 'Bitte eine Word-Datei (.docx) auswählen.'],
+        'besch_keine_vorlage'  => ['err', 'Für diese Bescheinigung ist noch keine Vorlage hochgeladen.'],
+        'besch_kein_mitglied'  => ['err', 'Bitte ein Mitglied aus der Vorschlagsliste auswählen.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],
         'foto_geloescht'       => ['ok', 'Foto entfernt.'],
@@ -251,6 +259,9 @@ function tsvp_menu($u)
     if (tsvp_darf_todos($u)) {
         $m['todos'] = "ToDo's";
     }
+    if (function_exists('tsvp_darf_bescheinigungen') && tsvp_darf_bescheinigungen($u)) {
+        $m['bescheinigungen'] = 'Bescheinigungen';
+    }
     if (tsvp_darf_verwalten($u)) {
         // Abteilungsleitungen verwalten hier nur ihre Übungsleitungen – daher dort „Übungsleiter“
         $m['verwaltung'] = tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter';
@@ -362,6 +373,9 @@ function tsvp_view_app($u)
             case 'todos':
                 tsvp_view_todos($u);
                 break;
+            case 'bescheinigungen':
+                tsvp_view_bescheinigungen($u);
+                break;
             default:
                 tsvp_view_start($u);
         }
@@ -382,6 +396,7 @@ function tsvp_nav_icon($key)
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
         'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+        'bescheinigungen' => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
         'todos'        => '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.2l2.6 2.6L16 9.4"/>',
         'anliegen'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8h7M8.5 11.5h4.5"/>',
         'hilfe'        => '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',

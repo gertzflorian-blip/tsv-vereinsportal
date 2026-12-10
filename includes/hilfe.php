@@ -217,6 +217,13 @@ function tsvp_view_hilfe($u)
             ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
         ], false, '', 'vorstand');
 
+        tsvp_hilfe_abschnitt('Bescheinigungen', [
+            ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: Art wählen (Mitgliedsbescheinigung oder Anforderung erweitertes Führungszeugnis), Nachnamen eintippen, Mitglied aus der Liste wählen, <strong>„Dokument erstellen“</strong>. Das fertige Word-Dokument wird heruntergeladen.'],
+            ['Beitrag', 'Bei der Mitgliedsbescheinigung wird der Beitrag nach Alter eingesetzt (85 / 95 / 115 €). Abweichende Beträge (z. B. Eltern-Kind) einfach eintragen, oder den Satz weglassen.'],
+            ['Mitgliederliste', 'Unter <strong>„Einstellungen“</strong> ab und zu den Export „Aktuelle Mitglieder“ aus MeinVerein hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift und Abteilung.'],
+            ['Vorlagen', 'Die Word-Vorlagen mit Briefkopf und Unterschrift werden einmalig unter „Einstellungen“ hochgeladen und lassen sich dort auch wieder herunterladen und anpassen.'],
+        ], false, '', 'vorstand');
+
         tsvp_hilfe_abschnitt('Archiv „altes System“', [
             ['Wo?', 'Unter <strong>Abrechnungen → Archiv</strong> stehen die Abrechnungen, Auszahlungsanträge und Kursabrechnungen aus den bisherigen Online-Formularen.'],
             ['Überweisen', 'Im Eintrag <strong>„Als überwiesen markieren“</strong> (Kurse: „Als verbucht markieren“). Die Person bekommt wie bisher eine E-Mail. Das alte Dashboard zeigt den neuen Status ebenfalls.'],

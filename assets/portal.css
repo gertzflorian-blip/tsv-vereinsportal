@@ -1247,3 +1247,25 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (min-width: 701px) {
     .tsvp .tsvp-list .tsvp-tag { box-sizing: border-box; width: 8.2rem; text-align: center; white-space: nowrap; }
 }
+
+/* Bescheinigungen */
+.tsvp .tsvp-besch { display: grid; gap: 1rem; }
+.tsvp .tsvp-besch__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .9rem 1rem; }
+.tsvp .tsvp-besch__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tsvp .tsvp-besch label, .tsvp .tsvp-besch__box label { margin: 0; }
+.tsvp .tsvp-besch label em { font-style: normal; font-weight: 700; }
+.tsvp .tsvp-besch__extra { display: grid; gap: .6rem; padding: .9rem 1rem; border-radius: 10px; background: var(--tsvp-bg, #f4f7fb); }
+.tsvp .tsvp-besch__extra p { margin: 0; }
+.tsvp .tsvp-besch__fuss { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+.tsvp .tsvp-besch__fuss .tsvp-btn { margin: 0; }
+.tsvp .tsvp-besch__einst { margin-top: 1rem; }
+.tsvp .tsvp-besch__einst summary { cursor: pointer; }
+.tsvp .tsvp-besch__einstgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 .6rem; }
+.tsvp .tsvp-besch__box { display: flex; flex-direction: column; gap: .5rem; padding: .9rem 1rem; border: 1px solid var(--tsvp-line); border-radius: 10px; }
+.tsvp .tsvp-besch__box h4 { margin: 0; font-size: .95rem; }
+.tsvp .tsvp-besch__box p { margin: 0; }
+.tsvp .tsvp-besch__box .tsvp-btn { margin: auto 0 0; align-self: flex-start; }
+@media (max-width: 800px) {
+    .tsvp .tsvp-besch__grid, .tsvp .tsvp-besch__grid--3, .tsvp .tsvp-besch__einstgrid { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-besch__fuss .tsvp-btn { width: 100%; }
+}

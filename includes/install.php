@@ -297,6 +297,31 @@ function tsvp_install()
         KEY todo_id (todo_id)
     ) $c;");
 
+    dbDelta("CREATE TABLE " . tsvp_t('mitglieder') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        nr int(10) unsigned NOT NULL DEFAULT 0,
+        nachname varchar(120) NOT NULL DEFAULT '',
+        vorname varchar(120) NOT NULL DEFAULT '',
+        geburtstag date NULL,
+        strasse varchar(190) NOT NULL DEFAULT '',
+        plz varchar(10) NOT NULL DEFAULT '',
+        ort varchar(120) NOT NULL DEFAULT '',
+        abteilung varchar(120) NOT NULL DEFAULT '',
+        mitglied_bis date NULL,
+        PRIMARY KEY  (id),
+        KEY nachname (nachname)
+    ) $c;");
+
+    dbDelta("CREATE TABLE " . tsvp_t('bescheinigungen') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        art varchar(20) NOT NULL DEFAULT '',
+        mitglied_nr int(10) unsigned NOT NULL DEFAULT 0,
+        name varchar(190) NOT NULL DEFAULT '',
+        erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id)
+    ) $c;");
+
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
     tsvp_migration_al_antraege();
