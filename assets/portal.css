@@ -1242,3 +1242,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-vertrag-erinnern span { flex: 1 1 260px; }
 .tsvp .tsvp-vertrag-erinnern .tsvp-btn { margin: 0; background: #fff; }
 .tsvp .tsvp-vertrag-erinnern small { flex-basis: 100%; }
+
+/* Listen: alle Kategorie-Schildchen gleich breit, damit die Texte daneben bündig untereinander stehen */
+@media (min-width: 701px) {
+    .tsvp .tsvp-list .tsvp-tag { box-sizing: border-box; width: 8.2rem; text-align: center; white-space: nowrap; }
+}
