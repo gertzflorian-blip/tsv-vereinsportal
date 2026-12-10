@@ -855,3 +855,29 @@ function tsvp_aufnahme_aktionen($u, $e)
     }
     echo '</div>';
 }
+
+/** Für die Startseite: wie viele Aufnahmeanträge warten auf $u? [anzahl, text, filter] oder null. */
+function tsvp_aufnahme_start_hinweis($u)
+{
+    if (!tsvp_darf_aufnahmen($u)) {
+        return null;
+    }
+    $alle = array_filter(tsvp_aufnahme_alle(), function ($e) use ($u) { return tsvp_kann_aufnahme_sehen($u, $e); });
+    if (tsvp_is_vorstand($u)) {
+        $neu = count(array_filter($alle, function ($e) { return ($e['status'] ?? 'neu') === 'neu' && !tsvp_aufnahme_wartet($e); }));
+        $wartet = count(array_filter($alle, function ($e) { return ($e['status'] ?? 'neu') === 'neu' && tsvp_aufnahme_wartet($e); }));
+        if (!$neu && !$wartet) {
+            return null;
+        }
+        $text = $neu
+            ? ($neu === 1 ? 'Es gibt 1 neuen Aufnahmeantrag zu bearbeiten' : 'Es gibt ' . $neu . ' neue Aufnahmeanträge zu bearbeiten')
+            : 'Keine neuen Aufnahmeanträge zu bearbeiten';
+        $zusatz = $wartet ? ($wartet === 1 ? '1 weiterer wartet noch auf die Abteilungsleitung' : $wartet . ' weitere warten noch auf die Abteilungsleitung') : 'Bereits von den Abteilungen freigegeben';
+        return [$neu, $text, $zusatz, $neu ? 'neu' : 'wartet'];
+    }
+    $offen = count(array_filter($alle, function ($e) use ($u) { return tsvp_aufnahme_al_status($u, $e) === 'ausstehend'; }));
+    if (!$offen) {
+        return null;
+    }
+    return [$offen, $offen === 1 ? 'Es gibt 1 neuen Aufnahmeantrag zum Freigeben' : 'Es gibt ' . $offen . ' neue Aufnahmeanträge zum Freigeben', 'Für deine Abteilung – bitte prüfen und freigeben', 'ausstehend'];
+}

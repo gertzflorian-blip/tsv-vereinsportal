@@ -1085,3 +1085,23 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-fotokarte { align-items: flex-start; gap: 14px; }
     .tsvp .tsvp-avatar--gross { width: 64px; height: 64px; font-size: 1.6rem; }
 }
+
+/* Startseite: Hinweis auf neue Aufnahmeanträge */
+.tsvp .tsvp-tag--aufn { background: #e8eefc; color: #2b4fa0; }
+.tsvp .tsvp-aufn-hinweis > a { background: #f5f9ff; }
+.tsvp .tsvp-aufn-hinweis.is-ruhig > a { background: transparent; }
+.tsvp .tsvp-aufn-zahl { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--tsvp-accent); color: #fff; font-weight: 800; font-size: .95rem; }
+
+/* Archiv altes System */
+.tsvp .tsvp-alt-intro { margin: .25rem 0 1rem; }
+.tsvp .tsvp-alt-arten { margin-bottom: 1rem; }
+.tsvp .tsvp-alt-filter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .8rem; }
+.tsvp .tsvp-alt-filter input[type=search] { flex: 1 1 220px; margin: 0; }
+.tsvp .tsvp-alt-filter select { margin: 0; width: auto; min-width: 150px; }
+.tsvp .tsvp-alt-monat { margin-bottom: .8rem; }
+.tsvp .tsvp-alt-sigs { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 1rem; }
+.tsvp .tsvp-alt-sig { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
+.tsvp .tsvp-alt-sig span { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tsvp-muted); }
+.tsvp .tsvp-alt-sig img { width: 240px; max-width: 100%; height: 90px; object-fit: contain; object-position: left center; background: #fff; border: 1px solid var(--tsvp-line); border-radius: 8px; padding: 6px; }
+.tsvp .tsvp-alt-sig em { color: var(--tsvp-muted); font-size: .9rem; }
+@media (max-width: 640px) { .tsvp .tsvp-alt-filter select { flex: 1 1 45%; min-width: 0; } }

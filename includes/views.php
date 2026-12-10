@@ -453,6 +453,7 @@ function tsvp_view_start($u)
         ));
     }
     $reg_offen = tsvp_registrierungen_offen($u);
+    $aufn_hinweis = tsvp_in_ansicht($u) && tsvp_is_vorstand($u) ? null : tsvp_aufnahme_start_hinweis($u);
     $mein_vertrag_offen = empty($u->ansicht) ? $wpdb->get_var($wpdb->prepare(
         "SELECT id FROM $ver WHERE benutzer_id = %d AND status = 'ul_offen' ORDER BY id DESC LIMIT 1",
         $u->id
@@ -525,7 +526,7 @@ function tsvp_view_start($u)
             <span>Mir ausgezahlt <?php echo esc_html(current_time('Y')); ?></span><strong><?php echo esc_html(tsvp_money($meine_summe)); ?></strong>
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
-            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen) + count($reg_offen); ?>
+            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen) + count($reg_offen) + ($aufn_hinweis ? (int) $aufn_hinweis[0] : 0); ?>
             <div class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>">
                 <span>Warten auf deine Prüfung</span><strong><?php echo $n_pruefen; ?></strong>
             </div>
@@ -540,7 +541,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_darf_verwalten($u)) : ?>
         <section class="tsvp-section">
             <h3>Zu prüfen</h3>
-            <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen && !$reg_offen) : ?>
+            <?php if (!$pruefen && !$eigene_offen && !$antraege_pruefen && !$kurse_pruefen && !$vertraege_pruefen && !$reg_offen && !$aufn_hinweis) : ?>
                 <?php tsvp_empty('Alles erledigt', 'Gerade wartet nichts auf deine Freigabe.'); ?>
             <?php else : ?>
                 <ul class="tsvp-list">
@@ -568,6 +569,13 @@ function tsvp_view_start($u)
                             <span class="tsvp-list__end"><?php echo esc_html(tsvp_money($r->betrag)); ?></span>
                         </a></li>
                     <?php endforeach; ?>
+                    <?php if ($aufn_hinweis) : ?>
+                        <li class="tsvp-aufn-hinweis<?php echo $aufn_hinweis[0] ? '' : ' is-ruhig'; ?>"><a href="<?php echo tsvp_link(['bereich' => 'aufnahmen', 'filter' => $aufn_hinweis[3]]); ?>">
+                            <span class="tsvp-tag tsvp-tag--aufn">Aufnahmen</span>
+                            <span class="tsvp-list__main"><strong><?php echo esc_html($aufn_hinweis[1]); ?></strong><small><?php echo esc_html($aufn_hinweis[2]); ?></small></span>
+                            <span class="tsvp-list__end"><?php echo $aufn_hinweis[0] ? '<span class="tsvp-aufn-zahl">' . (int) $aufn_hinweis[0] . '</span>' : 'Ansehen'; ?></span>
+                        </a></li>
+                    <?php endif; ?>
                     <?php foreach ($reg_offen as $r) : ?>
                         <li><a href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]); ?>">
                             <span class="tsvp-tag tsvp-tag--reg">Registrierung</span>
@@ -663,11 +671,14 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
         'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
         'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
     ];
+    if (tsvp_darf_altsystem($u)) {
+        $teile['alt'] = '<span class="tsvp-seg__lang">Archiv (altes System)</span><span class="tsvp-seg__kurz">Archiv</span>';
+    }
     echo '<div class="tsvp-seg" role="tablist">';
     foreach ($teile as $k => $l) {
         printf(
             '<a href="%s" class="%s"%s>%s</a>',
-            tsvp_link(['bereich' => $k]),
+            tsvp_link($k === 'alt' ? ['bereich' => 'abrechnungen', 'tab' => 'alt'] : ['bereich' => $k]),
             $k === $aktiv ? 'is-active' : '',
             $k === $aktiv ? ' aria-current="page"' : '',
             $l
@@ -678,6 +689,16 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
 
 function tsvp_view_abrechnungen($u)
 {
+    if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u)) {
+        ?>
+        <div class="tsvp-pagehead"><div><h2>Abrechnungen</h2><p class="tsvp-muted">Archiv aus den bisherigen Online-Formularen.</p></div></div>
+        <?php
+        if (empty($_GET['alt'])) {
+            tsvp_abrechnung_umschalter($u, 'alt');
+        }
+        tsvp_view_altsystem($u);
+        return;
+    }
     if (!empty($_GET['neu'])) {
         tsvp_view_abrechnung_form($u);
         return;

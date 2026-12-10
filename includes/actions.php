@@ -942,6 +942,9 @@ function tsvp_handle_download()
     }
     $art = sanitize_key($_GET['tsvp_datei']);
     $id  = absint($_GET['id'] ?? 0);
+    if ($art === 'altanhang') {
+        tsvp_alt_anhang_ausliefern($u);
+    }
     if ($art === 'foto') {
         tsvp_foto_ausliefern($u, $id);   // eigene Cache-Header, beendet die Anfrage
     }
