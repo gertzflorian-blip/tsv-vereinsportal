@@ -450,7 +450,7 @@ function tsvp_action_aufnahme_erinnern($u)
     $n = 0;
     foreach ($adressen as $an => $sports) {
         global $wpdb;
-        $vorname = (string) $wpdb->get_var($wpdb->prepare('SELECT vorname FROM ' . tsvp_t('benutzer') . ' WHERE email = %s LIMIT 1', $an));
+        $vorname = (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM ' . tsvp_t('benutzer') . ' WHERE email = %s LIMIT 1', $an));
         $ok = tsvp_mail($an, 'Erinnerung: Aufnahmeantrag wartet auf deine Freigabe – ' . ($e['name'] ?? ''), [
             'titel'  => 'Aufnahmeantrag wartet auf deine Freigabe',
             'name'   => $vorname,

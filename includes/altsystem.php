@@ -320,7 +320,7 @@ function tsvp_action_alt_status($u)
     $json['status'] = $neu;
     if ($neu === 'ueberwiesen') {
         $json['ueberwiesen_am'] = current_time('c');
-        $json['ueberwiesen_durch'] = trim($u->vorname . ' ' . $u->nachname) . ' (Vereinsportal)';
+        $json['ueberwiesen_durch'] = $u->name . ' (Vereinsportal)';
     } else {
         unset($json['ueberwiesen_am'], $json['ueberwiesen_durch']);
     }
