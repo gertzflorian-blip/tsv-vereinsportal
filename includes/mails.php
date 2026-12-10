@@ -108,11 +108,6 @@ function tsvp_mail_html($m)
         </tr></table>
     </td></tr>
     <tr><td style="height:4px;background:<?php echo $balken; ?>;font-size:0;line-height:0;">&nbsp;</td></tr>
-    <?php if ($noreply) : ?>
-    <tr><td style="padding:8px 20px;background:#fff4d6;border-bottom:1px solid #f0d78c;font-size:13px;font-weight:600;color:#7a5200;text-align:center;">
-        ✉ Automatische Nachricht – bitte nicht auf diese E‑Mail antworten
-    </td></tr>
-    <?php endif; ?>
     <tr><td style="padding:24px 20px 8px;">
         <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#173a6b;"><?php echo esc_html($m['titel']); ?></h1>
         <?php if (!empty($m['name'])) : ?><p style="margin:0 0 12px;font-size:15px;line-height:1.55;">Hallo <?php echo esc_html($m['name']); ?>,</p><?php endif; ?>
