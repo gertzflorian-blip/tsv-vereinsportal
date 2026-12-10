@@ -759,6 +759,26 @@
                 if (!window.confirm('Eintrag für ' + b.getAttribute('data-besch-loeschen') + ' aus „Zuletzt erstellt“ löschen?')) { e.preventDefault(); }
             });
         });
+        var weg = root.querySelector('[data-besch-weg]');
+        if (weg) {
+            var wahl = root.querySelectorAll('[data-besch-wahl]');
+            var alle = weg.querySelector('[data-besch-alle]');
+            var sammel = weg.querySelector('[data-besch-sammel]');
+            var zaehlenWeg = function () {
+                var n = Array.prototype.filter.call(wahl, function (c) { return c.checked; }).length;
+                sammel.disabled = n === 0;
+                sammel.textContent = n ? n + ' löschen' : 'Ausgewählte löschen';
+                alle.checked = n > 0 && n === wahl.length;
+                alle.indeterminate = n > 0 && n < wahl.length;
+            };
+            wahl.forEach(function (c) { c.addEventListener('change', zaehlenWeg); });
+            alle.addEventListener('change', function () { wahl.forEach(function (c) { c.checked = alle.checked; }); zaehlenWeg(); });
+            weg.addEventListener('submit', function (e) {
+                var n = Array.prototype.filter.call(wahl, function (c) { return c.checked; }).length;
+                if (!window.confirm(n === 1 ? '1 Eintrag aus „Zuletzt erstellt“ löschen?' : n + ' Einträge aus „Zuletzt erstellt“ löschen?')) { e.preventDefault(); }
+            });
+            zaehlenWeg();
+        }
         root.querySelectorAll('[data-besch-einst-auf]').forEach(function (a) {
             a.addEventListener('click', function () { var d = root.querySelector('#tsvp-besch-einst'); if (d) d.open = true; });
         });

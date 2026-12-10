@@ -218,7 +218,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Bescheinigungen', [
-            ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: eine oder beide Bescheinigungen ankreuzen, unter <strong>„Für“</strong> Nachnamen eintippen und Person auswählen (auch mehrere). Dann <strong>„PDF herunterladen“</strong> oder <strong>„Per E-Mail senden“</strong> – jede Person bekommt ihre eigenen Dokumente, per E-Mail alle in einer Mail.'],
+            ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: eine oder beide Bescheinigungen ankreuzen, unter <strong>„Für“</strong> Nachnamen eintippen und Person auswählen (auch mehrere). Dann <strong>„PDF herunterladen“</strong> oder <strong>„Per E-Mail senden“</strong> – jede Person bekommt ihre eigenen Dokumente, per E-Mail alle in einer Mail. Unter <strong>„Zuletzt erstellt“</strong> lassen sich Bescheinigungen mit dem Ausstellungsdatum erneut herunterladen oder senden und Einträge löschen (auch mehrere über die Kästchen).'],
             ['Anpassen', 'Automatisch: Abteilung aus MeinVerein und Beitrag nach Alter. Abweichungen, Anrede oder Word statt PDF unter <strong>„Angaben anpassen“</strong>.'],
             ['Einstellungen', 'Unten unter <strong>„Einstellungen“</strong> die Mitgliederliste aus MeinVerein (ab und zu neu) und einmalig die beiden Word-Vorlagen hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.'],
         ], false, '', 'vorstand');

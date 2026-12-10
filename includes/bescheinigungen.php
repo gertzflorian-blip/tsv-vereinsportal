@@ -306,8 +306,11 @@ function tsvp_action_besch_loeschen($u)
     if (!tsvp_darf_bescheinigungen($u)) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
-    $wpdb->delete(tsvp_t('bescheinigungen'), ['id' => absint(tsvp_post('id'))]);
-    tsvp_redirect(['bereich' => 'bescheinigungen', 'tsvp_msg' => 'besch_geloescht']);
+    $ids = array_filter(array_map('absint', array_merge((array) ($_POST['ids'] ?? []), [tsvp_post('id')])));
+    foreach (array_unique($ids) as $id) {
+        $wpdb->delete(tsvp_t('bescheinigungen'), ['id' => $id]);
+    }
+    tsvp_redirect(['bereich' => 'bescheinigungen', 'tsvp_msg' => 'besch_geloescht', 'verlauf' => 1]);
 }
 
 /** Eintrag aus „Zuletzt erstellt“ erneut herunterladen oder per E-Mail senden. */
@@ -546,7 +549,7 @@ function tsvp_view_bescheinigungen($u)
     $arten  = tsvp_besch_arten();
     $art    = isset($_GET['art'], $arten[$_GET['art']]) ? $_GET['art'] : 'mitglied';
     $mitglieder = $stand ? $wpdb->get_results('SELECT id, nachname, vorname, geburtstag, ort, email FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname') : [];
-    $verlauf = $wpdb->get_results('SELECT b.*, u.name AS von FROM ' . tsvp_t('bescheinigungen') . ' b LEFT JOIN ' . tsvp_t('benutzer') . ' u ON u.id = b.erstellt_von ORDER BY b.id DESC LIMIT 10');
+    $verlauf = $wpdb->get_results('SELECT b.*, u.name AS von FROM ' . tsvp_t('bescheinigungen') . ' b LEFT JOIN ' . tsvp_t('benutzer') . ' u ON u.id = b.erstellt_von ORDER BY b.id DESC LIMIT 50');
     $fehlt = [];
     foreach ($arten as $k => $a) {
         if (!is_file(tsvp_besch_vorlage_pfad($k))) {
@@ -626,11 +629,16 @@ function tsvp_view_bescheinigungen($u)
     </form>
 
     <?php if ($verlauf) : ?>
-    <details class="tsvp-card tsvp-besch__verlauf">
+    <details class="tsvp-card tsvp-besch__verlauf"<?php echo isset($_GET['verlauf']) ? ' open' : ''; ?>>
         <summary><strong>Zuletzt erstellt</strong></summary>
+        <form method="post" id="tsvp-besch-weg" class="tsvp-besch__wegbar" data-besch-weg>
+            <?php tsvp_form_fields('besch_loeschen'); ?>
+            <label class="tsvp-check"><input type="checkbox" data-besch-alle> Alle auswählen</label>
+            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-besch__weg" type="submit" data-besch-sammel disabled>Ausgewählte löschen</button>
+        </form>
         <ul>
             <?php foreach ($verlauf as $v) : ?>
-                <li><div><span><?php echo esc_html($v->name); ?></span>
+                <li><input type="checkbox" class="tsvp-besch__wahl" name="ids[]" value="<?php echo (int) $v->id; ?>" form="tsvp-besch-weg" data-besch-wahl aria-label="<?php echo esc_attr($v->name); ?> auswählen"><div><span><?php echo esc_html($v->name); ?></span>
                     <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></div>
                     <div class="tsvp-besch__erneut"><form method="post" target="_blank">
                         <?php tsvp_form_fields('besch_erneut'); ?>

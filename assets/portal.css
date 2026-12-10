@@ -1273,14 +1273,23 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-besch__verlauf summary, .tsvp .tsvp-besch__einst summary { cursor: pointer; }
 .tsvp .tsvp-besch__verlauf ul { list-style: none; margin: .8rem 0 0; padding: 0; }
 .tsvp .tsvp-besch__verlauf li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .55rem 0; border-top: 1px solid var(--tsvp-line); margin: 0; }
-.tsvp .tsvp-besch__verlauf li > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-besch__verlauf li > div:first-of-type { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-besch__wegbar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: .8rem 0 0; padding: .4rem 0 .5rem; }
+.tsvp .tsvp-besch__wegbar .tsvp-check { margin: 0; font-size: .88rem; }
+.tsvp .tsvp-besch__wegbar .tsvp-btn { margin: 0; white-space: nowrap; color: #b42318 !important; }
+.tsvp .tsvp-besch__wegbar .tsvp-check { white-space: nowrap; }
+.tsvp .tsvp-besch__wegbar .tsvp-btn:disabled { opacity: .45; cursor: default; }
+.tsvp .tsvp-besch__verlauf ul { margin-top: 0 !important; }
+.tsvp .tsvp-besch__wahl { width: 18px; height: 18px; margin: 0; flex: none; }
+.tsvp .tsvp-besch__verlauf li > div:first-of-type { flex: 1; }
 .tsvp .tsvp-besch__erneut { display: flex !important; flex-wrap: nowrap; gap: .4rem; flex: none; margin: 0; }
 .tsvp .tsvp-besch__erneut form { display: flex !important; flex-wrap: nowrap; gap: .4rem; margin: 0 !important; padding: 0; width: auto !important; }
 .tsvp .tsvp-besch__erneut .tsvp-btn { margin: 0 !important; white-space: nowrap; }
 .tsvp .tsvp-besch__erneut .tsvp-besch__weg { color: #b42318 !important; }
 .tsvp .tsvp-besch__erneut .tsvp-besch__weg:hover { background: #fdecea; border-color: #f4c7c3; }
 @media (max-width: 560px) {
-    .tsvp .tsvp-besch__verlauf li { flex-direction: column; align-items: stretch; }
+    .tsvp .tsvp-besch__verlauf li { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: .7rem; row-gap: .55rem; align-items: center; }
+    .tsvp .tsvp-besch__verlauf li .tsvp-besch__erneut { grid-column: 1 / -1; }
     .tsvp .tsvp-besch__erneut { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tsvp .tsvp-besch__erneut form { display: contents !important; }
     .tsvp .tsvp-besch__erneut .tsvp-btn { width: 100%; padding-left: .3rem; padding-right: .3rem; }
