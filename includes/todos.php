@@ -43,7 +43,7 @@ function tsvp_get_todo($id)
     ));
 }
 
-/** Anzahl offener ToDos von $u, die heute oder in den nächsten 2 Tagen fällig bzw. überfällig sind (für den Menüzähler). */
+/** Anzahl offener ToDos von $u, die heute oder in den nächsten 2 Tagen fällig bzw. überfällig sind, plus angeforderte Führungszeugnis-Bestätigungen (für den Menüzähler). */
 function tsvp_todos_dringend_anzahl($u)
 {
     global $wpdb;
@@ -51,7 +51,7 @@ function tsvp_todos_dringend_anzahl($u)
         return 0;
     }
     return (int) $wpdb->get_var($wpdb->prepare(
-        'SELECT COUNT(*) FROM ' . tsvp_t('todos') . " WHERE zustaendig_id = %d AND status <> 'erledigt' AND faellig IS NOT NULL AND faellig <= %s",
+        'SELECT COUNT(*) FROM ' . tsvp_t('todos') . " WHERE zustaendig_id = %d AND status <> 'erledigt' AND ((faellig IS NOT NULL AND faellig <= %s) OR fz_person > 0)",
         $u->id,
         date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
     ));
