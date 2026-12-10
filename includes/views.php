@@ -131,6 +131,7 @@ function tsvp_notice()
         'hallen_keine_al'       => ['err', 'Für diese Abteilung ist keine aktive Abteilungsleitung mit E-Mail-Adresse hinterlegt.'],
         'mail_test_ok'      => ['ok', 'Gespeichert und Test-Mail an dich verschickt – schau in dein Postfach (auch im Spam-Ordner).'],
         'fz_angefordert'    => ['ok', 'Angefordert – der Vorstand hat ein ToDo bekommen und erstellt die Bestätigung.'],
+        'person_angaben'    => ['err', 'Bitte Geburtsdatum, Straße, PLZ und Ort ausfüllen.'],
         'fz_anf_daten'      => ['err', 'Für die Bestätigung fehlen noch Geburtsdatum oder Anschrift – bitte ergänzen.'],
         'fz_anf_schon'      => ['warn', 'Die Bestätigung ist bereits angefordert und liegt beim Vorstand.'],
         'fz_erstellt'       => ['ok', 'Bestätigung erstellt – ToDo ist erledigt.'],
@@ -1849,13 +1850,13 @@ function tsvp_view_person_form($u, $id)
         ?>
         <div class="tsvp-person-angaben">
             <div class="tsvp-lizenzen__titel"><strong>Persönliche Angaben</strong>
-                <small class="tsvp-muted">Für die Bestätigung des Vereins zum erweiterten Führungszeugnis.<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
+                <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung des Vereins zum erweiterten Führungszeugnis.<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
             <div class="tsvp-person-angaben__grid">
-                <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>"></label>
+                <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
                 <label>Anrede<select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
-                <label class="tsvp-person-angaben__weit">Straße und Hausnummer<input type="text" name="strasse" maxlength="190" autocomplete="off" value="<?php echo esc_attr($pa('strasse')); ?>"></label>
-                <label class="tsvp-person-angaben__plz">PLZ<input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="off" value="<?php echo esc_attr($pa('plz')); ?>"></label>
-                <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="off" value="<?php echo esc_attr($pa('ort')); ?>"></label>
+                <label class="tsvp-person-angaben__weit">Straße und Hausnummer<input type="text" name="strasse" maxlength="190" autocomplete="off" value="<?php echo esc_attr($pa('strasse')); ?>" required></label>
+                <label class="tsvp-person-angaben__plz">PLZ<input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="off" value="<?php echo esc_attr($pa('plz')); ?>" required></label>
+                <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="off" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
             </div>
             <?php if ($p) : ?>
             <div class="tsvp-person-angaben__fz">

@@ -857,8 +857,9 @@ function tsvp_action_benutzer_speichern($u)
     ];
     // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis)
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
-    if ($geb !== '' && (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d'))) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
+    if (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d')
+        || trim((string) tsvp_post('strasse')) === '' || trim((string) tsvp_post('plz')) === '' || trim((string) tsvp_post('ort')) === '') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'person_angaben']);
     }
     $daten += [
         'geburtsdatum' => $geb !== '' ? $geb : null,
