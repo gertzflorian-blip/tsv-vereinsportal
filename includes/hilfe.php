@@ -261,6 +261,7 @@ function tsvp_view_hilfe($u)
 
         tsvp_hilfe_abschnitt('Protokolle', [
             ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung oder Vereinsratssitzung) wählen und die Datei anhängen.'],
+            ['Abteilungsleitungen informieren', 'Mit dem Haken <strong>„Alle Abteilungsleitungen per E-Mail informieren“</strong> (vorausgewählt) bekommen alle Abteilungsleitungen eine kurze E-Mail mit Link zum neuen Protokoll. Die Datei selbst bleibt geschützt im Portal.'],
             ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
         ], false, '', 'vorstand');
 
