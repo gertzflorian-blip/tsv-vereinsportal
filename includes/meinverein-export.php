@@ -47,6 +47,59 @@ function tsvp_mv_ebene2($sportart)
     return $map[$sportart] ?? '';
 }
 
+/**
+ * Bezeichnung des Beitrags in MeinVerein je Beitragsart – muss genau so heißen wie dort angelegt.
+ * Vorerst die Namen aus der Beitragsordnung (§ 12 der Satzung).
+ */
+function tsvp_mv_beitrag_name($art)
+{
+    $namen = apply_filters('tsvp_mv_beitrag_namen', [
+        85  => 'Kinder bis 13 Jahre',
+        95  => 'Jugendliche 14 bis 17 Jahre',
+        115 => 'Erwachsene ab 18 Jahren',
+        'ek_eltern' => 'Eltern-Kind-Turnen Elternteil',
+        'ek_kind'   => 'Eltern-Kind-Turnen Kind',
+    ]);
+    return $namen[$art] ?? 'Standardbeitrag';
+}
+
+/**
+ * Beitragsspalten für eine Person: regelmäßiger Jahresbeitrag (ab dem Folgejahr, fällig 01.01.)
+ * + Text zum anteiligen Erstbeitrag im Eintrittsjahr für die Notizen.
+ * $art: 'ek_eltern' | 'ek_kind' | null (dann nach Alter); $gebuehr: Aufnahmegebühr mit abrechnen.
+ */
+function tsvp_mv_beitrag($art, $geb, $beginn, $gebuehr)
+{
+    if (!preg_match('/^(\d{4})-(\d{2})/', (string) $beginn, $m)) {
+        return [[], ''];
+    }
+    $jahr  = (int) $m[1];
+    $monat = (int) $m[2];
+    if ($art === 'ek_eltern' || $art === 'ek_kind') {
+        $jb = $folge = $art === 'ek_eltern' ? 60 : 48;
+        $name = tsvp_mv_beitrag_name($art);
+    } else {
+        $jb    = $geb ? tsvp_aufnahme_grundbeitrag($geb, $jahr) : null;
+        $folge = $geb ? tsvp_aufnahme_grundbeitrag($geb, $jahr + 1) : null;
+        if ($jb === null || $folge === null) {
+            return [[], 'Beitrag: Geburtsdatum fehlt – bitte von Hand zuordnen.'];
+        }
+        $name = tsvp_mv_beitrag_name($folge);
+    }
+    $anteil = round($jb / 12 * (12 - $monat + 1), 2);
+    $erst   = $anteil + ($gebuehr ? 20 : 0);
+    $geld   = function ($x) { return number_format($x, 2, ',', '.') . ' €'; };
+    $notiz  = 'Erstbeitrag ' . $jahr . ': ' . $geld($erst) . ' (anteilig ab ' . sprintf('%02d', $monat) . '/' . $jahr
+        . ($gebuehr ? ' inkl. 20,00 € Aufnahmegebühr' : '') . ') – einmalig einziehen.';
+    return [[
+        'Beitrag (Bezeichnung)' => $name,
+        'Beitrag (Typ)'         => 'Standardbeitrag',
+        'Beitrag (Betrag)'      => $folge,
+        'Beitrag (Zeitraum)'    => 'Jährlich',
+        'Beitrag (Fälligkeit)'  => sprintf('%04d-01-01', $jahr + 1),
+    ], $notiz];
+}
+
 /** YYYY-MM-DD → DateTime (oder null) */
 function tsvp_mv_datum($s)
 {
@@ -100,7 +153,12 @@ function tsvp_mv_zeilen($e)
             'Mandat erteilt am'            => tsvp_mv_datum($s['datum'] ?? '') ?: tsvp_mv_datum(substr((string) ($e['eingegangen'] ?? ''), 0, 10)),
         ];
     }
-    $zeilen = [$basis + [
+    $ek      = $sports && !array_diff($sports, ['Eltern / Kind Turnen']);
+    $beginn  = tsvp_mv_datum($e['mitglied_beginn'] ?? ($d['mitgliedBeginn'] ?? ''));
+    list($b_spalten, $b_notiz) = tsvp_mv_beitrag($ek ? 'ek_eltern' : null, tsvp_mv_datum($p['gebDatum'] ?? ''), $beginn, true);
+    $eltern = $basis;
+    $eltern['Notizen'] = trim($notiz . ' ' . $b_notiz);
+    $zeilen = [$eltern + $b_spalten + [
         'Vorname'    => (string) ($p['vorname'] ?? ($e['vorname'] ?? '')),
         'Nachname'   => (string) ($p['name'] ?? ($e['nachname'] ?? '')),
         'Geburtstag' => tsvp_mv_datum($p['gebDatum'] ?? ''),
@@ -112,8 +170,9 @@ function tsvp_mv_zeilen($e)
             $kind['PLZ'] = (string) ($k['plz'] ?? '');
             $kind['Ort'] = (string) ($k['ort'] ?? '');
         }
-        $kind['Notizen'] = 'Kind von ' . trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) . '. ' . $notiz;
-        $zeilen[] = $kind + [
+        list($k_spalten, $k_notiz) = tsvp_mv_beitrag($ek ? 'ek_kind' : null, tsvp_mv_datum($k['gebDatum'] ?? ''), $beginn, false);
+        $kind['Notizen'] = trim('Kind von ' . trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) . '. ' . $notiz . ' ' . $k_notiz);
+        $zeilen[] = $kind + $k_spalten + [
             'Vorname'    => (string) $k['vorname'],
             'Nachname'   => (string) (($k['name'] ?? '') !== '' ? $k['name'] : ($p['name'] ?? '')),
             'Geburtstag' => tsvp_mv_datum($k['gebDatum'] ?? ''),
