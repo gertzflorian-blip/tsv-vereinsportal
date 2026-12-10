@@ -1493,7 +1493,7 @@ function tsvp_view_personen($u)
         }
     }
     $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';
-    $abt    = isset($_GET['abt']) ? absint($_GET['abt']) : 0;
+    $abt    = isset($_GET['abt']) ? ($_GET['abt'] === 'vorstand' ? 'vorstand' : absint($_GET['abt'])) : 0;
     $suche  = isset($_GET['suche']) ? sanitize_text_field(wp_unslash($_GET['suche'])) : '';
     $liste  = array_filter($personen, function ($x) use ($filter, $abt, $suche) {
         if ($filter === 'registrierung') {
@@ -1505,7 +1505,7 @@ function tsvp_view_personen($u)
         if ($filter !== '' && (!(int) $x['p']->aktiv || !in_array($x['st'][$filter][0] ?? '', ['rot', 'gelb'], true))) {
             return false;
         }
-        if ($abt && (int) $x['p']->abteilung_id !== $abt) {
+        if ($abt === 'vorstand' ? $x['p']->rolle !== 'vorstand' : ($abt && (int) $x['p']->abteilung_id !== $abt)) {
             return false;
         }
         if ($suche !== '' && mb_stripos($x['p']->name . ' ' . $x['p']->email, $suche) === false) {
@@ -1518,8 +1518,12 @@ function tsvp_view_personen($u)
     $sortierungen = ['abteilung' => 'Abteilung', 'name' => 'Name (A–Z)', 'rolle' => 'Rolle', 'handlung' => 'Handlungsbedarf zuerst', 'login' => 'Letzter Login'];
     $sort = isset($_GET['sort'], $sortierungen[$_GET['sort']]) ? sanitize_key($_GET['sort']) : 'abteilung';
     $rang_rolle = ['vorstand' => 0, 'abteilungsleiter' => 1, 'al_ul' => 2, 'uebungsleiter' => 3];
+    // Vorstand wird wie eine eigene Abteilung geführt
     $abt_name = function ($r) {
-        return (int) $r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : '';
+        if ($r->rolle === 'vorstand') {
+            return '';
+        }
+        return (int) $r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : 'Ohne Abteilung';
     };
     $probleme = function ($x) {
         $n = 0;
@@ -1550,7 +1554,8 @@ function tsvp_view_personen($u)
                 // Gesamtverein (Vorstand) zuerst, dann Abteilungen A–Z; darin Leitung vor Übungsleitung
                 $ka = $abt_name($pa); $kb = $abt_name($pb);
                 if ($ka !== $kb) {
-                    return $ka === '' ? -1 : ($kb === '' ? 1 : strcasecmp($ka, $kb));
+                    $rang = function ($k) { return $k === '' ? 0 : ($k === 'Ohne Abteilung' ? 2 : 1); };
+                    return ($rang($ka) - $rang($kb)) ?: strcasecmp($ka, $kb);
                 }
                 return ($rang_rolle[$pa->rolle] ?? 9) - ($rang_rolle[$pb->rolle] ?? 9) ?: $nach_name($a, $b);
         }
@@ -1593,6 +1598,7 @@ function tsvp_view_personen($u)
         <?php if (tsvp_is_vorstand($u) && tsvp_abteilungen()) : ?>
             <select name="abt" onchange="this.form.submit()" aria-label="Abteilung">
                 <option value="0">Alle Abteilungen</option>
+                <option value="vorstand"<?php selected($abt, 'vorstand'); ?>>Vorstand</option>
                 <?php foreach (tsvp_abteilungen() as $id => $name) : ?><option value="<?php echo (int) $id; ?>"<?php selected($abt, $id); ?>><?php echo esc_html($name); ?></option><?php endforeach; ?>
             </select>
         <?php endif; ?>
@@ -1616,7 +1622,7 @@ function tsvp_view_personen($u)
             $st   = $x['st'];
             if ($sort === 'abteilung') {
                 $gname = function ($q) use ($abt_name) {
-                    return tsvp_ist_registrierung_offen($q) ? 'Neue Registrierungen – bitte freischalten' : ((int) $q->aktiv ? ($abt_name($q) ?: 'Gesamtverein') : 'Deaktiviert');
+                    return tsvp_ist_registrierung_offen($q) ? 'Neue Registrierungen – bitte freischalten' : ((int) $q->aktiv ? ($abt_name($q) ?: 'Vorstand') : 'Deaktiviert');
                 };
                 $gruppe = $gname($r);
                 if ($gruppe !== $gruppe_vorher) {
@@ -1635,7 +1641,7 @@ function tsvp_view_personen($u)
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
-                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Gesamtverein'; ?></small><?php endif; ?></td>
+                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
                 <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
