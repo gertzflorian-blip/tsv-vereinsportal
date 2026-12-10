@@ -954,6 +954,9 @@ function tsvp_handle_download()
     if ($art === 'aufnahmepdfs') {
         tsvp_aufnahme_pdfs($u);
     }
+    if ($art === 'meinverein') {
+        tsvp_mv_export($u);
+    }
 
     if ($art === 'dok') {
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('dokumente') . ' WHERE id = %d', $id));

@@ -1008,6 +1008,12 @@ function tsvp_view_aufnahmen($u)
                 <input type="hidden" name="tsvp_datei" value="aufnahmepdfs">
                 <button class="tsvp-btn tsvp-btn--sm" type="submit" disabled>PDFs laden</button>
             </form>
+            <?php if ($vorstand) : ?>
+                <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" target="_blank" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                    <input type="hidden" name="tsvp_datei" value="meinverein">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled title="Excel-Datei für den Mitglieder-Import in WISO MeinVerein">⇩ Für MeinVerein</button>
+                </form>
+            <?php endif; ?>
             <?php if ($vorstand && !tsvp_in_ansicht($u)) : ?>
                 <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
                     <?php tsvp_form_fields('aufnahme_sammel'); ?><input type="hidden" name="was" value="loeschen">
@@ -1030,7 +1036,8 @@ function tsvp_view_aufnahmen($u)
                 <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($e['id']); ?>" data-alt-id aria-label="<?php echo esc_attr(($e['name'] ?? 'Antrag') . ' auswählen'); ?>"></td>
                 <td><a href="<?php echo $link; ?>"><strong><?php echo esc_html($e['name'] ?? '–'); ?></strong></a>
                     <small class="tsvp-block tsvp-muted"><?php echo esc_html($e['email'] ?? ''); ?></small>
-                    <?php if ($vorstand && !empty($e['heruntergeladen'])) : ?><span class="tsvp-badge tsvp-badge--klein">PDF geladen</span><?php endif; ?></td>
+                    <?php if ($vorstand && !empty($e['heruntergeladen'])) : ?><span class="tsvp-badge tsvp-badge--klein">PDF geladen</span><?php endif; ?>
+                    <?php if ($vorstand && !empty($e['mv_export'])) : ?><span class="tsvp-badge tsvp-badge--klein tsvp-badge--mv" title="Am <?php echo esc_attr(tsvp_aufnahme_zeit($e['mv_export']['am'] ?? '')); ?> für MeinVerein exportiert">In MeinVerein-Datei</span><?php endif; ?></td>
                 <td><?php echo esc_html(implode(', ', (array) ($e['sportarten'] ?? [])) ?: '–'); ?></td>
                 <td class="tsvp-hide-sm"><?php echo esc_html(tsvp_aufnahme_datum($e['mitglied_beginn'] ?? '')); ?></td>
                 <td class="tsvp-hide-sm tsvp-nowrap"><?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?></td>

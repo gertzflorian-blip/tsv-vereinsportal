@@ -1234,3 +1234,5 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-aufn-linkfrei { margin-top: 1rem; }
 .tsvp .tsvp-aufn-linkfrei p { margin: 0 0 .8rem; }
 .tsvp .tsvp-aufn-linkfrei p:last-child { margin: .8rem 0 0; }
+
+.tsvp .tsvp-badge--mv { background: #ece8fb; color: #5a3fc0; }
