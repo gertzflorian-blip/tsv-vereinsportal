@@ -1346,3 +1346,5 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-dringend li small { color: var(--tsvp-muted); }
 .tsvp .tsvp-dringend li small.is-ueber { color: #b42318; font-weight: 600; }
 .tsvp .tsvp-dringend__los { flex: none; font-size: .88rem; font-weight: 600; color: #b42318; }
+.tsvp .tsvp-person-angaben__status { flex: 1 1 100%; display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; }
+.tsvp .tsvp-person-angaben__status a { font-weight: 600; }

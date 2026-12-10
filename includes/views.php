@@ -1860,7 +1860,15 @@ function tsvp_view_person_form($u, $id)
                 <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="off" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
             </div>
             <?php if ($p) : ?>
+            <?php $letzte = !$anf ? tsvp_fz_letzte($p->id) : null; ?>
             <div class="tsvp-person-angaben__fz">
+                <?php if ($letzte) : $da = tsvp_fz_pdf_vorhanden($letzte->id); ?>
+                    <div class="tsvp-person-angaben__status">
+                        <span class="tsvp-st tsvp-st--gruen">✓ Bestätigung <?php echo $letzte->versand !== '' ? 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' per E-Mail verschickt' : 'am ' . esc_html(tsvp_datum_utc($letzte->created_at, 'd.m.Y')) . ' als PDF erstellt'; ?></span>
+                        <?php if ($da) : ?><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'fzpdf', 'id' => (int) $letzte->id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF ansehen</a>
+                            <small class="tsvp-muted">noch bis <?php echo esc_html(wp_date('d.m.Y', filemtime($da) + TSVP_FZ_PDF_TAGE * DAY_IN_SECONDS)); ?> hinterlegt</small><?php endif; ?>
+                    </div>
+                <?php endif; ?>
                 <?php if ($anf) : ?>
                     <span class="tsvp-st tsvp-st--gelb">Bestätigung angefordert am <?php echo esc_html(tsvp_datum_utc($anf->created_at, 'd.m.Y')); ?> – liegt beim Vorstand</span>
                 <?php else : ?>

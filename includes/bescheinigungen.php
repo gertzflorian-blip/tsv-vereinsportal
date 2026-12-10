@@ -521,6 +521,7 @@ function tsvp_besch_vermerken($u, $art, $w, $versand = '')
         'art' => $art, 'mitglied_nr' => (int) ($w['_nr'] ?? 0), 'benutzer_id' => (int) ($w['_benutzer'] ?? 0), 'name' => $w['NAME'],
         'optionen' => $w['_opt'], 'erstellt_von' => (int) $u->id, 'versand' => $versand, 'created_at' => current_time('mysql', true),
     ]);
+    return (int) $wpdb->insert_id;
 }
 
 /** Je Person eine E-Mail mit allen gewählten Bescheinigungen als PDF; Ergebnis auf der Seite anzeigen. */
@@ -675,13 +676,18 @@ function tsvp_action_fz_todo_erstellen($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'fz_anf_daten']);
     }
     $w = tsvp_fz_werte($b);
+    $pdf = tsvp_besch_pdf('fz', [$w]);
     if (tsvp_post('format') === 'vorschau') {
-        tsvp_besch_senden(tsvp_besch_pdf('fz', [$w]), 'Vorschau.pdf', 'application/pdf', false, true);
+        tsvp_besch_senden($pdf, 'Vorschau.pdf', 'application/pdf', false, true);
     }
     $mail = tsvp_post('format') === 'mail';
     $ok = $mail ? tsvp_besch_mail_einzel(['fz' => $w]) : true;
     if ($ok) {
-        tsvp_besch_vermerken($u, 'fz', $w, $mail ? $b->email : '');
+        $bid = tsvp_besch_vermerken($u, 'fz', $w, $mail ? $b->email : '');
+        if ($bid) {
+            // 14 Tage zum erneuten Ansehen hinterlegt, danach automatisch gelöscht
+            file_put_contents(tsvp_fz_pdf_pfad($bid), $pdf);
+        }
         $jetzt = tsvp_now();
         $wpdb->insert(tsvp_t('todo_beitraege'), ['todo_id' => $t->id, 'benutzer_id' => $u->id, 'text' => '',
             'info' => ($mail ? 'Bestätigung per E-Mail an ' . $b->email . ' geschickt' : 'Bestätigung als PDF erstellt') . ' · Status: erledigt', 'created_at' => $jetzt]);
@@ -692,9 +698,64 @@ function tsvp_action_fz_todo_erstellen($u)
     if ($mail) {
         tsvp_redirect($zurueck + ['tsvp_msg' => $ok ? 'fz_gesendet' : 'fz_mail_fehler']);
     }
-    $pfad = wp_tempnam('bescheinigung.pdf');
-    file_put_contents($pfad, tsvp_besch_pdf('fz', [$w]));
-    tsvp_besch_senden($pfad, tsvp_besch_arten()['fz'][1] . '_' . tsvp_besch_dateiname($w) . '.pdf', 'application/pdf', true);
+    tsvp_besch_senden($pdf, tsvp_besch_arten()['fz'][1] . '_' . tsvp_besch_dateiname($w) . '.pdf', 'application/pdf');
+}
+
+/** Hinterlegte Bestätigungen (PDF) – nur 14 Tage. */
+define('TSVP_FZ_PDF_TAGE', 14);
+
+function tsvp_fz_pdf_pfad($bid)
+{
+    $dir = tsvp_private_dir() . '/fz-bestaetigungen';
+    if (!is_dir($dir)) {
+        wp_mkdir_p($dir);
+    }
+    return $dir . '/' . (int) $bid . '.pdf';
+}
+
+/** Hinterlegtes PDF, falls noch innerhalb der 14 Tage (sonst wird es gleich gelöscht). */
+function tsvp_fz_pdf_vorhanden($bid)
+{
+    $pfad = tsvp_fz_pdf_pfad($bid);
+    if (!is_file($pfad)) {
+        return '';
+    }
+    if (filemtime($pfad) < time() - TSVP_FZ_PDF_TAGE * DAY_IN_SECONDS) {
+        @unlink($pfad);
+        return '';
+    }
+    return $pfad;
+}
+
+/** Täglich: abgelaufene PDFs löschen. */
+function tsvp_fz_aufraeumen()
+{
+    foreach ((array) glob(tsvp_private_dir() . '/fz-bestaetigungen/*.pdf') as $pfad) {
+        if ($pfad && filemtime($pfad) < time() - TSVP_FZ_PDF_TAGE * DAY_IN_SECONDS) {
+            @unlink($pfad);
+        }
+    }
+}
+add_action('tsvp_todo_erinnerung', 'tsvp_fz_aufraeumen');
+
+/** Letzte ausgestellte Bestätigung für eine Person. */
+function tsvp_fz_letzte($pid)
+{
+    global $wpdb;
+    return $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('bescheinigungen') . " WHERE benutzer_id = %d AND art = 'fz' ORDER BY id DESC LIMIT 1", (int) $pid));
+}
+
+/** Download des hinterlegten PDFs (Vorstand und zuständige Abteilungsleitung). */
+function tsvp_fz_pdf_download($u)
+{
+    global $wpdb;
+    $v = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('bescheinigungen') . ' WHERE id = %d', absint($_GET['id'] ?? 0)));
+    $b = $v && $v->benutzer_id ? tsvp_get_benutzer($v->benutzer_id) : null;
+    $pfad = $b ? tsvp_fz_pdf_vorhanden($v->id) : '';
+    if (!$b || !tsvp_darf_verwalten($u) || !tsvp_kann_person_bearbeiten($u, $b) || $pfad === '') {
+        wp_die('Die Datei ist nicht mehr vorhanden (PDFs werden nach ' . TSVP_FZ_PDF_TAGE . ' Tagen gelöscht).', 'Vereinsportal', ['response' => 404]);
+    }
+    tsvp_besch_senden(file_get_contents($pfad), tsvp_besch_arten()['fz'][1] . '_' . preg_replace('/[^A-Za-z0-9_-]/', '', remove_accents(str_replace(' ', '_', $b->name))) . '.pdf', 'application/pdf', false, true);
 }
 
 /** Vorlage herunterladen (zum Prüfen/Anpassen in Word). */

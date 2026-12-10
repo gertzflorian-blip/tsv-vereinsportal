@@ -976,6 +976,9 @@ function tsvp_handle_download()
     if ($art === 'beschvorlage') {
         tsvp_besch_vorlage_download($u);
     }
+    if ($art === 'fzpdf') {
+        tsvp_fz_pdf_download($u);
+    }
 
     if ($art === 'dok') {
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('dokumente') . ' WHERE id = %d', $id));
