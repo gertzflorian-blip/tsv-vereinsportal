@@ -551,11 +551,6 @@ function tsvp_view_start($u)
                 <ul class="tsvp-stat__teile"><?php if ($teile) { foreach ($teile as $t) { echo '<li>' . esc_html($t) . '</li>'; } } else { echo '<li>Nichts offen</li>'; } ?></ul>
             </a>
         <?php endif; ?>
-        <?php if (tsvp_is_vorstand($u)) : ?>
-            <a class="tsvp-stat" href="#tsvp-auszahlung">
-                <span>Bereit zur Auszahlung (<?php echo (int) $auszahlen_n; ?>)</span><strong><?php echo esc_html(tsvp_money($auszahlen_summe)); ?></strong>
-            </a>
-        <?php endif; ?>
     </div>
 
     <?php if (tsvp_darf_verwalten($u)) : ?>
