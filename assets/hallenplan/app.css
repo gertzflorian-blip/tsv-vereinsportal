@@ -235,3 +235,74 @@ body.im-portal #sperrliste .sperrliste { display: grid; grid-template-columns: r
   #auswahl .auswahl-feld { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; }
   #auswahl .auswahl-feld select { width: 100%; min-width: 0; }
 }
+
+/* =====================================================================
+   Modernes Erscheinungsbild (Dezember 2026)
+   – gleiche Schrift wie das Vereinsportal, Zahlen ohne Schreibmaschinenschrift
+   – Belegungen als helle Karten mit farbiger Kante statt voller Farbflächen
+   ===================================================================== */
+:root {
+  --font-titel: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --linie: #edf1f6;
+  --art-tsv-bg: #e8f1fd;   --art-tsv-kante: #2b6fd6;   --art-tsv-text: #143a73;
+  --art-schule-bg: #f1f4f8; --art-schule-kante: #9aa8b8; --art-schule-text: #4a5868;
+  --art-extern-bg: #fff6dc; --art-extern-kante: #e0a400; --art-extern-text: #6b4b00;
+  --art-oeff-bg: #e3f6f3;   --art-oeff-kante: #1aa38b;   --art-oeff-text: #0c5a4d;
+  --sperre: #d4532a;
+  --sperre-flaeche: repeating-linear-gradient(-45deg, rgba(212, 83, 42, .07) 0 7px, rgba(212, 83, 42, .14) 7px 14px);
+}
+body { font-feature-settings: "tnum" 1; }
+.plan-karte { border-radius: 14px; }
+.plan-titel h2 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+
+/* Raster */
+.raster .kopfzelle { background: #fff; border-bottom: 1px solid var(--linie); padding: 8px 4px 6px; font-size: 13px; font-weight: 700; letter-spacing: .01em; color: var(--text); }
+.raster .kopfzelle small { font-size: 12px; font-weight: 500; color: var(--text-leise); margin-top: 1px; }
+.raster .kopfzelle.heute { background: #fff; color: #2b6fd6; box-shadow: inset 0 3px 0 #2b6fd6; }
+.raster .kopfzelle.heute small { color: #2b6fd6; font-weight: 600; }
+.teilkopf { gap: 3px; margin-top: 6px; }
+.teilkopf span { background: #f3f6fa; color: var(--text-leise); border-radius: 999px; padding: 1px 4px; font-size: 10px; font-weight: 500; }
+.kopfzelle.heute .teilkopf span { background: #e8f1fd; color: #2b6fd6; }
+.zeitachse span { font-size: 11px; font-weight: 500; color: #8794a6; font-variant-numeric: tabular-nums; right: 8px; }
+.spalte { border-left: 1px solid var(--linie); }
+.stundenlinie { border-top: 1px solid var(--linie); }
+.teilgrenze { border-left: 1px dashed #e3e8ef; }
+.spalte.heute { background-color: rgba(43, 111, 214, .035); }
+
+/* Belegungen */
+.eintrag { border: 0; border-left: 3px solid transparent; border-radius: 6px; padding: 4px 6px 4px 7px; font-size: 12px; line-height: 1.3; box-shadow: 0 0 0 1.5px #fff; transition: box-shadow .15s; }
+.eintrag:hover, .eintrag:focus-visible { box-shadow: 0 0 0 1.5px #fff, 0 6px 18px rgba(16, 42, 67, .18); }
+.eintrag b { font-weight: 650; font-size: 12.5px; letter-spacing: -.005em; }
+.eintrag .zeit { font-family: inherit; font-size: 11.5px; font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
+.art-tsv { background: var(--art-tsv-bg); border-left-color: var(--art-tsv-kante); color: var(--art-tsv-text); }
+.art-schule { background: var(--art-schule-bg); border-left-color: var(--art-schule-kante); color: var(--art-schule-text); }
+.art-extern { background: var(--art-extern-bg); border-left-color: var(--art-extern-kante); color: var(--art-extern-text); }
+.art-oeffentlich { background: var(--art-oeff-bg); border-left-color: var(--art-oeff-kante); color: var(--art-oeff-text); }
+.eintrag .badge { font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, .75); color: inherit; margin: 2px 3px 0 0; box-shadow: inset 0 0 0 1px rgba(16, 42, 67, .08); }
+.eintrag.teil-unbekannt { border-style: solid; border-color: transparent; border-left-color: inherit; }
+.art-tsv.teil-unbekannt { border-left-color: var(--art-tsv-kante); }
+.art-extern.teil-unbekannt { border-left-color: var(--art-extern-kante); }
+.art-schule.teil-unbekannt { border-left-color: var(--art-schule-kante); }
+.art-oeffentlich.teil-unbekannt { border-left-color: var(--art-oeff-kante); }
+.eintrag.konflikt { outline: 0; border-left-color: var(--fehler); box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1.5px var(--fehler); }
+.badge-konflikt { background: var(--fehler) !important; color: #fff !important; box-shadow: none !important; }
+.badge-einzel { background: var(--gelb) !important; color: #1d3f7c !important; box-shadow: none !important; }
+.eintrag.einzel { box-shadow: 0 0 0 1.5px #fff; padding-left: 7px; }
+.eintrag.faellt-aus::after { border-radius: 999px; padding: 0 6px; font-weight: 600; }
+
+/* Sperrungen */
+.sperre { border-top: 2px solid var(--sperre); border-bottom: 0; }
+.sperre .sperre-label { border-radius: 999px; font-weight: 600; padding: 1px 8px; margin: 4px; }
+
+/* Legende */
+.legende { gap: 8px 18px; margin-top: 14px; font-size: 12.5px; }
+.legende i { width: 12px; height: 12px; border-radius: 3px; border: 0; vertical-align: -1px; }
+.legende i.art-tsv { background: var(--art-tsv-bg); box-shadow: inset 3px 0 0 var(--art-tsv-kante); }
+.legende i.art-schule { background: var(--art-schule-bg); box-shadow: inset 3px 0 0 var(--art-schule-kante); }
+.legende i.art-extern { background: var(--art-extern-bg); box-shadow: inset 3px 0 0 var(--art-extern-kante); }
+.legende i.art-oeffentlich { background: var(--art-oeff-bg); box-shadow: inset 3px 0 0 var(--art-oeff-kante); }
+
+/* Seitenleiste / Sperrliste */
+.sperrliste li { border-left-width: 3px; background: #fff; box-shadow: 0 0 0 1px var(--linie); border-radius: 0 8px 8px 0; }
