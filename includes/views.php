@@ -547,8 +547,8 @@ function tsvp_view_start($u)
             if ($reg_offen) { $teile[] = $plural(count($reg_offen), 'Registrierung', 'Registrierungen'); }
             ?>
             <a class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>" href="#tsvp-zu-pruefen">
-                <span>Warten auf deine Prüfung</span><strong><?php echo $n_pruefen; ?></strong>
-                <small class="tsvp-stat__teile"><?php echo $teile ? esc_html(implode(' · ', $teile)) : 'Nichts offen'; ?></small>
+                <span>Warten auf deine Prüfung</span>
+                <ul class="tsvp-stat__teile"><?php if ($teile) { foreach ($teile as $t) { echo '<li>' . esc_html($t) . '</li>'; } } else { echo '<li>Nichts offen</li>'; } ?></ul>
             </a>
         <?php endif; ?>
         <?php if (tsvp_is_vorstand($u)) : ?>
