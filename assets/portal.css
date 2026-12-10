@@ -1099,6 +1099,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-alt-filter input[type=search] { flex: 1 1 220px; margin: 0; }
 .tsvp .tsvp-alt-filter select { margin: 0; width: auto; min-width: 150px; }
 .tsvp .tsvp-alt-monat { margin-bottom: .8rem; }
+.tsvp .tsvp-alt-status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tsvp .tsvp-alt-status p { margin: .2rem 0 0; }
+.tsvp .tsvp-alt-status .tsvp-btn { flex: 0 0 auto; margin: 0; }
+@media (max-width: 600px) { .tsvp .tsvp-alt-status .tsvp-btn { width: 100%; } }
 .tsvp .tsvp-alt-sigs { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 1rem; }
 .tsvp .tsvp-alt-sig { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
 .tsvp .tsvp-alt-sig span { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tsvp-muted); }

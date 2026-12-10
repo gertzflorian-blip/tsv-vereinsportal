@@ -131,6 +131,10 @@ function tsvp_view_hilfe($u)
             ['Ablehnen', 'Bei Fehlern einen Kommentar schreiben und <strong>„Ablehnen“</strong>. Die Person bekommt den Kommentar per E-Mail und kann neu einreichen.'],
         ], false, '', 'al');
 
+        tsvp_hilfe_abschnitt('Archiv „altes System“', [
+            ['Wo?', 'Unter <strong>Abrechnungen → Archiv</strong> siehst du die Einreichungen deiner Abteilung aus den bisherigen Online-Formularen, mit Status und Unterschriften.'],
+        ], false, '', 'al');
+
         tsvp_hilfe_abschnitt('Auszahlungsanträge befürworten', [
             ['Öffnen', 'Anträge mit Status <strong>„Bei Abteilungsleitung“</strong> warten auf dich.'],
             ['Belege prüfen', 'Positionen und angehängte Belegdateien ansehen.'],
@@ -211,6 +215,12 @@ function tsvp_view_hilfe($u)
             ['Kursabrechnungen', 'Sind die Einnahmen auf dem Vereinskonto: <strong>„Als verbucht markieren“</strong>.'],
             ['Ablehnen', 'Mit Kommentar <strong>„Ablehnen“</strong> – die Person bekommt den Grund per E-Mail.'],
             ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
+        ], false, '', 'vorstand');
+
+        tsvp_hilfe_abschnitt('Archiv „altes System“', [
+            ['Wo?', 'Unter <strong>Abrechnungen → Archiv</strong> stehen die Abrechnungen, Auszahlungsanträge und Kursabrechnungen aus den bisherigen Online-Formularen.'],
+            ['Überweisen', 'Im Eintrag <strong>„Als überwiesen markieren“</strong> (Kurse: „Als verbucht markieren“). Die Person bekommt wie bisher eine E-Mail. Das alte Dashboard zeigt den neuen Status ebenfalls.'],
+            ['Wartet auf AL', 'Diese Einreichungen hat die Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt("ToDo's des Vorstands", [

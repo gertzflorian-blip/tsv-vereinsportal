@@ -2,10 +2,12 @@
 /**
  * Archiv „altes System“: zeigt die Abrechnungen, Auszahlungsanträge und Kursabrechnungen aus den bisherigen
  * Online-Formularen (abrechnung-relay.php, auszahlung-relay.php, kursabrechnung-relay.php im Hauptverzeichnis
- * der Homepage) im Portal an – nur lesend.
+ * der Homepage) im Portal an.
  *
- * Die Daten werden über die bestehenden Schnittstellen der Relays geholt (action=liste / detail / anhang).
- * So bleibt das Portal unabhängig davon, wie die Relays ihre Dateien ablegen.
+ * Die Daten werden direkt aus den Ordnern gelesen, in denen die Relays speichern (wie bei den Aufnahmeanträgen):
+ *   abrechnung-archiv/ + abrechnung-data/, auszahlung-data/ + auszahlung-temp-ul/,
+ *   kursabrechnung-archiv/ + kursabrechnung-data/
+ * Der Vorstand kann „überwiesen“ setzen; das wird in dieselbe Datei geschrieben wie vom alten Dashboard.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -25,29 +27,127 @@ function tsvp_darf_altsystem($u)
     return $u && (tsvp_is_vorstand($u) || tsvp_is_al($u));
 }
 
-/** GET an ein Relay; liefert dekodiertes JSON oder null. */
-function tsvp_alt_holen($art, $query, $roh = false)
+/** Hauptverzeichnis der Homepage, in dem die alten Relays ihre Ordner anlegen. */
+function tsvp_alt_basis()
 {
-    $arten = tsvp_alt_arten();
-    if (!isset($arten[$art])) {
-        return null;
-    }
-    $basis = apply_filters('tsvp_alt_basis_url', home_url('/'));
-    $url   = add_query_arg($query, trailingslashit($basis) . $arten[$art][1]);
-    $res   = wp_remote_get($url, ['timeout' => 20, 'redirection' => 2, 'headers' => ['Accept' => $roh ? '*/*' : 'application/json']]);
-    if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
-        return null;
-    }
-    if ($roh) {
-        return $res;
-    }
-    $json = json_decode(wp_remote_retrieve_body($res), true);
+    $d = defined('TSVP_ALT_DIR') ? TSVP_ALT_DIR : (defined('TSVP_AUFNAHME_DIR') ? TSVP_AUFNAHME_DIR : ABSPATH);
+    return trailingslashit(apply_filters('tsvp_alt_basis_dir', $d));
+}
+
+/** [Archiv-Ordner {jahr}/{abteilung}/*.json, Ordner der noch nicht freigegebenen Einreichungen] */
+function tsvp_alt_ordner($art)
+{
+    $o = [
+        'abrechnung' => ['abrechnung-archiv/', 'abrechnung-data/'],
+        'auszahlung' => ['auszahlung-data/', 'auszahlung-temp-ul/'],
+        'kurs'       => ['kursabrechnung-archiv/', 'kursabrechnung-data/'],
+    ];
+    return $o[$art] ?? null;
+}
+
+function tsvp_alt_json($datei)
+{
+    $inhalt = is_file($datei) && is_readable($datei) ? file_get_contents($datei) : false;
+    $json = $inhalt !== false ? json_decode($inhalt, true) : null;
     return is_array($json) ? $json : null;
 }
 
-/** Liste einer Art – 5 Minuten zwischengespeichert. */
+/** Absoluter Pfad zu einer Datei des alten Systems – nur innerhalb der bekannten Ordner. */
+function tsvp_alt_pfad($art, $rel)
+{
+    $ordner = tsvp_alt_ordner($art);
+    $rel = ltrim(str_replace('\\', '/', (string) $rel), '/');
+    if (!$ordner || $rel === '' || strpos($rel, '..') !== false) {
+        return null;
+    }
+    if (strpos($rel, $ordner[0]) !== 0 && strpos($rel, $ordner[1]) !== 0) {
+        return null;
+    }
+    $pfad = tsvp_alt_basis() . $rel;
+    return is_file($pfad) ? $pfad : null;
+}
+
+/** Betrag einer ÜL-Abrechnung wie in den Relays: Stunden × Satz + Tage × km × 0,30 */
+function tsvp_alt_abrechnung_betrag($d)
+{
+    $std = 0;
+    foreach ((array) ($d['zeiten'] ?? []) as $z) {
+        $std += (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0));
+    }
+    $satz = (float) str_replace(',', '.', (string) ($d['personal']['stundensatz'] ?? 0));
+    $fahr = $d['fahr'] ?? [];
+    $fk   = !empty($fahr['abrechnen']) ? (float) ($fahr['tage'] ?? 0) * (float) ($fahr['km'] ?? 0) * 0.30 : 0;
+    return round($std * $satz + $fk, 2);
+}
+
+function tsvp_alt_quartal($q)
+{
+    $q = trim((string) $q);
+    return $q === '' ? '' : (stripos($q, 'Q') === 0 ? strtoupper($q) : 'Q' . $q);
+}
+
+/** Einheitlicher Listeneintrag aus einer Datei des alten Systems (null = nicht anzeigen). */
+function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
+{
+    if ($wartet) {
+        // Noch nicht von der Abteilungsleitung freigegeben
+        $st = $art === 'abrechnung' ? ($e['_status'] ?? '') : ($e['status'] ?? 'offen');
+        if ($art !== 'kurs' && $st !== 'offen') {
+            return null;
+        }
+    }
+    $id = $id !== '' ? $id : (string) ($e['id'] ?? '');
+    if ($art === 'abrechnung') {
+        $d = $wartet ? $e : ($e['daten'] ?? []);
+        $p = $d['personal'] ?? [];
+        $name = $wartet ? trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) : (string) ($e['name'] ?? '');
+        $abt  = $wartet ? ($p['abteilung'] ?? '') : ($e['abteilung'] ?? '');
+        $jahr = $wartet ? (string) ($e['quartal']['jahr'] ?? '') : (string) ($e['jahr'] ?? '');
+        $was  = trim(tsvp_alt_quartal($wartet ? ($e['quartal']['quartal'] ?? '') : ($e['quartal'] ?? '')) . ' ' . $jahr);
+        $datum = $wartet ? ($e['_eingereicht_am'] ?? '') : ($e['archiviert_am'] ?? '');
+        $betrag = tsvp_alt_abrechnung_betrag($d);
+    } elseif ($art === 'auszahlung') {
+        $ul   = $wartet || ($e['typ'] ?? '') === 'ul';
+        $name = $ul ? ($e['name_ul'] ?? '') : ($e['antragsteller'] ?? '');
+        $name = $name !== '' ? $name : ($e['kontoinhaber'] ?? '');
+        $abt  = $e['abteilung'] ?? '';
+        $was  = $ul ? 'Antrag Übungsleitung' : 'Antrag Abteilungsleitung';
+        $datum = $e['eingereicht_am'] ?? '';
+        $jahr = '';
+        $betrag = tsvp_alt_betrag($e['gesamtbetrag'] ?? '');
+    } else {
+        $name = $e['name_kursleiter'] ?? '';
+        $abt  = $e['abteilung'] ?? '';
+        $was  = ($e['kursbezeichnung'] ?? '') !== '' ? $e['kursbezeichnung'] : 'Kurs';
+        $datum = $e['eingereicht_am'] ?? ($e['datum'] ?? '');
+        $jahr = '';
+        $betrag = tsvp_alt_betrag($e['gesamteinnahmen'] ?? '');
+    }
+    $id = preg_replace('/[^a-z0-9]/', '', strtolower($id));
+    if (strlen($id) !== 8) {
+        return null;
+    }
+    $ts = $datum ? strtotime($datum) : false;
+    return [
+        'id'        => $id,
+        'name'      => (string) $name,
+        'abteilung' => (string) $abt,
+        'was'       => (string) $was,
+        'datum'     => (string) $datum,
+        'jahr'      => $jahr !== '' ? $jahr : ($ts ? gmdate('Y', $ts) : ''),
+        'betrag'    => $betrag,
+        'status'    => $wartet ? 'wartet_auf_al' : (($e['status'] ?? 'offen') === 'ueberwiesen' ? 'ueberwiesen' : 'offen'),
+        'pfad'      => $rel,
+    ];
+}
+
+/** Liste einer Art direkt aus den Ordnern – 2 Minuten zwischengespeichert. null = Ordner nicht gefunden. */
 function tsvp_alt_liste($art, $neu = false)
 {
+    $ordner = tsvp_alt_ordner($art);
+    if (!$ordner) {
+        return null;
+    }
     $key = 'tsvp_alt_liste_' . $art;
     if (!$neu) {
         $c = get_transient($key);
@@ -55,46 +155,64 @@ function tsvp_alt_liste($art, $neu = false)
             return $c;
         }
     }
-    $liste = tsvp_alt_holen($art, ['action' => 'liste']);
-    if ($liste === null) {
+    $basis = tsvp_alt_basis();
+    if (!is_dir($basis . $ordner[0]) && !is_dir($basis . $ordner[1])) {
         return null;
     }
-    // Einheitliche Felder für die Anzeige
     $out = [];
-    foreach ($liste as $e) {
-        if (!is_array($e) || empty($e['id'])) {
+    // Archiv: {jahr}/{abteilung}/*.json  (scandir statt glob – zuverlässiger bei „Fußball“ usw.)
+    $archiv = $basis . $ordner[0];
+    foreach (is_dir($archiv) ? scandir($archiv) : [] as $j) {
+        if ($j[0] === '.' || !is_dir($archiv . $j)) {
             continue;
         }
-        if ($art === 'abrechnung') {
-            $name = $e['name'] ?? '';
-            $was  = trim(($e['quartal'] ?? '') . ' ' . ($e['jahr'] ?? ''));
-            $datum = $e['archiviert_am'] ?? '';
-            $betrag = null;
-        } elseif ($art === 'auszahlung') {
-            $name = ($e['typ'] ?? '') === 'ul' ? ($e['name_ul'] ?? '') : ($e['antragsteller'] ?? '');
-            $name = $name !== '' ? $name : ($e['kontoinhaber'] ?? '');
-            $was  = ($e['typ'] ?? '') === 'ul' ? 'Antrag Übungsleitung' : 'Antrag Abteilungsleitung';
-            $datum = $e['eingereicht_am'] ?? '';
-            $betrag = tsvp_alt_betrag($e['gesamtbetrag'] ?? '');
-        } else {
-            $name = $e['name_kursleiter'] ?? '';
-            $was  = $e['kursbezeichnung'] ?? 'Kurs';
-            $datum = $e['eingereicht_am'] ?? '';
-            $betrag = tsvp_alt_betrag($e['gesamteinnahmen'] ?? '');
+        foreach (scandir($archiv . $j) as $a) {
+            if ($a[0] === '.' || !is_dir($archiv . $j . '/' . $a)) {
+                continue;
+            }
+            foreach (scandir($archiv . $j . '/' . $a) as $f) {
+                if (substr($f, -5) !== '.json') {
+                    continue;
+                }
+                $rel = $ordner[0] . $j . '/' . $a . '/' . $f;
+                $e = tsvp_alt_json($basis . $rel);
+                if ($e && ($x = tsvp_alt_eintrag($art, $e, $rel, false))) {
+                    $out[] = $x;
+                }
+            }
         }
-        $out[] = [
-            'id'        => preg_replace('/[^a-z0-9]/', '', strtolower((string) $e['id'])),
-            'name'      => (string) $name,
-            'abteilung' => (string) ($e['abteilung'] ?? ''),
-            'was'       => (string) $was,
-            'datum'     => (string) $datum,
-            'jahr'      => $datum ? substr($datum, 0, 4) : (string) ($e['jahr'] ?? ''),
-            'betrag'    => $betrag,
-            'status'    => (string) ($e['status'] ?? 'offen'),
-        ];
     }
-    set_transient($key, $out, 5 * MINUTE_IN_SECONDS);
+    // Eingereicht, aber von der Abteilungsleitung noch nicht freigegeben: {id}.json
+    $temp = $basis . $ordner[1];
+    foreach (is_dir($temp) ? scandir($temp) : [] as $f) {
+        if (!preg_match('/^([a-z0-9]{8})\.json$/', $f, $m)) {
+            continue;
+        }
+        $e = tsvp_alt_json($temp . $f);
+        if ($e && ($x = tsvp_alt_eintrag($art, $e, $ordner[1] . $f, true, $m[1]))) {
+            if ($x['datum'] === '') {
+                $x['datum'] = gmdate('c', (int) filemtime($temp . $f));
+                $x['jahr']  = $x['jahr'] ?: substr($x['datum'], 0, 4);
+            }
+            $out[] = $x;
+        }
+    }
+    usort($out, function ($a, $b) { return strcmp($b['datum'], $a['datum']); });
+    set_transient($key, $out, 2 * MINUTE_IN_SECONDS);
     return $out;
+}
+
+/** Eintrag (Listenfelder) + vollständige Datei; null wenn nicht vorhanden. */
+function tsvp_alt_finden($art, $id)
+{
+    foreach ([false, true] as $neu) {
+        foreach ((array) tsvp_alt_liste($art, $neu) as $e) {
+            if ($e['id'] === $id && ($pfad = tsvp_alt_pfad($art, $e['pfad'])) && ($d = tsvp_alt_json($pfad))) {
+                return [$e, $d, $pfad];
+            }
+        }
+    }
+    return null;
 }
 
 function tsvp_alt_betrag($v)
@@ -149,34 +267,103 @@ function tsvp_alt_status_badge($art, $status)
     return '<span class="tsvp-badge tsvp-badge--' . $x[0] . '">' . esc_html($x[1]) . '</span>';
 }
 
-/** Anhang (Belegdatei) eines alten Auszahlungsantrags durchreichen – nur für Berechtigte. */
+/** Anhang (Belegdatei) eines alten Auszahlungsantrags ausliefern – nur für Berechtigte. */
 function tsvp_alt_anhang_ausliefern($u)
 {
     $id = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($_GET['id'] ?? '')));
-    if (!tsvp_darf_altsystem($u) || strlen($id) !== 8) {
+    $f  = tsvp_darf_altsystem($u) && strlen($id) === 8 ? tsvp_alt_finden('auszahlung', $id) : null;
+    if (!$f || !tsvp_alt_sichtbar($u, $f[0])) {
         wp_die('Kein Zugriff.', 'Vereinsportal', ['response' => 403]);
     }
-    $eintrag = null;
-    foreach ((array) tsvp_alt_liste('auszahlung') as $e) {
-        if ($e['id'] === $id) {
-            $eintrag = $e;
-        }
-    }
-    if (!$eintrag || !tsvp_alt_sichtbar($u, $eintrag)) {
-        wp_die('Kein Zugriff.', 'Vereinsportal', ['response' => 403]);
-    }
-    $res = tsvp_alt_holen('auszahlung', ['action' => 'anhang', 'id' => $id], true);
-    if (!$res) {
+    $name  = basename((string) ($f[1]['anhang_datei'] ?? ''));
+    $datei = $name !== '' ? dirname($f[2]) . '/' . $name : '';
+    if ($datei === '' || !is_file($datei)) {
         wp_die('Kein Anhang vorhanden.', 'Vereinsportal', ['response' => 404]);
     }
-    $typ = wp_remote_retrieve_header($res, 'content-type');
-    $typ = in_array($typ, ['application/pdf', 'image/png', 'image/jpeg'], true) ? $typ : 'application/octet-stream';
+    $ext = strtolower(pathinfo($datei, PATHINFO_EXTENSION));
+    $typ = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'][$ext] ?? 'application/octet-stream';
     nocache_headers();
     header('Content-Type: ' . $typ);
-    header('Content-Disposition: inline; filename="beleg-' . $id . ($typ === 'application/pdf' ? '.pdf' : ($typ === 'image/png' ? '.png' : '.jpg')) . '"');
+    header('Content-Disposition: inline; filename="beleg-' . $id . '.' . ($ext ?: 'bin') . '"');
+    header('Content-Length: ' . filesize($datei));
     header('X-Content-Type-Options: nosniff');
-    echo wp_remote_retrieve_body($res);
+    readfile($datei);
     exit;
+}
+
+/** Vorstand setzt „überwiesen“ / „offen“ – schreibt in dieselbe Datei wie das alte Dashboard. */
+function tsvp_action_alt_status($u)
+{
+    $art = sanitize_key(tsvp_post('art'));
+    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
+    $neu = tsvp_post('status') === 'ueberwiesen' ? 'ueberwiesen' : 'offen';
+    $zurueck = ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'alt' => $id];
+    if (!tsvp_is_vorstand($u) || !tsvp_alt_ordner($art)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $f = tsvp_alt_finden($art, $id);
+    if (!$f || $f[0]['status'] === 'wartet_auf_al') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+    }
+    $pfad = $f[2];
+    $h = fopen($pfad, 'c+');
+    if (!$h || !flock($h, LOCK_EX)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+    }
+    $json = json_decode(stream_get_contents($h), true);
+    if (!is_array($json) || ($json['id'] ?? '') !== $id) {
+        flock($h, LOCK_UN);
+        fclose($h);
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+    }
+    $alt = $json['status'] ?? 'offen';
+    $json['status'] = $neu;
+    if ($neu === 'ueberwiesen') {
+        $json['ueberwiesen_am'] = current_time('c');
+        $json['ueberwiesen_durch'] = trim($u->vorname . ' ' . $u->nachname) . ' (Vereinsportal)';
+    } else {
+        unset($json['ueberwiesen_am'], $json['ueberwiesen_durch']);
+    }
+
+    // Wie im alten Dashboard: Antragsteller/in per Mail informieren
+    if ($neu === 'ueberwiesen' && $alt !== 'ueberwiesen' && $art !== 'kurs') {
+        if ($art === 'abrechnung') {
+            $p  = $json['daten']['personal'] ?? [];
+            $an = trim((string) ($p['email'] ?? ''));
+            $vor = (string) ($p['vorname'] ?? '');
+            $fakten = ['Zeitraum' => $f[0]['was'], 'Abteilung' => $f[0]['abteilung'], 'Betrag' => tsvp_money(tsvp_alt_abrechnung_betrag($json['daten'] ?? []))];
+            $iban = (string) ($p['iban'] ?? '');
+            $titel = 'Deine Abrechnung wurde überwiesen';
+        } else {
+            $ul  = ($json['typ'] ?? '') === 'ul';
+            $an  = trim((string) ($ul ? ($json['email_ul'] ?? '') : ($json['email_al'] ?? '')));
+            $vor = strtok((string) $f[0]['name'], ' ');
+            $fakten = ['Abteilung' => $f[0]['abteilung'], 'Betrag' => $f[0]['betrag'] !== null ? tsvp_money($f[0]['betrag']) : (string) ($json['gesamtbetrag'] ?? '')];
+            $iban = (string) ($json['iban'] ?? '');
+            $titel = 'Deine Auszahlung wurde überwiesen';
+        }
+        $iban = preg_replace('/\s+/', '', $iban);
+        $fakten['Konto'] = $iban !== '' ? '…' . substr($iban, -4) : '';
+        $fakten['Überwiesen am'] = wp_date('d.m.Y', time());
+        if (is_email($an) && tsvp_mail($an, $titel, [
+            'titel'  => $titel,
+            'name'   => $vor,
+            'text'   => ['der Betrag wurde vom Schatzmeister überwiesen. Je nach Bank kann es ein bis zwei Tage dauern, bis er auf deinem Konto ist.'],
+            'fakten' => $fakten,
+            'ton'    => 'ok',
+        ])) {
+            $json['mail_ueberwiesen'] = current_time('c') . ' an ' . $an;
+        }
+    }
+
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    fflush($h);
+    flock($h, LOCK_UN);
+    fclose($h);
+    delete_transient('tsvp_alt_liste_' . $art);
+    tsvp_redirect($zurueck + ['tsvp_msg' => $neu === 'ueberwiesen' ? ($art === 'kurs' ? 'alt_verbucht' : 'alt_ueberwiesen') : 'alt_offen']);
 }
 
 /* ------------------------------------------------------------------ */
@@ -215,7 +402,7 @@ function tsvp_view_altsystem($u)
         return tsvp_link(array_merge(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art], $extra));
     };
     ?>
-    <p class="tsvp-muted tsvp-alt-intro">Abrechnungen und Anträge aus den bisherigen Online-Formularen – hier nur zum Ansehen. <?php echo tsvp_is_vorstand($u) ? 'Status „überwiesen“ setzt ihr weiter im alten Dashboard.' : 'Du siehst die Einträge deiner Abteilung.'; ?></p>
+    <p class="tsvp-muted tsvp-alt-intro">Abrechnungen und Anträge aus den bisherigen Online-Formularen. <?php echo tsvp_is_vorstand($u) ? 'Den Status „überwiesen“ kannst du im Eintrag setzen. Das alte Dashboard zeigt die Änderung ebenfalls.' : 'Du siehst die Einträge deiner Abteilung.'; ?></p>
     <div class="tsvp-seg tsvp-alt-arten">
         <?php foreach (tsvp_alt_arten() as $k => $a) : ?>
             <a class="<?php echo $k === $art ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $k]); ?>"><?php echo esc_html($a[0]); ?></a>
@@ -223,7 +410,7 @@ function tsvp_view_altsystem($u)
     </div>
 
     <?php if ($liste === null) : ?>
-        <div class="tsvp-empty"><strong>Das alte System ist gerade nicht erreichbar</strong><p>Die Daten werden direkt aus den bisherigen Formularen geladen. Bitte später noch einmal versuchen.</p>
+        <div class="tsvp-empty"><strong>Keine Daten des alten Systems gefunden</strong><p>Die Ordner der bisherigen Formulare wurden im Hauptverzeichnis der Homepage nicht gefunden.</p>
             <a class="tsvp-btn" href="<?php echo $link(['neu_laden' => 1]); ?>">Erneut laden</a></div>
         <?php return;
     endif; ?>
@@ -241,9 +428,9 @@ function tsvp_view_altsystem($u)
         <select name="status" onchange="this.form.submit()" aria-label="Status"><option value="">Alle Status</option>
             <option value="offen"<?php selected($stat, 'offen'); ?>>Offen</option>
             <option value="ueberwiesen"<?php selected($stat, 'ueberwiesen'); ?>><?php echo $art === 'kurs' ? 'Verbucht' : 'Überwiesen'; ?></option>
-            <?php if ($art === 'kurs') : ?><option value="wartet_auf_al"<?php selected($stat, 'wartet_auf_al'); ?>>Wartet auf AL</option><?php endif; ?>
+            <option value="wartet_auf_al"<?php selected($stat, 'wartet_auf_al'); ?>>Wartet auf AL</option>
         </select>
-        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $link(['neu_laden' => 1]); ?>" title="Daten neu aus dem alten System laden">↻ Aktualisieren</a>
+        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $link(['neu_laden' => 1]); ?>" title="Daten neu einlesen">↻ Aktualisieren</a>
     </form>
 
     <?php if (!$rows) : ?>
@@ -251,9 +438,9 @@ function tsvp_view_altsystem($u)
         <?php return;
     endif;
     $summe = array_sum(array_map(function ($e) { return (float) $e['betrag']; }, $rows)); ?>
-    <p class="tsvp-small tsvp-muted"><?php echo count($rows); ?> Einträge<?php echo $art !== 'abrechnung' && $summe ? ' · Summe ' . esc_html(tsvp_money($summe)) : ''; ?></p>
+    <p class="tsvp-small tsvp-muted"><?php echo count($rows); ?> Einträge<?php echo $summe ? ' · Summe ' . esc_html(tsvp_money($summe)) : ''; ?></p>
     <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Name</th><th>Abteilung</th><th><?php echo $art === 'abrechnung' ? 'Zeitraum' : ($art === 'kurs' ? 'Kurs' : 'Art'); ?></th><th>Eingang</th><?php if ($art !== 'abrechnung') : ?><th class="num">Betrag</th><?php endif; ?><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Abteilung</th><th><?php echo $art === 'abrechnung' ? 'Zeitraum' : ($art === 'kurs' ? 'Kurs' : 'Art'); ?></th><th>Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $e) : $l = $link(['alt' => $e['id']]); ?>
             <tr class="is-klickbar" data-href="<?php echo $l; ?>">
@@ -261,7 +448,7 @@ function tsvp_view_altsystem($u)
                 <td><?php echo esc_html($e['abteilung'] ?: '–'); ?></td>
                 <td><?php echo esc_html($e['was'] ?: '–'); ?></td>
                 <td><?php echo $e['datum'] ? esc_html(wp_date('d.m.Y', strtotime($e['datum']))) : '–'; ?></td>
-                <?php if ($art !== 'abrechnung') : ?><td class="num"><?php echo $e['betrag'] !== null ? esc_html(tsvp_money($e['betrag'])) : '–'; ?></td><?php endif; ?>
+                <td class="num"><?php echo $e['betrag'] !== null ? esc_html(tsvp_money($e['betrag'])) : '–'; ?></td>
                 <td><?php echo tsvp_alt_status_badge($art, $e['status']); ?></td>
             </tr>
         <?php endforeach; ?>
@@ -281,16 +468,22 @@ function tsvp_alt_sig($src, $label)
 function tsvp_view_altsystem_detail($u, $art, $id)
 {
     tsvp_back(tsvp_alt_arten()[$art][0] . ' (altes System)', ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art]);
-    $eintrag = null;
-    foreach ((array) tsvp_alt_liste($art) as $e) {
-        if ($e['id'] === $id) {
-            $eintrag = $e;
-        }
+    $f = tsvp_alt_finden($art, $id);
+    if ($f && !tsvp_alt_sichtbar($u, $f[0])) {
+        $f = null;
     }
-    $d = $eintrag && tsvp_alt_sichtbar($u, $eintrag) ? tsvp_alt_holen($art, ['action' => 'detail', 'id' => $id]) : null;
-    if (!$d) {
+    if (!$f) {
         tsvp_empty('Nicht gefunden', 'Der Eintrag ist nicht (mehr) vorhanden oder du darfst ihn nicht sehen.');
         return;
+    }
+    list($eintrag, $d) = $f;
+    $wartet = $eintrag['status'] === 'wartet_auf_al';
+    if ($wartet && $art === 'abrechnung') {
+        // Eingereicht, noch nicht freigegeben: die Formulardaten liegen direkt in der Datei
+        $d = ['daten' => $d + ['quartal_daten' => $d['quartal'] ?? [], 'unterschriftUL' => $d['sigUL'] ?? '']];
+    }
+    if ($wartet && $art === 'auszahlung') {
+        $d['typ'] = 'ul';
     }
     $iban = function ($i) {
         $i = preg_replace('/\s+/', '', (string) $i);
@@ -298,8 +491,26 @@ function tsvp_view_altsystem_detail($u, $art, $id)
     };
     ?>
     <div class="tsvp-pagehead"><div><h2><?php echo esc_html($eintrag['name'] ?: '–'); ?></h2>
-        <p class="tsvp-muted"><?php echo esc_html($eintrag['was'] . ' · ' . $eintrag['abteilung']); ?> · altes System (nur Ansicht)</p></div>
+        <p class="tsvp-muted"><?php echo esc_html($eintrag['was'] . ' · ' . $eintrag['abteilung']); ?> · altes System</p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_alt_status_badge($art, $eintrag['status']); ?><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
+
+    <?php if ($wartet) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.</div>
+    <?php elseif (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) :
+        $ist = $eintrag['status'] === 'ueberwiesen'; ?>
+        <form method="post" class="tsvp-card tsvp-alt-status">
+            <?php tsvp_form_fields('alt_status'); ?>
+            <input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
+            <input type="hidden" name="status" value="<?php echo $ist ? 'offen' : 'ueberwiesen'; ?>">
+            <div><strong><?php echo $ist ? ($art === 'kurs' ? 'Verbucht' : 'Überwiesen') . (!empty($d['ueberwiesen_am']) ? ' am ' . esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))) : '') : ($art === 'kurs' ? 'Noch nicht verbucht' : 'Noch nicht überwiesen'); ?></strong>
+                <p class="tsvp-small tsvp-muted"><?php echo $ist ? 'Falls das ein Versehen war, kannst du es zurücksetzen.' : ($art === 'kurs' ? 'Markiere die Kursabrechnung, sobald sie verbucht ist.' : 'Nach dem Markieren bekommt die Person eine E-Mail, dass der Betrag überwiesen wurde.'); ?></p></div>
+            <?php if ($ist) : ?>
+                <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit">Zurück auf „offen“</button>
+            <?php else : ?>
+                <button class="tsvp-btn" type="submit"><?php echo $art === 'kurs' ? 'Als verbucht markieren' : 'Als überwiesen markieren'; ?></button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
 
     <?php if ($art === 'abrechnung') :
         $daten = $d['daten'] ?? [];
@@ -321,7 +532,8 @@ function tsvp_view_altsystem_detail($u, $art, $id)
                 <div><dt>Stunden</dt><dd><?php echo esc_html(tsvp_num($std)); ?></dd></div>
                 <?php if ($fk) : ?><div><dt>Fahrtkosten</dt><dd><?php echo esc_html(tsvp_money($fk) . ' (' . ($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km)'); ?></dd></div><?php endif; ?>
                 <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></strong></dd></div>
-                <div><dt>Archiviert am</dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>
+                <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
+                <div><dt><?php echo $wartet ? 'Eingereicht am' : 'Freigegeben am'; ?></dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>
             </dl>
         </div>
         <h3 class="tsvp-anl-verlauf-titel">Stundennachweis</h3>
