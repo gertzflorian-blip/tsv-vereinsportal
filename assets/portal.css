@@ -1174,11 +1174,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-aufn-werkzeug { padding: .75rem; }
     .tsvp .tsvp-aufn-werkzeug .tsvp-alt-filter select { flex: 1 1 45%; min-width: 0; }
     .tsvp .tsvp-aufn-anzahl { width: 100%; }
-    /* Karten: Auswahlkästchen oben rechts, Name als Kopf der Karte */
-    .tsvp .tsvp-table--karten tbody tr:has(> td.tsvp-alt-cb) { position: relative; }
-    .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb { position: absolute; top: .7rem; right: .9rem; padding: 0 !important; margin: 0 !important; border: 0 !important; }
+    /* Karten: Auswahlkästchen als eigene Spalte links (über die ganze Kartenhöhe) */
+    .tsvp .tsvp-table--karten tbody tr:has(> td.tsvp-alt-cb) { position: relative; padding-left: calc(2.6rem + .9rem) !important; overflow: hidden; }
+    .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb { position: absolute; top: 0; bottom: 0; left: 0; width: 2.6rem !important; display: flex !important; align-items: center; justify-content: center; padding: 0 !important; margin: 0 !important; border: 0 !important; border-right: 1px solid var(--tsvp-line) !important; background: #f7f9fc; }
+    .tsvp .tsvp-table--karten tbody tr:has(> td.tsvp-alt-cb input:checked) > td.tsvp-alt-cb { background: #e8f1fd; }
     .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb::before { content: none; }
-    .tsvp .tsvp-table--karten tbody td.tsvp-alt-cb + td { padding-right: 2rem; }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2) { display: block; text-align: left; padding-bottom: .45rem; margin-bottom: .3rem; border-bottom: 1px solid var(--tsvp-line); }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2)::before { content: none; }
     .tsvp .tsvp-aufn-tabelle.tsvp-table--karten tbody td:nth-child(2) .tsvp-badge { margin-top: .25rem; }
