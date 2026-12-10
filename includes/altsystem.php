@@ -633,7 +633,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <?php if ($fk) : ?><div><dt>Fahrtkosten</dt><dd><?php echo esc_html(tsvp_money($fk) . ' (' . ($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km)'); ?></dd></div><?php endif; ?>
                 <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></strong></dd></div>
                 <?php if (!empty($p['kontoinhaber'])) : ?><div><dt>Kontoinhaber/in</dt><dd><?php echo esc_html($p['kontoinhaber']); ?></dd></div><?php endif; ?>
-                <div><dt>IBAN</dt><dd><?php echo esc_html($iban($p['iban'] ?? ($daten['iban'] ?? ''))); ?></dd></div>
+                <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html($iban($p['iban'] ?? ($daten['iban'] ?? ''))); ?></dd></div>
                 <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
                 <div><dt><?php echo $wartet ? 'Eingereicht am' : 'Freigegeben am'; ?></dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>
             </dl>
@@ -664,7 +664,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <div><dt>Gesamtbetrag</dt><dd><strong><?php echo $eintrag['betrag'] !== null ? esc_html(tsvp_money($eintrag['betrag'])) : esc_html((string) ($d['gesamtbetrag'] ?? '–')); ?></strong></dd></div>
                 <div><dt>Eingereicht am</dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>
                 <div><dt>Kontoinhaber/in</dt><dd><?php echo esc_html($d['kontoinhaber'] ?? '–'); ?></dd></div>
-                <div><dt>IBAN</dt><dd><?php echo esc_html($iban($d['iban'] ?? '')); ?></dd></div>
+                <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html($iban($d['iban'] ?? '')); ?></dd></div>
                 <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
             </dl>
         </div>

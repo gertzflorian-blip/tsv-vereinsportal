@@ -1360,3 +1360,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-mv-btn { margin: 0 .4rem 0 0; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .45); color: #fff !important; font-weight: 600; white-space: nowrap; }
 .tsvp .tsvp-mv-btn:hover { background: rgba(255, 255, 255, .26); }
 @media (max-width: 700px) { .tsvp .tsvp-mv-btn { display: none; } }
+/* IBAN immer in einer Zeile (bekommt dafür zwei Spalten Platz) */
+.tsvp .tsvp-meta > .tsvp-meta__iban { grid-column: span 2; }
+.tsvp .tsvp-meta__iban dd { white-space: nowrap; font-variant-numeric: tabular-nums; }

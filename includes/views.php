@@ -928,7 +928,7 @@ function tsvp_view_abrechnung_detail($u, $id)
             <div><dt>Eingereicht</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Stundensatz</dt><dd><?php echo (float) $row->stundensatz > 0 ? esc_html(tsvp_money($row->stundensatz)) : 'je Termin (siehe unten)'; ?></dd></div>
             <?php if (tsvp_is_vorstand($u) && $row->person_iban) : ?>
-                <div><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->person_iban)); ?></dd></div>
+                <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->person_iban)); ?></dd></div>
             <?php endif; ?>
         </dl>
 
@@ -1185,7 +1185,7 @@ function tsvp_view_antrag_detail($u, $id)
             <div><dt>Abteilung</dt><dd><?php echo esc_html(tsvp_abteilung_name($row->abteilung_id)); ?></dd></div>
             <div><dt>Gestellt am</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Empfänger*in</dt><dd><?php echo esc_html($row->empfaenger); ?></dd></div>
-            <?php if ($row->iban) : ?><div><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->iban)); ?></dd></div><?php endif; ?>
+            <?php if ($row->iban) : ?><div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->iban)); ?></dd></div><?php endif; ?>
         </dl>
         <?php $pos = tsvp_antrag_positionen($row); if ($pos) : ?>
             <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
