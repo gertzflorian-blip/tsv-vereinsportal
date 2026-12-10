@@ -550,6 +550,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
         <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
     <?php endif; ?>
+    <?php if (function_exists('tsvp_todos_dringend_start')) { tsvp_todos_dringend_start($u); } ?>
 
     <?php tsvp_app_installieren_karte(true); ?>
 

@@ -525,7 +525,47 @@ function tsvp_view_todo_detail($u, $t)
     <?php
 }
 
-/** Startseite Vorstand: meine offenen ToDos (max. 5). */
+/** Dringende offene ToDos von $u (wie die rote Zahl im Menü). */
+function tsvp_todos_dringend($u)
+{
+    global $wpdb;
+    if (!tsvp_darf_todos($u)) {
+        return [];
+    }
+    return $wpdb->get_results($wpdb->prepare(
+        'SELECT t.* FROM ' . tsvp_t('todos') . " t WHERE t.zustaendig_id = %d AND t.status <> 'erledigt'
+           AND ((t.faellig IS NOT NULL AND t.faellig <= %s) OR t.fz_person > 0)
+         ORDER BY (t.faellig IS NULL), t.faellig ASC, FIELD(t.prio,'hoch','normal','niedrig') LIMIT 20",
+        $u->id,
+        date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
+    ));
+}
+
+/** Startseite: dringende ToDos ganz oben, auffällig. */
+function tsvp_todos_dringend_start($u)
+{
+    $rows = tsvp_todos_dringend($u);
+    if (!$rows) {
+        return;
+    }
+    $heute = current_time('Y-m-d'); ?>
+    <section class="tsvp-dringend" aria-label="Dringende ToDo's">
+        <div class="tsvp-dringend__kopf"><span class="tsvp-dringend__zahl"><?php echo count($rows); ?></span>
+            <strong><?php echo count($rows) === 1 ? 'ToDo muss erledigt werden' : 'ToDos müssen erledigt werden'; ?></strong></div>
+        <ul>
+            <?php foreach ($rows as $t) : $ueber = $t->faellig && $t->faellig < $heute; ?>
+                <li><a href="<?php echo tsvp_todo_link($t->id); ?>">
+                    <span><strong><?php echo esc_html($t->titel); ?></strong>
+                        <small class="<?php echo $ueber ? 'is-ueber' : ''; ?>"><?php echo $t->faellig ? tsvp_todo_faellig_text($t->faellig, false) : 'ohne Fälligkeit'; ?></small></span>
+                    <span class="tsvp-dringend__los">Öffnen →</span>
+                </a></li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <?php
+}
+
+/** Startseite Vorstand: meine offenen ToDos (max. 5), ohne die dringenden (stehen oben). */
 function tsvp_todos_start($u)
 {
     global $wpdb;
@@ -534,8 +574,10 @@ function tsvp_todos_start($u)
     }
     $rows = $wpdb->get_results($wpdb->prepare(
         'SELECT t.* FROM ' . tsvp_t('todos') . " t WHERE t.zustaendig_id = %d AND t.status <> 'erledigt'
+           AND NOT ((t.faellig IS NOT NULL AND t.faellig <= %s) OR t.fz_person > 0)
           ORDER BY (t.faellig IS NULL), t.faellig ASC, FIELD(t.prio,'hoch','normal','niedrig') LIMIT 5",
-        $u->id
+        $u->id,
+        date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
     ));
     if (!$rows) {
         return;

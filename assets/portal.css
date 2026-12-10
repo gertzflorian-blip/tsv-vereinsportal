@@ -1332,3 +1332,17 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-person-angaben__grid > label, .tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__plz, .tsvp .tsvp-person-angaben__grid > label.tsvp-person-angaben__ort { grid-column: auto; }
     .tsvp .tsvp-person-angaben__fz .tsvp-btn, .tsvp .tsvp-fz-todo .tsvp-besch__fuss .tsvp-btn { flex: 1 1 100%; }
 }
+
+/* Startseite: dringende ToDos */
+.tsvp .tsvp-dringend { margin: 0 0 1.2rem; border: 1px solid #f3c5c0; border-left: 5px solid #d92d20; border-radius: 12px; background: #fff6f5; overflow: hidden; }
+.tsvp .tsvp-dringend__kopf { display: flex; align-items: center; gap: .65rem; padding: .85rem 1rem; color: #912018; }
+.tsvp .tsvp-dringend__zahl { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 .45rem; border-radius: 999px; background: #d92d20; color: #fff; font-weight: 700; font-size: .9rem; }
+.tsvp .tsvp-dringend ul { list-style: none; margin: 0; padding: 0; }
+.tsvp .tsvp-dringend li { margin: 0; border-top: 1px solid #f6d9d6; }
+.tsvp .tsvp-dringend li a { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem 1rem; color: inherit; text-decoration: none; }
+.tsvp .tsvp-dringend li a:hover { background: #feeceb; }
+.tsvp .tsvp-dringend li a > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-dringend li strong { overflow-wrap: anywhere; }
+.tsvp .tsvp-dringend li small { color: var(--tsvp-muted); }
+.tsvp .tsvp-dringend li small.is-ueber { color: #b42318; font-weight: 600; }
+.tsvp .tsvp-dringend__los { flex: none; font-size: .88rem; font-weight: 600; color: #b42318; }
