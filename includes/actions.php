@@ -124,7 +124,7 @@ function tsvp_login_ziel($q)
             $ziel['id'] = absint($q['id']);
         }
         if (!empty($q['aid'])) {
-            $ziel['aid'] = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $q['aid']);
+            $ziel['aid'] = preg_replace('/[^A-Za-z0-9._-]/', '', (string) $q['aid']);   // Aufnahme-IDs enthalten einen Punkt
         }
     }
     return array_filter($ziel);

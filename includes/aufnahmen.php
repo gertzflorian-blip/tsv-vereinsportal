@@ -399,7 +399,7 @@ function tsvp_action_aufnahme_loeschen($u)
 }
 
 /** E-Mail-Adressen der Abteilungsleitungen, die für die offenen Sportarten noch zustimmen müssen. */
-function tsvp_aufnahme_al_adressen($e)
+function tsvp_aufnahme_al_adressen($e, &$ohne_konto = [])
 {
     global $wpdb;
     // Rückfall: Adressen wie im bisherigen Aufnahme-Relay, falls im Portal keine Leitung zugeordnet ist
@@ -429,6 +429,7 @@ function tsvp_aufnahme_al_adressen($e)
         }
         if (!$gefunden && !empty($relay[$sport]) && is_email($relay[$sport])) {
             $adressen[strtolower($relay[$sport])][] = $sport;
+            $ohne_konto[strtolower($relay[$sport])] = true;
         }
     }
     return array_map('array_unique', $adressen);
@@ -444,6 +445,7 @@ function tsvp_action_aufnahme_erinnern($u)
     }
     // Test: Erinnerung an die Leitung einer frei gewählten Abteilung schicken (wird nicht vermerkt)
     $test_abt = absint(tsvp_post('test_abt'));
+    $ohne_konto = [];
     if ($test_abt) {
         global $wpdb;
         $rollen = tsvp_al_rollen();
@@ -458,7 +460,8 @@ function tsvp_action_aufnahme_erinnern($u)
             }
         }
     } else {
-        $adressen = tsvp_aufnahme_al_adressen($e);
+        $ohne_konto = [];
+        $adressen = tsvp_aufnahme_al_adressen($e, $ohne_konto);
     }
     if (!$adressen) {
         tsvp_aufnahme_zurueck($id, 'aufn_erinnert_niemand');
@@ -482,7 +485,11 @@ function tsvp_action_aufnahme_erinnern($u)
                 'Eingegangen' => tsvp_aufnahme_zeit($e['eingegangen'] ?? '') . ' Uhr',
                 'Erinnert von' => $u->name,
             ],
-            'button' => ['Antrag prüfen & freigeben', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
+            // Ohne Portal-Konto: Freigabe wie bisher über das Abteilungs-Dashboard des alten Formulars
+            'button' => isset($ohne_konto[$an])
+                ? ['Antrag prüfen & freigeben', apply_filters('tsvp_aufnahme_abt_dashboard_url', home_url('/aufnahme-abt-dashboard.html'), $sports) . '?abt=' . rawurlencode($sports[0])]
+                : ['Antrag prüfen & freigeben', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
+            'hinweis' => isset($ohne_konto[$an]) ? '' : 'Falls du nicht angemeldet bist, melde dich mit deinem Vereinsportal-Zugang an – danach öffnet sich der Antrag direkt.',
             'ton'    => 'warn',
         ]);
         $n += $ok ? 1 : 0;
