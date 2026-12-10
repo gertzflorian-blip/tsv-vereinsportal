@@ -366,6 +366,33 @@ function tsvp_action_alt_status($u)
     tsvp_redirect($zurueck + ['tsvp_msg' => $neu === 'ueberwiesen' ? ($art === 'kurs' ? 'alt_verbucht' : 'alt_ueberwiesen') : 'alt_offen']);
 }
 
+/** Vorstand löscht einen Eintrag des alten Systems endgültig (Datei + Belegdatei/PDF daneben). */
+function tsvp_action_alt_loeschen($u)
+{
+    $art = sanitize_key(tsvp_post('art'));
+    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
+    if (!tsvp_is_vorstand($u) || !tsvp_alt_ordner($art)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $f = tsvp_alt_finden($art, $id);
+    if (!$f) {
+        tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => 'alt_fehler']);
+    }
+    $pfad = $f[2];
+    $dir  = dirname($pfad) . '/';
+    $anhang = basename((string) ($f[1]['anhang_datei'] ?? ''));
+    if ($anhang !== '' && is_file($dir . $anhang)) {
+        @unlink($dir . $anhang);
+    }
+    $pdf = preg_replace('/\.json$/', '.pdf', $pfad);
+    if ($pdf !== $pfad && is_file($pdf)) {
+        @unlink($pdf);
+    }
+    $ok = @unlink($pfad);
+    delete_transient('tsvp_alt_liste_' . $art);
+    tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => $ok ? 'alt_geloescht' : 'alt_fehler']);
+}
+
 /* ------------------------------------------------------------------ */
 /* Ansichten                                                           */
 /* ------------------------------------------------------------------ */
@@ -492,10 +519,16 @@ function tsvp_view_altsystem_detail($u, $art, $id)
     ?>
     <div class="tsvp-pagehead"><div><h2><?php echo esc_html($eintrag['name'] ?: '–'); ?></h2>
         <p class="tsvp-muted"><?php echo esc_html($eintrag['was'] . ' · ' . $eintrag['abteilung']); ?> · altes System</p></div>
-        <div class="tsvp-pagehead__actions"><?php echo tsvp_alt_status_badge($art, $eintrag['status']); ?><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
+        <div class="tsvp-pagehead__actions"><?php echo tsvp_alt_status_badge($art, $eintrag['status']); ?><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button>
+            <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+                <form method="post" class="tsvp-form tsvp-form--inline">
+                    <?php tsvp_form_fields('alt_loeschen'); ?><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" type="submit" data-confirm="Diesen Eintrag endgültig löschen? Er verschwindet auch aus dem alten System und lässt sich nicht wiederherstellen.">Löschen</button>
+                </form>
+            <?php endif; ?></div></div>
 
     <?php if ($wartet) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.</div>
+        <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></div>
     <?php elseif (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) :
         $ist = $eintrag['status'] === 'ueberwiesen'; ?>
         <form method="post" class="tsvp-card tsvp-alt-status">

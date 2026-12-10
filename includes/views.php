@@ -48,6 +48,7 @@ function tsvp_notice()
         'foto_gespeichert'     => ['ok', 'Foto gespeichert.'],
         'alt_ueberwiesen'      => ['ok', 'Als überwiesen markiert. Die Person wurde per E-Mail informiert, falls eine Adresse hinterlegt ist.'],
         'alt_verbucht'         => ['ok', 'Als verbucht markiert.'],
+        'alt_geloescht'        => ['ok', 'Eintrag gelöscht.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],
         'foto_geloescht'       => ['ok', 'Foto entfernt.'],
