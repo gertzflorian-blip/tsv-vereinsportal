@@ -41,6 +41,8 @@ function tsvp_notice()
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
         'vertrag_vorhanden'    => ['warn', 'Es gibt schon einen laufenden Vertrag. Lösche ihn zuerst, wenn ein neuer abgeschlossen werden soll.'],
         'todo_erledigt'        => ['ok', 'Erledigt – gut gemacht! ✓'],
+        'hochgeladen_info_abt' => ['ok', 'Protokoll hochgeladen – die Abteilungsleitung der gewählten Abteilung wurde per E-Mail informiert.'],
+        'hochgeladen_niemand'  => ['warn', 'Protokoll hochgeladen – es wurde aber niemand informiert (keine aktive Abteilungsleitung mit E-Mail gefunden).'],
         'hochgeladen_info'     => ['ok', 'Protokoll hochgeladen – alle Abteilungsleitungen wurden per E-Mail informiert.'],
         'anliegen_gesendet'    => ['ok', 'Dein Anliegen ist beim Vorstand – alle Vorstandsmitglieder wurden per E-Mail informiert.'],
         'anliegen_antwort'     => ['ok', 'Gesendet.'],
@@ -1262,7 +1264,13 @@ function tsvp_dokument_upload($u, $kats, $kat, $offen)
                 </div>
                 <p class="tsvp-small tsvp-muted">Sichtbar für Vorstand und Abteilungsleitungen.</p>
                 <label>Datei <small>PDF, Bilder, Office – max. 20 MB</small><input type="file" name="datei" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt"></label>
-                <label class="tsvp-check"><input type="checkbox" name="informieren" value="1" checked> Alle Abteilungsleitungen per E-Mail informieren, dass es ein neues Protokoll gibt</label>
+                <label>Per E-Mail informieren, dass es ein neues Protokoll gibt<select name="informieren">
+                    <option value="alle" selected>Alle Abteilungsleitungen</option>
+                    <?php foreach (tsvp_abteilungen() as $aid => $aname) : ?>
+                        <option value="<?php echo (int) $aid; ?>">Nur Abteilungsleitung <?php echo esc_html($aname); ?> (z. B. zum Testen)</option>
+                    <?php endforeach; ?>
+                    <option value="">Niemanden informieren</option>
+                </select></label>
                 <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Hochladen</button></div>
             </form>
         </details>

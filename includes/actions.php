@@ -688,9 +688,14 @@ function tsvp_action_dokument_hochladen($u)
         'created_at'   => tsvp_now(),
     ]);
     $msg = 'hochgeladen';
-    if (tsvp_post('informieren')) {
-        // Nur Hinweis mit Link – die Datei selbst bleibt geschützt im Portal
-        $n = tsvp_mail_rolle('abteilungsleiter', null, $u->id, 'Neues Protokoll: ' . $titel, [
+    $info = sanitize_key(tsvp_post('informieren'));
+    if ($info !== '') {
+        // „alle“ oder nur die Leitung einer Abteilung (z. B. zum Testen). Nur Hinweis mit Link – die Datei bleibt geschützt im Portal.
+        $nur_abt = $info === 'alle' ? null : absint($info);
+        if ($nur_abt !== null && !isset(tsvp_abteilungen()[$nur_abt])) {
+            $nur_abt = -1;   // unbekannte Abteilung → niemand
+        }
+        $n = $nur_abt === -1 ? 0 : tsvp_mail_rolle('abteilungsleiter', $nur_abt, $u->id, 'Neues Protokoll: ' . $titel, [
             'titel'  => 'Neues Protokoll im Vereinsportal',
             'text'   => [$u->name . ' hat ein neues Protokoll hochgeladen. Du findest es im Vereinsportal unter „Protokolle“.'],
             'fakten' => [
@@ -701,7 +706,7 @@ function tsvp_action_dokument_hochladen($u)
             ],
             'button' => ['Protokoll ansehen', tsvp_page_url(['bereich' => 'dokumente', 'kategorie' => $kategorie])],
         ]);
-        $msg = $n ? 'hochgeladen_info' : 'hochgeladen';
+        $msg = $n ? ($nur_abt ? 'hochgeladen_info_abt' : 'hochgeladen_info') : 'hochgeladen_niemand';
     }
     tsvp_redirect($zurueck + ['kategorie' => $kategorie, 'tsvp_msg' => $msg]);
 }
