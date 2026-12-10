@@ -106,8 +106,21 @@ function tsvp_ablauf_erinnerung_senden()
         $abgelaufen = (bool) array_filter($f['n'], function ($n) { return $n['tage'] <= 0; });
 
         $tipps = [];
+        $knopf = null;
         if ($hat_fz) {
-            $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Für die kostenlose Ausstellung brauchst du eine Bestätigung über die ehrenamtliche Tätigkeit – die bekommst du von deiner Abteilungsleitung bzw. dem Vorstand.';
+            // Bestätigung über die ehrenamtliche Tätigkeit automatisch beim Vorstand anfordern (falls Angaben vollständig)
+            $fz_n = array_values(array_filter($f['n'], function ($n) { return $n['art'] === 'fz'; }))[0];
+            $auto = function_exists('tsvp_fz_todo_anlegen')
+                ? tsvp_fz_todo_anlegen(null, $p, 'Das erweiterte Führungszeugnis von ' . $p->name . ($fz_n['tage'] <= 0 ? ' ist am ' . tsvp_datum($fz_n['bis']) . ' abgelaufen.' : ' läuft am ' . tsvp_datum($fz_n['bis']) . ' ab.'))
+                : 'daten';
+            if ($auto === 'daten') {
+                $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Für die kostenlose Ausstellung brauchst du eine Bestätigung über die ehrenamtliche Tätigkeit: Trag dazu im Portal unter „Mein Konto“ Geburtsdatum und Anschrift ein und tippe auf „Bestätigung über ehrenamtliche Tätigkeit anfordern“ – der Vorstand schickt sie dir dann per E-Mail.';
+                $knopf = ['Zu „Mein Konto“', tsvp_page_url(['bereich' => 'konto'])];
+            } elseif ($auto === 'gesendet') {
+                $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Die Bestätigung über die ehrenamtliche Tätigkeit, mit der es für dich kostenlos ist, hast du bereits vom Verein bekommen.';
+            } else {
+                $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Die Bestätigung über die ehrenamtliche Tätigkeit, mit der es für dich kostenlos ist, haben wir bereits beim Vorstand angefordert – du bekommst sie in den nächsten Tagen per E-Mail.';
+            }
         }
         if ($hat_liz) {
             $tipps[] = 'Lizenz: Für die Verlängerung buchst du rechtzeitig eine Fortbildung beim Fachverband bzw. Landessportbund.';
@@ -128,7 +141,7 @@ function tsvp_ablauf_erinnerung_senden()
                     array_map(function ($t, $i) { return ($i === 0 ? ['titel' => 'So geht’s'] : []) + ['text' => $t]; }, $tipps, array_keys($tipps))
                 ),
                 'ton'     => $abgelaufen ? 'warn' : 'info',
-            ]);
+            ] + ($knopf ? ['button' => $knopf] : []));
             $n_mails += $ok ? 1 : 0;
         }
         foreach ($f['n'] as $n) {

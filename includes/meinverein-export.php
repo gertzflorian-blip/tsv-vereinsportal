@@ -53,14 +53,20 @@ function tsvp_mv_ebene2($sportart)
  */
 function tsvp_mv_beitrag_name($art)
 {
+    // Bezeichnungen wie unter „Beiträge & Spenden“ in MeinVerein
     $namen = apply_filters('tsvp_mv_beitrag_namen', [
-        85  => 'Kinder bis 13 Jahre',
-        95  => 'Jugendliche 14 bis 17 Jahre',
-        115 => 'Erwachsene ab 18 Jahren',
-        'ek_eltern' => 'Eltern-Kind-Turnen Elternteil',
-        'ek_kind'   => 'Eltern-Kind-Turnen Kind',
+        'jahr'      => '01. Jahresbeitrag',
+        'ek_eltern' => '04. Eltern/Kind Turnen - Erwachsener',
+        'ek_kind'   => '05. Eltern/Kind Turnen - Kind',
+        'gebuehr'   => '03. Aufnahmegebühr',
+        // unterjähriger Eintritt (anteiliger Erstbeitrag)
+        'u_85'        => '08.1 Kind bis einschl. 14 Jahre',
+        'u_95'        => '08.2 Kind bis einschl. 17 Jahre',
+        'u_115'       => '08.3 Erwachsener',
+        'u_ek_kind'   => '08.4 Eltern/Kind - Kind',
+        'u_ek_eltern' => '08.5 Eltern/Kind - Eltern',
     ]);
-    return $namen[$art] ?? 'Standardbeitrag';
+    return $namen[$art] ?? '01. Jahresbeitrag';
 }
 
 /**
@@ -84,13 +90,15 @@ function tsvp_mv_beitrag($art, $geb, $beginn, $gebuehr)
         if ($jb === null || $folge === null) {
             return [[], 'Beitrag: Geburtsdatum fehlt – bitte von Hand zuordnen.'];
         }
-        $name = tsvp_mv_beitrag_name($folge);
+        $name = tsvp_mv_beitrag_name('jahr');
     }
+    $unter = tsvp_mv_beitrag_name('u_' . ($art === 'ek_eltern' || $art === 'ek_kind' ? $art : $jb));
     $anteil = round($jb / 12 * (12 - $monat + 1), 2);
     $erst   = $anteil + ($gebuehr ? 20 : 0);
     $geld   = function ($x) { return number_format($x, 2, ',', '.') . ' €'; };
-    $notiz  = 'Erstbeitrag ' . $jahr . ': ' . $geld($erst) . ' (anteilig ab ' . sprintf('%02d', $monat) . '/' . $jahr
-        . ($gebuehr ? ' inkl. 20,00 € Aufnahmegebühr' : '') . ') – einmalig einziehen.';
+    $notiz  = 'Erstbeitrag ' . $jahr . ': ' . $geld($erst) . ' – einmalig einziehen: „' . $unter . '“ ' . $geld($anteil)
+        . ' (anteilig ab ' . sprintf('%02d', $monat) . '/' . $jahr . ')'
+        . ($gebuehr ? ' + „' . tsvp_mv_beitrag_name('gebuehr') . '“ 20,00 €' : '') . '.';
     return [[
         'Beitrag (Bezeichnung)' => $name,
         'Beitrag (Typ)'         => 'Standardbeitrag',

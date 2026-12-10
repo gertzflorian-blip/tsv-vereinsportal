@@ -572,7 +572,7 @@ html:has(.tsvp-body) { background: var(--tsvp-bg, #f3f7fb); }
 .tsvp .tsvp-zustimmung .tsvp-check input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; }
 
 /* Personenliste: Kennzahlen, Filter, Ampel-Tabelle */
-.tsvp .tsvp-pkacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: 0 0 .9rem; }
+.tsvp .tsvp-pkacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .6rem; margin: 0 0 .9rem; }
 .tsvp .tsvp-pkachel { display: block; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--tsvp-line); background: var(--tsvp-card); text-decoration: none !important; color: var(--tsvp-ink) !important; transition: border-color .15s; }
 .tsvp .tsvp-pkachel strong { display: block; font-size: 1.45rem; line-height: 1.2; }
 .tsvp .tsvp-pkachel span { display: block; font-size: .82rem; color: var(--tsvp-muted); }
@@ -1352,3 +1352,5 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-lnachweise--inline { margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed var(--tsvp-line); }
 .tsvp .tsvp-lnachweise--inline .tsvp-sec { margin-top: 0; }
 .tsvp .tsvp-person-fz + .tsvp-lizenzen { margin-top: 1rem; }
+.tsvp .tsvp-ptabelle__angaben { display: inline-block; margin-top: .25rem; width: auto !important; font-size: .72rem; }
+.tsvp .tsvp-person-fz { margin-bottom: .6rem; }

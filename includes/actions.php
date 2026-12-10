@@ -189,6 +189,19 @@ function tsvp_action_konto_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'iban']);
     }
     $daten = ['name' => $name, 'iban' => $iban];
+    // Persönliche Angaben (Pflicht)
+    $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
+    if (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d')
+        || trim((string) tsvp_post('strasse')) === '' || trim((string) tsvp_post('plz')) === '' || trim((string) tsvp_post('ort')) === '') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'person_angaben']);
+    }
+    $daten += [
+        'geburtsdatum' => $geb,
+        'anrede'       => in_array(tsvp_post('anrede'), ['Frau', 'Herrn'], true) ? tsvp_post('anrede') : '',
+        'strasse'      => mb_substr(sanitize_text_field(tsvp_post('strasse')), 0, 190),
+        'plz'          => mb_substr(preg_replace('/[^0-9A-Za-z -]/', '', (string) tsvp_post('plz')), 0, 10),
+        'ort'          => mb_substr(sanitize_text_field(tsvp_post('ort')), 0, 120),
+    ];
 
     $neu = (string) tsvp_post('passwort_neu');
     if ($neu !== '') {
@@ -208,6 +221,9 @@ function tsvp_action_konto_speichern($u)
     if (isset($daten['pass_hash'])) {
         tsvp_end_sessions($u->id);
         tsvp_start_session($u->id);
+    }
+    if (tsvp_post('fz_anfordern')) {
+        tsvp_fz_anfordern($u, tsvp_get_benutzer($u->id), $zurueck);
     }
     tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
 }

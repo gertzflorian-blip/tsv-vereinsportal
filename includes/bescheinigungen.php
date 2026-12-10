@@ -173,6 +173,7 @@ function tsvp_action_mitglieder_import($u)
         $n++;
     }
     update_option('tsvp_mitglieder_stand', ['am' => current_time('mysql'), 'anzahl' => $n, 'von' => $u->name], false);
+    tsvp_mitglieder_todo_erledigen($u);
     tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_import_ok', 'n' => $n]);
 }
 
@@ -606,18 +607,24 @@ function tsvp_fz_vertragsdaten($pid)
     return array_filter(['geburtsdatum' => tsvp_ist_datum((string) ($d['geburtsdatum'] ?? '')) ? $d['geburtsdatum'] : '', 'strasse' => trim((string) ($d['strasse'] ?? '')), 'plz' => $plz, 'ort' => $ort]);
 }
 
-/** „Bestätigung über die ehrenamtliche Tätigkeit anfordern“: ToDo für den Vorstand anlegen. */
-function tsvp_fz_anfordern($u, $b, $zurueck)
+/**
+ * ToDo „Bestätigung über die ehrenamtliche Tätigkeit“ für den Vorstand anlegen.
+ * $von: anfordernde Person (null = automatisch, z. B. bei ablaufendem Führungszeugnis).
+ * Rückgabe: ToDo-ID, oder 'daten' (Angaben fehlen) / 'schon' (bereits angefordert) / 'gesendet' (kürzlich ausgestellt, nur automatisch).
+ */
+function tsvp_fz_todo_anlegen($von, $b, $grund = '')
 {
     global $wpdb;
-    if (!$b) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
-    }
     if (tsvp_fz_fehlende($b)) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'fz_anf_daten']);
+        return 'daten';
     }
     if (tsvp_fz_anforderung($b->id)) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'fz_anf_schon']);
+        return 'schon';
+    }
+    // Automatisch: nicht, wenn in den letzten 4 Monaten schon eine Bestätigung ausgestellt wurde
+    $letzte = !$von ? tsvp_fz_letzte($b->id) : null;
+    if ($letzte && strtotime($letzte->created_at . ' UTC') > time() - 120 * DAY_IN_SECONDS) {
+        return 'gesendet';
     }
     // Zuständig: Geschäftsführung, sonst erstes Vorstandsmitglied
     $vorstand = tsvp_vorstand_personen();
@@ -629,25 +636,45 @@ function tsvp_fz_anfordern($u, $b, $zurueck)
         }
     }
     if (!$zust) {
-        $zust = $vorstand ? (int) $vorstand[0]->id : (int) $u->id;
+        $zust = $vorstand ? (int) $vorstand[0]->id : (int) ($von->id ?? 0);
     }
-    $abt = $b->abteilung_id ? tsvp_abteilung_name($b->abteilung_id) : '';
+    $abt  = $b->abteilung_id ? tsvp_abteilung_name($b->abteilung_id) : '';
+    $wer  = $b->name . ($abt ? ' (' . $abt . ')' : '');
+    $was  = 'die Bestätigung über die ehrenamtliche Tätigkeit (für das erweiterte Führungszeugnis)';
+    if (!$von) {
+        $text = $grund . ' Deshalb wurde ' . $was . ' für ' . $wer . ' automatisch angefordert.';
+    } elseif ((int) $von->id === (int) $b->id) {
+        $text = $wer . ' hat ' . $was . ' für sich angefordert.';
+    } else {
+        $text = $von->name . ' hat für ' . $wer . ' ' . $was . ' angefordert.';
+    }
     $jetzt = tsvp_now();
     $wpdb->insert(tsvp_t('todos'), [
         'titel'         => 'Bestätigung ehrenamtliche Tätigkeit: ' . $b->name,
-        'text'          => $u->name . ' hat für ' . $b->name . ($abt ? ' (' . $abt . ')' : '') . ' die Bestätigung über die ehrenamtliche Tätigkeit (für das erweiterte Führungszeugnis) angefordert.' . "\n" . 'Hier im ToDo kannst du sie direkt als PDF erstellen oder per E-Mail schicken.',
+        'text'          => trim($text) . "\n" . 'Hier im ToDo kannst du sie direkt als PDF erstellen oder per E-Mail schicken.',
         'prio'          => 'normal',
         'faellig'       => date('Y-m-d', strtotime(current_time('Y-m-d') . ' +7 days')),
         'zustaendig_id' => $zust,
         'status'        => 'offen',
-        'erstellt_von'  => (int) $u->id,
+        'erstellt_von'  => (int) ($von->id ?? 0),
         'fz_person'     => (int) $b->id,
         'erinnert'      => '',
         'created_at'    => $jetzt,
         'geaendert_am'  => $jetzt,
     ]);
-    tsvp_todo_mail_zugewiesen(tsvp_get_todo((int) $wpdb->insert_id), $u);
-    tsvp_redirect($zurueck + ['tsvp_msg' => 'fz_angefordert']);
+    $id = (int) $wpdb->insert_id;
+    tsvp_todo_mail_zugewiesen(tsvp_get_todo($id), $von ?: (object) ['id' => 0, 'name' => 'Das Vereinsportal']);
+    return $id;
+}
+
+/** „Bestätigung über die ehrenamtliche Tätigkeit anfordern“ (Knopf): ToDo anlegen und zurück. */
+function tsvp_fz_anfordern($u, $b, $zurueck)
+{
+    if (!$b) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    }
+    $r = tsvp_fz_todo_anlegen($u, $b);
+    tsvp_redirect($zurueck + ['tsvp_msg' => $r === 'daten' ? 'fz_anf_daten' : ($r === 'schon' ? 'fz_anf_schon' : 'fz_angefordert')]);
 }
 
 /** Werte der Bestätigung für einen Benutzer. */
@@ -752,7 +779,8 @@ function tsvp_fz_pdf_download($u)
     $v = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('bescheinigungen') . ' WHERE id = %d', absint($_GET['id'] ?? 0)));
     $b = $v && $v->benutzer_id ? tsvp_get_benutzer($v->benutzer_id) : null;
     $pfad = $b ? tsvp_fz_pdf_vorhanden($v->id) : '';
-    if (!$b || !tsvp_darf_verwalten($u) || !tsvp_kann_person_bearbeiten($u, $b) || $pfad === '') {
+    $darf = $b && ((int) $b->id === (int) $u->id || (tsvp_darf_verwalten($u) && tsvp_kann_person_bearbeiten($u, $b)));
+    if (!$darf || $pfad === '') {
         wp_die('Die Datei ist nicht mehr vorhanden (PDFs werden nach ' . TSVP_FZ_PDF_TAGE . ' Tagen gelöscht).', 'Vereinsportal', ['response' => 404]);
     }
     tsvp_besch_senden(file_get_contents($pfad), tsvp_besch_arten()['fz'][1] . '_' . preg_replace('/[^A-Za-z0-9_-]/', '', remove_accents(str_replace(' ', '_', $b->name))) . '.pdf', 'application/pdf', false, true);
@@ -800,7 +828,7 @@ function tsvp_view_bescheinigungen($u)
     $jahr   = wp_date('Y', time());
     ?>
     <div class="tsvp-pagehead"><div><h2>Bescheinigungen</h2>
-        <p class="tsvp-muted"><?php echo $stand ? (int) $stand['anzahl'] . ' Mitglieder · Stand ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) : 'Noch keine Mitgliederliste'; ?></p></div></div>
+        <p class="tsvp-muted"><?php echo $stand ? (int) $stand['anzahl'] . ' Mitglieder · Stand ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) . ' · wird am ' . esc_html(tsvp_datum(tsvp_mitglieder_loeschdatum())) . ' automatisch gelöscht' : 'Keine Mitgliederliste – bitte unter Einstellungen hochladen'; ?></p></div></div>
 
     <?php
     $versand = isset($_GET['versand']) ? get_transient('tsvp_besch_versand_' . (int) $u->id) : null;
@@ -903,7 +931,7 @@ function tsvp_view_bescheinigungen($u)
             <form method="post" enctype="multipart/form-data" class="tsvp-form tsvp-besch__box">
                 <?php tsvp_form_fields('mitglieder_import'); ?>
                 <h4>Mitgliederliste <?php echo $stand ? '<span class="tsvp-besch__ok">✓</span>' : ''; ?></h4>
-                <p class="tsvp-small tsvp-muted">Export „Aktuelle Mitglieder“ aus MeinVerein (.xlsx). Ab und zu neu hochladen.</p>
+                <p class="tsvp-small tsvp-muted">Export „Aktuelle Mitglieder“ aus MeinVerein (.xlsx). Wird nach einem Monat automatisch gelöscht – du bekommst dann ein ToDo zum neu Hochladen.</p>
                 <input type="file" name="export" accept=".xlsx" required data-auto-submit>
             </form>
             <?php foreach ($arten as $k => $a) : $da = is_file(tsvp_besch_vorlage_pfad($k)); ?>
@@ -930,3 +958,86 @@ function tsvp_besch_vorschau_pdf($personen)
     }
     return tsvp_besch_pdf($seiten[0]['_art'], $seiten);
 }
+
+/* ------------------------------------------------------------------ */
+/* Automatisch löschen (täglich)                                       */
+/* ------------------------------------------------------------------ */
+
+define('TSVP_MITGLIEDER_TAGE', 30);       // Mitgliederliste nach 1 Monat löschen
+define('TSVP_BESCH_VERLAUF_TAGE', 365);   // Verlauf der Bescheinigungen nach 1 Jahr löschen
+define('TSVP_MITGLIEDER_TODO', 'Neue Mitgliederliste aus MeinVerein hochladen');
+
+/** Löschdatum der aktuellen Mitgliederliste (Y-m-d) oder ''. */
+function tsvp_mitglieder_loeschdatum()
+{
+    $stand = get_option('tsvp_mitglieder_stand');
+    return $stand ? wp_date('Y-m-d', strtotime($stand['am']) + TSVP_MITGLIEDER_TAGE * DAY_IN_SECONDS) : '';
+}
+
+function tsvp_besch_aufraeumen()
+{
+    global $wpdb;
+    // Mitgliederliste nach 1 Monat löschen und ToDo „neue Liste hochladen“ anlegen
+    $stand = get_option('tsvp_mitglieder_stand');
+    if ($stand && strtotime($stand['am']) < strtotime(current_time('mysql')) - TSVP_MITGLIEDER_TAGE * DAY_IN_SECONDS) {
+        $wpdb->query('TRUNCATE TABLE ' . tsvp_t('mitglieder'));
+        delete_option('tsvp_mitglieder_stand');
+        tsvp_mitglieder_todo_anlegen();
+    }
+    // Verlauf der Bescheinigungen nach 1 Jahr löschen (hinterlegte PDFs sind schon nach 14 Tagen weg)
+    $wpdb->query($wpdb->prepare('DELETE FROM ' . tsvp_t('bescheinigungen') . ' WHERE created_at < %s', gmdate('Y-m-d H:i:s', time() - TSVP_BESCH_VERLAUF_TAGE * DAY_IN_SECONDS)));
+}
+add_action('tsvp_todo_erinnerung', 'tsvp_besch_aufraeumen');
+
+/** ToDo für die Geschäftsführung (sonst Vorstand), falls nicht schon offen. */
+function tsvp_mitglieder_todo_anlegen()
+{
+    global $wpdb;
+    $offen = $wpdb->get_var($wpdb->prepare('SELECT id FROM ' . tsvp_t('todos') . " WHERE titel = %s AND status <> 'erledigt' LIMIT 1", TSVP_MITGLIEDER_TODO));
+    if ($offen) {
+        return (int) $offen;
+    }
+    $vorstand = tsvp_vorstand_personen();
+    $zust = 0;
+    foreach ($vorstand as $v) {
+        if ($v->funktion === 'geschaeftsfuehrer') {
+            $zust = (int) $v->id;
+            break;
+        }
+    }
+    if (!$zust && $vorstand) {
+        $zust = (int) $vorstand[0]->id;
+    }
+    if (!$zust) {
+        return 0;
+    }
+    $jetzt = tsvp_now();
+    $wpdb->insert(tsvp_t('todos'), [
+        'titel'         => TSVP_MITGLIEDER_TODO,
+        'text'          => 'Die Mitgliederliste für die Bescheinigungen wurde aus Datenschutzgründen nach einem Monat automatisch gelöscht.' . "\n"
+            . 'Bitte in MeinVerein den Export „Aktuelle Mitglieder“ (.xlsx) erstellen und im Portal unter Bescheinigungen → Einstellungen hochladen. Das ToDo erledigt sich danach von selbst.',
+        'prio'          => 'normal',
+        'faellig'       => current_time('Y-m-d'),
+        'zustaendig_id' => $zust,
+        'status'        => 'offen',
+        'erstellt_von'  => 0,
+        'erinnert'      => '',
+        'created_at'    => $jetzt,
+        'geaendert_am'  => $jetzt,
+    ]);
+    $id = (int) $wpdb->insert_id;
+    tsvp_todo_mail_zugewiesen(tsvp_get_todo($id), (object) ['id' => 0, 'name' => 'Das Vereinsportal']);
+    return $id;
+}
+
+/** Nach dem Hochladen: offenes ToDo „neue Liste hochladen“ erledigen. */
+function tsvp_mitglieder_todo_erledigen($u)
+{
+    global $wpdb;
+    $jetzt = tsvp_now();
+    foreach ((array) $wpdb->get_col($wpdb->prepare('SELECT id FROM ' . tsvp_t('todos') . " WHERE titel = %s AND status <> 'erledigt'", TSVP_MITGLIEDER_TODO)) as $id) {
+        $wpdb->update(tsvp_t('todos'), ['status' => 'erledigt', 'erledigt_am' => $jetzt, 'geaendert_am' => $jetzt], ['id' => (int) $id]);
+        $wpdb->insert(tsvp_t('todo_beitraege'), ['todo_id' => (int) $id, 'benutzer_id' => (int) $u->id, 'text' => '', 'info' => 'Neue Mitgliederliste hochgeladen · Status: erledigt', 'created_at' => $jetzt]);
+    }
+}
+
