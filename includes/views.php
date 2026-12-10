@@ -59,6 +59,7 @@ function tsvp_notice()
         'besch_vorlage_ok'     => ['ok', 'Vorlage gespeichert.'],
         'besch_vorlage_datei'  => ['err', 'Bitte eine Word-Datei (.docx) auswählen.'],
         'besch_keine_vorlage'  => ['err', 'Für diese Bescheinigung ist noch keine Vorlage hochgeladen.'],
+        'besch_keine_art'      => ['err', 'Bitte mindestens eine Bescheinigung ankreuzen.'],
         'besch_kein_mitglied'  => ['err', 'Bitte ein Mitglied aus der Vorschlagsliste auswählen.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],

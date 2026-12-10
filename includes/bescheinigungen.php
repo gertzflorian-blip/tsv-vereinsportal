@@ -308,13 +308,18 @@ function tsvp_action_besch_erstellen($u)
     if (!tsvp_darf_bescheinigungen($u)) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
-    $art    = sanitize_key(tsvp_post('art'));
-    $format = tsvp_post('format') === 'mail' ? 'mail' : (tsvp_post('als_word') ? 'word' : 'pdf');
-    if (!isset(tsvp_besch_arten()[$art])) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    // Eine oder mehrere Bescheinigungsarten je Person
+    $auswahl = array_values(array_intersect(array_keys(tsvp_besch_arten()), array_map('sanitize_key', (array) ($_POST['art'] ?? []))));
+    $format  = tsvp_post('format') === 'mail' ? 'mail' : (tsvp_post('als_word') ? 'word' : 'pdf');
+    if (!$auswahl) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_keine_art']);
     }
-    if ($format === 'word' && !is_file(tsvp_besch_vorlage_pfad($art))) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_keine_vorlage']);
+    if ($format === 'word') {
+        foreach ($auswahl as $art) {
+            if (!is_file(tsvp_besch_vorlage_pfad($art))) {
+                tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_keine_vorlage']);
+            }
+        }
     }
     // Ausgewählte Mitglieder: Liste (ids[]) + ggf. noch im Suchfeld stehende Auswahl „… · #id“
     $ids = array_map('absint', (array) ($_POST['ids'] ?? []));
@@ -330,43 +335,49 @@ function tsvp_action_besch_erstellen($u)
             $hand[(int) $id] = $adr;
         }
     }
+    // Je Person: alle gewählten Bescheinigungen
     $personen = [];
     foreach ($ids as $id) {
-        if ($p = tsvp_besch_mitglied($id)) {
-            if (!is_email($p->email ?? '') && isset($hand[$id])) {
-                $p->email = $hand[$id];
-                $wpdb->update(tsvp_t('mitglieder'), ['email' => $hand[$id]], ['id' => (int) $id]);
-            }
-            $personen[] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
+        if (!($p = tsvp_besch_mitglied($id))) {
+            continue;
         }
+        if (!is_email($p->email ?? '') && isset($hand[$id])) {
+            $p->email = $hand[$id];
+            $wpdb->update(tsvp_t('mitglieder'), ['email' => $hand[$id]], ['id' => (int) $id]);
+        }
+        $docs = [];
+        foreach ($auswahl as $art) {
+            $docs[$art] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
+        }
+        $personen[] = $docs;
     }
     if (!$personen) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_kein_mitglied', 'art' => $art]);
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_kein_mitglied']);
     }
     if ($format === 'mail') {
-        tsvp_besch_mailen($u, $art, $personen);
+        tsvp_besch_mailen($u, $personen);
     }
-    foreach ($personen as $w) {
-        $wpdb->insert(tsvp_t('bescheinigungen'), [
-            'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'],
-            'erstellt_von' => (int) $u->id, 'created_at' => current_time('mysql', true),
-        ]);
-    }
-    $titel = tsvp_besch_arten()[$art][1];
-    // Jede Person bekommt ihre eigene Datei: eine direkt, mehrere als ZIP
     $dateien = [];
-    foreach ($personen as $w) {
-        $basis = $titel . '_' . tsvp_besch_dateiname($w);
-        $name  = $basis . ($format === 'pdf' ? '.pdf' : '.docx');
-        for ($i = 2; isset($dateien[$name]); $i++) {
-            $name = $basis . '_' . $i . ($format === 'pdf' ? '.pdf' : '.docx');
-        }
-        if ($format === 'pdf') {
-            $pfad = wp_tempnam($name);
-            file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
-            $dateien[$name] = $pfad;
-        } else {
-            $dateien[$name] = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $w);
+    foreach ($personen as $docs) {
+        foreach ($docs as $art => $w) {
+            $wpdb->insert(tsvp_t('bescheinigungen'), [
+                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'],
+                'erstellt_von' => (int) $u->id, 'created_at' => current_time('mysql', true),
+            ]);
+            // Jede Bescheinigung ist eine eigene Datei: eine direkt, mehrere als ZIP
+            $basis = tsvp_besch_arten()[$art][1] . '_' . tsvp_besch_dateiname($w);
+            $endung = $format === 'pdf' ? '.pdf' : '.docx';
+            $name = $basis . $endung;
+            for ($i = 2; isset($dateien[$name]); $i++) {
+                $name = $basis . '_' . $i . $endung;
+            }
+            if ($format === 'pdf') {
+                $pfad = wp_tempnam($name);
+                file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
+                $dateien[$name] = $pfad;
+            } else {
+                $dateien[$name] = tsvp_besch_fuellen(tsvp_besch_vorlage_pfad($art), $w);
+            }
         }
     }
     $typ = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -383,49 +394,71 @@ function tsvp_action_besch_erstellen($u)
     foreach ($dateien as $pfad) {
         @unlink($pfad);
     }
-    tsvp_besch_senden($zipdatei, $titel . '_' . count($dateien) . '_Personen_' . wp_date('Y-m-d', time()) . '.zip', 'application/zip', true);
+    $zipname = count($personen) === 1
+        ? 'Bescheinigungen_' . tsvp_besch_dateiname(reset($personen[0])) . '.zip'
+        : 'Bescheinigungen_' . count($personen) . '_Personen_' . wp_date('Y-m-d', time()) . '.zip';
+    tsvp_besch_senden($zipdatei, $zipname, 'application/zip', true);
 }
 
-/** Je Person eine eigene PDF per E-Mail an die Adresse aus MeinVerein schicken; Ergebnis auf der Seite anzeigen. */
-function tsvp_besch_mailen($u, $art, $personen)
+/** Je Person eine E-Mail mit allen gewählten Bescheinigungen als PDF; Ergebnis auf der Seite anzeigen. */
+function tsvp_besch_mailen($u, $personen)
 {
     global $wpdb;
-    $titel = tsvp_besch_arten()[$art];
     $ok = [];
     $ohne = [];
     $fehler = [];
-    foreach ($personen as $w) {
-        $an = $w['_email'];
+    foreach ($personen as $docs) {
+        $erste = reset($docs);
+        $an = $erste['_email'];
         if (!is_email($an)) {
-            $ohne[] = $w['NAME'];
+            $ohne[] = $erste['NAME'];
             continue;
         }
-        $pfad = trailingslashit(get_temp_dir()) . $titel[1] . '_' . tsvp_besch_dateiname($w) . '.pdf';
-        file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
-        $text = $art === 'mitglied'
-            ? ['anbei erhältst du die gewünschte Bestätigung deiner Mitgliedschaft im TSV Much 1913 e.V. als PDF.']
-            : ['anbei erhältst du die Bestätigung des TSV Much 1913 e.V. für die Beantragung deines erweiterten Führungszeugnisses (§ 30a BZRG).',
-               'Bitte lege sie bei der Beantragung vor – im Bürgerbüro oder online über das Bundesamt für Justiz. Das Führungszeugnis ist für ehrenamtlich Tätige gebührenfrei.'];
-        $gesendet = tsvp_mail($an, $art === 'mitglied' ? 'Deine Mitgliedsbescheinigung' : 'Bestätigung für dein erweitertes Führungszeugnis', [
-            'titel'    => $art === 'mitglied' ? 'Deine Mitgliedsbescheinigung' : 'Bestätigung für dein erweitertes Führungszeugnis',
-            'name'     => $w['VORNAME'],
-            'text'     => $text,
-            'fakten'   => ['Dokument' => $titel[0], 'Für' => $w['NAME'], 'Erstellt am' => $w['DATUM']],
-            'anhaenge' => [$pfad],
-        ]);
-        @unlink($pfad);
-        if ($gesendet) {
-            $ok[] = $w['NAME'];
-        } else {
-            $fehler[] = $w['NAME'];
+        $pfade = [];
+        $text = [];
+        foreach ($docs as $art => $w) {
+            $pfad = trailingslashit(get_temp_dir()) . tsvp_besch_arten()[$art][1] . '_' . tsvp_besch_dateiname($w) . '.pdf';
+            file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
+            $pfade[] = $pfad;
         }
-        $wpdb->insert(tsvp_t('bescheinigungen'), [
-            'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'erstellt_von' => (int) $u->id,
-            'versand' => $gesendet ? $an : '', 'created_at' => current_time('mysql', true),
+        $beide = count($docs) > 1;
+        if ($beide) {
+            $betreff = 'Deine Bescheinigungen vom TSV Much';
+            $text = ['anbei erhältst du die gewünschten Bescheinigungen des TSV Much 1913 e.V. als PDF.'];
+        } elseif (isset($docs['mitglied'])) {
+            $betreff = 'Deine Mitgliedsbescheinigung';
+            $text = ['anbei erhältst du die gewünschte Bestätigung deiner Mitgliedschaft im TSV Much 1913 e.V. als PDF.'];
+        } else {
+            $betreff = 'Bestätigung für dein erweitertes Führungszeugnis';
+            $text = ['anbei erhältst du die Bestätigung des TSV Much 1913 e.V. für die Beantragung deines erweiterten Führungszeugnisses (§ 30a BZRG).'];
+        }
+        if (isset($docs['fz'])) {
+            $text[] = 'Die Bestätigung für das Führungszeugnis legst du bei der Beantragung vor – im Bürgerbüro oder online über das Bundesamt für Justiz. Für ehrenamtlich Tätige ist das Führungszeugnis gebührenfrei.';
+        }
+        $gesendet = tsvp_mail($an, $betreff, [
+            'titel'    => $betreff,
+            'name'     => $erste['VORNAME'],
+            'text'     => $text,
+            'fakten'   => [($beide ? 'Dokumente' : 'Dokument') => implode(', ', array_map(function ($a) { return tsvp_besch_arten()[$a][0]; }, array_keys($docs))), 'Für' => $erste['NAME'], 'Erstellt am' => $erste['DATUM']],
+            'anhaenge' => $pfade,
         ]);
+        foreach ($pfade as $pfad) {
+            @unlink($pfad);
+        }
+        if ($gesendet) {
+            $ok[] = $erste['NAME'];
+        } else {
+            $fehler[] = $erste['NAME'];
+        }
+        foreach ($docs as $art => $w) {
+            $wpdb->insert(tsvp_t('bescheinigungen'), [
+                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'erstellt_von' => (int) $u->id,
+                'versand' => $gesendet ? $an : '', 'created_at' => current_time('mysql', true),
+            ]);
+        }
     }
     set_transient('tsvp_besch_versand_' . (int) $u->id, ['ok' => $ok, 'ohne' => $ohne, 'fehler' => $fehler], 10 * MINUTE_IN_SECONDS);
-    tsvp_redirect(['bereich' => 'bescheinigungen', 'art' => $art, 'versand' => 1]);
+    tsvp_redirect(['bereich' => 'bescheinigungen', 'versand' => 1]);
 }
 
 /** Vorlage herunterladen (zum Prüfen/Anpassen in Word). */
@@ -494,10 +527,12 @@ function tsvp_view_bescheinigungen($u)
     <form method="post" class="tsvp-card tsvp-form tsvp-besch" target="_blank" data-besch>
         <?php tsvp_form_fields('besch_erstellen'); ?>
 
-        <label>Bescheinigung
-            <select name="art" data-besch-art>
-                <?php foreach ($arten as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a[0]); ?></option><?php endforeach; ?>
-            </select></label>
+        <fieldset class="tsvp-besch__arten">
+            <legend>Bescheinigung</legend>
+            <?php foreach ($arten as $k => $a) : ?>
+                <label class="tsvp-besch__art"><input type="checkbox" name="art[]" value="<?php echo esc_attr($k); ?>" data-besch-art<?php checked($art, $k); ?>> <?php echo esc_html($a[0]); ?></label>
+            <?php endforeach; ?>
+        </fieldset>
 
         <label>Für
             <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen und auswählen …" data-besch-mitglied<?php disabled(!$stand); ?>>

@@ -1251,6 +1251,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 /* Bescheinigungen */
 .tsvp .tsvp-besch { display: grid; gap: 1rem; max-width: 720px; }
 .tsvp .tsvp-besch > label, .tsvp .tsvp-besch__mehr label { margin: 0; }
+.tsvp .tsvp-besch__arten { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.tsvp .tsvp-besch__arten legend { padding: 0; margin-bottom: .45rem; font-weight: 600; font-size: .92rem; }
+.tsvp .tsvp-besch__art { display: flex; align-items: center; gap: .6rem; margin: 0; min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--tsvp-line); border-radius: 8px; background: #fff; font-weight: 500; cursor: pointer; }
+.tsvp .tsvp-besch__art input { margin: 0; width: 18px; height: 18px; flex: none; }
+.tsvp .tsvp-besch__art:has(input:checked) { border-color: var(--tsvp-blue, #2b5aa8); background: #eef4fd; }
 .tsvp .tsvp-besch__personen { list-style: none; margin: -.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .tsvp .tsvp-besch__personen li { display: inline-flex; align-items: center; gap: .35rem; margin: 0; padding: .3rem .35rem .3rem .75rem; border-radius: 999px; background: #e8f1fd; color: #143a73; font-size: .88rem; font-weight: 500; }
 .tsvp .tsvp-besch__personen li button { width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(20, 58, 115, .12); color: #143a73; cursor: pointer; line-height: 1; font-size: 15px; padding: 0; }
@@ -1282,7 +1287,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-besch__mails label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tsvp .tsvp-besch__mails input { margin: 0; }
 @media (max-width: 800px) {
-    .tsvp .tsvp-besch__grid--3, .tsvp .tsvp-besch__einstgrid { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-besch__grid--3, .tsvp .tsvp-besch__einstgrid, .tsvp .tsvp-besch__arten { grid-template-columns: minmax(0, 1fr); }
     .tsvp .tsvp-besch__mails label { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
     .tsvp .tsvp-besch__fuss .tsvp-btn { flex: 1 1 100%; }
 }

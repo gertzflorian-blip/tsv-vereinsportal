@@ -681,7 +681,8 @@
     (function () {
         var f = root.querySelector('[data-besch]');
         if (!f) return;
-        var art = f.querySelector('[data-besch-art]');
+        var arten = f.querySelectorAll('[data-besch-art]');
+        function gewaehlt(k) { return Array.prototype.some.call(arten, function (c) { return c.checked && (!k || c.value === k); }); }
         var feld = f.querySelector('[data-besch-mitglied]');
         var ul = f.querySelector('[data-besch-liste]');
         var los = f.querySelectorAll('[data-besch-los]');
@@ -691,7 +692,7 @@
         f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = o.hasAttribute('data-ohne-mail') ? 'ohne' : 'mit'; });
         function zeigen() {
             f.querySelectorAll('[data-besch-fuer]').forEach(function (el) {
-                var an = el.getAttribute('data-besch-fuer') === art.value;
+                var an = gewaehlt(el.getAttribute('data-besch-fuer'));
                 el.hidden = !an;
                 el.querySelectorAll('input, select').forEach(function (i) { i.disabled = !an; });
             });
@@ -700,7 +701,7 @@
             var n = ul.children.length;
             if (mails) mails.hidden = !mails.querySelector('label');
             ul.hidden = n === 0;
-            los.forEach(function (b) { b.disabled = n === 0; });
+            los.forEach(function (b) { b.disabled = n === 0 || !gewaehlt(); });
             los[0].textContent = (word && word.checked ? 'Word' : 'PDF') + (n > 1 ? ' herunterladen (' + n + ')' : ' herunterladen');
             los[1].textContent = n > 1 ? 'Per E-Mail senden (' + n + ')' : 'Per E-Mail senden';
         }
@@ -749,7 +750,7 @@
         root.querySelectorAll('[data-besch-einst-auf]').forEach(function (a) {
             a.addEventListener('click', function () { var d = root.querySelector('#tsvp-besch-einst'); if (d) d.open = true; });
         });
-        art.addEventListener('change', zeigen);
+        arten.forEach(function (c) { c.addEventListener('change', function () { zeigen(); zaehlen(); }); });
         zeigen();
         zaehlen();
     })();
