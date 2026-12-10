@@ -478,6 +478,25 @@ function tsvp_action_vertrag_erinnern($u)
     tsvp_redirect($zurueck + ['tsvp_msg' => $n ? 'vertrag_erinnert' : 'vertrag_erinnert_niemand']);
 }
 
+/** Kurztext, wer für den Verein unterschreiben soll – z. B. „Anna Beispiel (Abteilungsleitung)“ oder „den Vorstand“. */
+function tsvp_vertrag_unterzeichner_text($v, $u = null)
+{
+    global $wpdb;
+    $leute = [];
+    if ($v->abteilung_id) {
+        $rollen = tsvp_al_rollen();
+        $leute = $wpdb->get_results($wpdb->prepare(
+            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([(int) $v->abteilung_id, (int) $v->benutzer_id], $rollen)
+        ));
+    }
+    if (!$leute) {
+        return 'den Vorstand';
+    }
+    $namen = array_map(function ($p) use ($u) { return $u && (int) $p->id === (int) $u->id ? 'dich' : $p->name; }, (array) $leute);
+    return implode(' oder ', $namen) . ' (Abteilungsleitung)' . ($u && tsvp_is_vorstand($u) && !in_array('dich', $namen, true) ? ' oder den Vorstand' : '');
+}
+
 /** Wer für den Verein unterschreiben soll: aktive Abteilungsleitung der Abteilung, sonst der Vorstand. */
 function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
 {

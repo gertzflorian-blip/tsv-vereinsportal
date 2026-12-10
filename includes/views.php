@@ -636,7 +636,7 @@ function tsvp_view_start($u)
                         <li><a href="<?php echo tsvp_link(['bereich' => 'vertrag', 'id' => $r->id]); ?>">
                             <span class="tsvp-tag tsvp-tag--vertrag">Vertrag</span>
                             <span class="tsvp-list__main"><strong><?php echo esc_html($r->person); ?></strong>
-                                <small><?php echo esc_html(tsvp_vertrag_arten()[$r->art] . ' · ' . tsvp_abteilung_name($r->abteilung_id)); ?></small></span>
+                                <small><?php echo esc_html(tsvp_vertrag_arten()[$r->art] . ' · ' . tsvp_abteilung_name($r->abteilung_id) . ' · Unterschrift durch ' . tsvp_vertrag_unterzeichner_text($r, $u)); ?></small></span>
                             <span class="tsvp-list__end">Unterschreiben</span>
                         </a></li>
                     <?php endforeach; ?>
