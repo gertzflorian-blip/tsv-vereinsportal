@@ -241,6 +241,7 @@ function tsvp_view_hilfe($u)
 
         tsvp_hilfe_abschnitt('Aufnahmeanträge', [
             ['Bearbeiten', 'Unter <strong>„Aufnahmen“</strong> Status setzen (Neu, In Bearbeitung, Aufgenommen, Abgelehnt), PDF öffnen und Felder für die Mitgliederverwaltung kopieren. Die Kacheln oben filtern die Liste.'],
+            ['Erinnern', 'Wartet ein Antrag auf eine Abteilungsleitung, im Antrag <strong>„Abteilungsleitung erneut erinnern“</strong>. Wer keinen Portal-Zugang hat, bekommt einen persönlichen Link, mit dem er nur diesen einen Antrag ohne Anmeldung freigeben kann (30 Tage gültig, nur einmal nutzbar).'],
             ['Mehrere auf einmal', 'Anträge links ankreuzen, dann <strong>„Als aufgenommen markieren“</strong>, <strong>„Als abgelehnt markieren“</strong>, <strong>„PDFs laden“</strong> (mehrere als ZIP, werden als geladen vermerkt) oder <strong>„Löschen“</strong>.'],
             ['Freigabe der Abteilung', 'Du siehst, welche Abteilung schon freigegeben hat. Fehlt eine Freigabe, kannst du <strong>„Als Vorstand freigeben“</strong>.'],
         ], false, '', 'vorstand');

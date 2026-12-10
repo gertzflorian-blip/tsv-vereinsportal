@@ -307,8 +307,20 @@ function tsvp_action_aufnahme_freigabe($u)
     if (!$kann) {
         tsvp_aufnahme_zurueck($id, 'keine_rechte');
     }
-    $vorstand = tsvp_is_vorstand($u);
-    $neu = tsvp_aufnahme_aendern($id, function (&$e) use ($kann, $vorstand, $u) {
+    $neu = tsvp_aufnahme_freigabe_speichern($id, $kann, $u->name, tsvp_is_vorstand($u));
+    if (!$neu) {
+        tsvp_aufnahme_zurueck($id, 'aufnahme_fehler');
+    }
+    tsvp_aufnahme_zurueck($id, ($neu['freigegeben'] ?? null) === true ? 'aufnahme_frei' : 'aufnahme_teil');
+}
+
+/**
+ * Freigabe für die Sportarten $kann speichern; ist der Antrag damit komplett, wird der Vorstand informiert.
+ * Liefert den geänderten Antrag oder null.
+ */
+function tsvp_aufnahme_freigabe_speichern($id, $kann, $von, $vorstand = false)
+{
+    $neu = tsvp_aufnahme_aendern($id, function (&$e) use ($kann, $vorstand, $von) {
         $f = (array) ($e['freigaben'] ?? []);
         foreach ($kann as $s) {
             if (!isset($f[$s])) {
@@ -319,17 +331,14 @@ function tsvp_action_aufnahme_freigabe($u)
         if ($vorstand) {
             $e['freigabe_durch_vorstand'] = true;
         }
-        $e['freigabe_portal'][] = ['von' => $u->name, 'am' => date('c'), 'abteilungen' => $kann];
+        $e['freigabe_portal'][] = ['von' => $von, 'am' => date('c'), 'abteilungen' => array_values($kann)];
         if (!tsvp_aufnahme_offen($e)) {
             $e['freigegeben']     = true;
             $e['freigegeben_am']  = date('c');
             $e['freigegeben_abt'] = $vorstand ? 'Vorstand' : (implode(', ', array_keys($f)) ?: implode(', ', $kann));
         }
     });
-    if (!$neu) {
-        tsvp_aufnahme_zurueck($id, 'aufnahme_fehler');
-    }
-    if (($neu['freigegeben'] ?? null) === true) {
+    if ($neu && ($neu['freigegeben'] ?? null) === true) {
         $sports = implode(', ', (array) ($neu['sportarten'] ?? []));
         tsvp_mail(
             apply_filters('tsvp_aufnahme_vorstand_mail', 'info@tsv-much.de'),
@@ -343,15 +352,162 @@ function tsvp_action_aufnahme_freigabe($u)
                     'Name'            => $neu['name'] ?? '',
                     'Sportart'        => $sports,
                     'Mitglied ab'     => tsvp_aufnahme_datum($neu['mitglied_beginn'] ?? ''),
-                    'Freigegeben von' => $u->name,
+                    'Freigegeben von' => $von,
                 ],
                 'button' => ['Antrag öffnen', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
                 'ton'    => 'ok',
             ]
         );
-        tsvp_aufnahme_zurueck($id, 'aufnahme_frei');
     }
-    tsvp_aufnahme_zurueck($id, 'aufnahme_teil');
+    return $neu;
+}
+
+/* ------------------------------------------------------------------ */
+/* Persönlicher Freigabe-Link (für Abteilungsleitungen ohne Zugang)    */
+/* ------------------------------------------------------------------ */
+
+if (!defined('TSVP_AUFNAHME_LINK_TAGE')) {
+    define('TSVP_AUFNAHME_LINK_TAGE', 30);
+}
+
+/** Neuen Link anlegen: gilt nur für diesen Antrag und nur für die genannten Sportarten. */
+function tsvp_aufnahme_link_neu($id, $an, $sportarten)
+{
+    $token = bin2hex(random_bytes(24));
+    $ok = tsvp_aufnahme_aendern($id, function (&$e) use ($token, $an, $sportarten) {
+        $links = (array) ($e['freigabe_links'] ?? []);
+        foreach ($links as $h => $l) {   // abgelaufene aufräumen
+            if (($l['bis'] ?? 0) < time() - 30 * DAY_IN_SECONDS) {
+                unset($links[$h]);
+            }
+        }
+        $links[hash('sha256', $token)] = [
+            'an'         => $an,
+            'sportarten' => array_values($sportarten),
+            'erstellt'   => date('c'),
+            'bis'        => time() + TSVP_AUFNAHME_LINK_TAGE * DAY_IN_SECONDS,
+        ];
+        $e['freigabe_links'] = $links;
+    });
+    return $ok ? $token : '';
+}
+
+function tsvp_aufnahme_link_url($token)
+{
+    return tsvp_page_url(['aufnahme' => $token]);
+}
+
+/** [Antrag, Link-Daten, Hash] zu einem gültigen, unbenutzten Link – sonst null. */
+function tsvp_aufnahme_by_link($token)
+{
+    if (!preg_match('/^[a-f0-9]{48}$/', (string) $token)) {
+        return null;
+    }
+    $h = hash('sha256', $token);
+    foreach (tsvp_aufnahme_alle() as $e) {
+        $l = $e['freigabe_links'][$h] ?? null;
+        if (is_array($l) && empty($l['genutzt']) && (int) ($l['bis'] ?? 0) > time()) {
+            return [$e, $l, $h];
+        }
+    }
+    return null;
+}
+
+/** Sportarten des Links, die bei diesem Antrag noch offen sind. */
+function tsvp_aufnahme_link_offen($e, $l)
+{
+    return array_values(array_intersect((array) ($l['sportarten'] ?? []), tsvp_aufnahme_offen($e)));
+}
+
+/** Freigabe über den persönlichen Link – ohne Anmeldung, nur dieser Antrag. */
+function tsvp_action_aufnahme_link()
+{
+    $token = sanitize_text_field(wp_unslash($_POST['token'] ?? ''));
+    $x = tsvp_aufnahme_by_link($token);
+    if (!$x || ($x[0]['status'] ?? '') === 'abgelehnt') {
+        tsvp_redirect(['aufnahme' => 'ungueltig']);
+    }
+    list($e, $l, $h) = $x;
+    $kann = tsvp_aufnahme_link_offen($e, $l);
+    $neu  = $kann ? tsvp_aufnahme_freigabe_speichern($e['id'], $kann, 'Abteilungsleitung per E-Mail-Link (' . ($l['an'] ?? '') . ')') : $e;
+    tsvp_aufnahme_aendern($e['id'], function (&$e) use ($h) {
+        $e['freigabe_links'][$h]['genutzt'] = date('c');
+    });
+    tsvp_redirect(['aufnahme_fertig' => $neu && ($neu['freigegeben'] ?? null) === true ? 'komplett' : 'teil']);
+}
+
+/** Öffentliche Seite zum persönlichen Freigabe-Link. */
+function tsvp_view_aufnahme_link()
+{
+    echo '<div class="tsvp-linkseite">';
+    echo '<div class="tsvp-auth__brand tsvp-linkseite__brand"><img class="tsvp-logo" src="' . esc_url(TSVP_URL . 'assets/logo.png') . '" alt="TSV Much" width="47" height="64"><div><strong>Vereinsportal</strong><span>' . esc_html(get_bloginfo('name')) . '</span></div></div>';
+    if (isset($_GET['aufnahme_fertig'])) {
+        $komplett = $_GET['aufnahme_fertig'] === 'komplett';
+        echo '<div class="tsvp-card tsvp-linkseite__fertig"><h2>Vielen Dank!</h2>'
+            . '<p>' . ($komplett ? 'Deine Freigabe ist gespeichert. Der Antrag ist damit vollständig freigegeben und der Vorstand wurde informiert.'
+                : 'Deine Freigabe ist gespeichert. Der Antrag wartet noch auf die Zustimmung einer weiteren Abteilung.') . '</p>'
+            . '<p class="tsvp-muted">Du kannst dieses Fenster jetzt schließen.</p></div></div>';
+        return;
+    }
+    $token = sanitize_text_field(wp_unslash($_GET['aufnahme']));
+    $x = tsvp_aufnahme_by_link($token);
+    if (!$x || ($x[0]['status'] ?? '') === 'abgelehnt') {
+        echo '<div class="tsvp-card tsvp-linkseite__fertig"><h2>Link nicht mehr gültig</h2>'
+            . '<p>Dieser Link ist abgelaufen, wurde schon benutzt oder der Antrag ist bereits erledigt.</p>'
+            . '<p class="tsvp-muted">Bei Fragen wende dich bitte an den Vorstand (info@tsv-much.de).</p></div></div>';
+        return;
+    }
+    list($e, $l) = $x;
+    $offen = tsvp_aufnahme_link_offen($e, $l);
+    $d = (array) ($e['daten'] ?? []);
+    $p = (array) ($d['person'] ?? []);
+    $k = (array) ($d['kind'] ?? []);
+    $feld = function ($label, $wert) {
+        $wert = trim((string) $wert);
+        echo '<div><dt>' . esc_html($label) . '</dt><dd>' . ($wert === '' ? '<span class="tsvp-muted">–</span>' : esc_html($wert)) . '</dd></div>';
+    };
+    tsvp_notice();
+    ?>
+    <div class="tsvp-pagehead"><div><h2><?php echo esc_html($e['name'] ?? 'Aufnahmeantrag'); ?></h2>
+        <p class="tsvp-muted">Aufnahmeantrag · <?php echo esc_html(implode(', ', (array) ($e['sportarten'] ?? []))); ?> · eingegangen am <?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?> Uhr</p></div></div>
+    <div class="tsvp-alstand is-offen"><div class="tsvp-alstand__kopf">
+        <strong><?php echo $offen ? 'Bitte prüfen und für ' . esc_html(implode(' und ', $offen)) . ' freigeben' : 'Bereits freigegeben'; ?></strong>
+        <span>Über diesen Link kannst du nur diesen einen Antrag ansehen und freigeben.</span>
+    </div></div>
+    <div class="tsvp-card">
+        <h3 class="tsvp-sec">Persönliche Daten</h3>
+        <dl class="tsvp-meta tsvp-meta--auf"><?php
+            $feld('Vorname', $p['vorname'] ?? '');
+            $feld('Nachname', $p['name'] ?? '');
+            $feld('Geburtsdatum', !empty($p['gebDatum']) ? tsvp_aufnahme_datum($p['gebDatum']) : '');
+            $feld('Wohnort', trim(($p['plz'] ?? '') . ' ' . ($p['ort'] ?? '')));
+            $feld('E-Mail', $p['email'] ?? ($e['email'] ?? ''));
+            $feld('Telefon', $p['telefon'] ?? ($e['telefon'] ?? ''));
+        ?></dl>
+        <?php if (trim((string) ($k['vorname'] ?? '') . ($k['gebDatum'] ?? '')) !== '') : ?>
+            <h3 class="tsvp-sec">Kind</h3>
+            <dl class="tsvp-meta tsvp-meta--auf"><?php
+                $feld('Vorname', $k['vorname'] ?? '');
+                $feld('Nachname', ($k['name'] ?? '') !== '' ? $k['name'] : ($p['name'] ?? ''));
+                $feld('Geburtsdatum', !empty($k['gebDatum']) ? tsvp_aufnahme_datum($k['gebDatum']) : '');
+            ?></dl>
+        <?php endif; ?>
+        <h3 class="tsvp-sec">Mitgliedschaft</h3>
+        <dl class="tsvp-meta tsvp-meta--auf"><?php
+            $feld('Sportarten', implode(', ', (array) ($e['sportarten'] ?? [])));
+            $feld('Mitglied ab', tsvp_aufnahme_datum($e['mitglied_beginn'] ?? ''));
+        ?></dl>
+    </div>
+    <?php if ($offen) : ?>
+        <form method="post" class="tsvp-card tsvp-aufn-linkfrei">
+            <?php tsvp_form_fields('aufnahme_link'); ?>
+            <input type="hidden" name="token" value="<?php echo esc_attr($token); ?>">
+            <p>Mit der Freigabe bestätigst du, dass die Person in <?php echo esc_html(implode(' und ', $offen)); ?> aufgenommen werden kann. Danach legt der Vorstand die Mitgliedschaft an.</p>
+            <button class="tsvp-btn tsvp-btn--primary" type="submit" data-confirm="Antrag von „<?php echo esc_attr($e['name'] ?? ''); ?>“ für <?php echo esc_attr(implode(' und ', $offen)); ?> freigeben?">Antrag freigeben</button>
+            <p class="tsvp-small tsvp-muted">Stimmt etwas nicht? Dann gib den Antrag nicht frei und melde dich beim Vorstand (info@tsv-much.de).</p>
+        </form>
+    <?php endif;
+    echo '</div>';
 }
 
 function tsvp_action_aufnahme_status($u)
@@ -476,6 +632,7 @@ function tsvp_action_aufnahme_erinnern($u)
     $n = 0;
     foreach ($adressen as $an => $sports) {
         global $wpdb;
+        $link = isset($ohne_konto[$an]) ? tsvp_aufnahme_link_neu($id, $an, $sports) : '';
         $vorname = (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM ' . tsvp_t('benutzer') . ' WHERE email = %s LIMIT 1', $an));
         $ok = tsvp_mail($an, ($test_abt ? '[TEST] ' : '') . 'Erinnerung: Aufnahmeantrag wartet auf deine Freigabe – ' . ($e['name'] ?? ''), [
             'titel'  => 'Aufnahmeantrag wartet auf deine Freigabe',
@@ -491,11 +648,13 @@ function tsvp_action_aufnahme_erinnern($u)
                 'Eingegangen' => tsvp_aufnahme_zeit($e['eingegangen'] ?? '') . ' Uhr',
                 'Erinnert von' => $u->name,
             ],
-            // Ohne Portal-Konto: Freigabe wie bisher über das Abteilungs-Dashboard des alten Formulars
-            'button' => isset($ohne_konto[$an])
-                ? ['Antrag prüfen & freigeben', apply_filters('tsvp_aufnahme_abt_dashboard_url', home_url('/aufnahme-abt-dashboard.html'), $sports) . '?abt=' . rawurlencode($sports[0])]
+            // Ohne Portal-Zugang: persönlicher Link nur für diesen Antrag und diese Sportart(en)
+            'button' => $link !== ''
+                ? ['Antrag prüfen & freigeben', tsvp_aufnahme_link_url($link)]
                 : ['Antrag prüfen & freigeben', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
-            'hinweis' => isset($ohne_konto[$an]) ? '' : 'Falls du nicht angemeldet bist, melde dich mit deinem Vereinsportal-Zugang an – danach öffnet sich der Antrag direkt.',
+            'hinweis' => $link !== ''
+                ? 'Dieser persönliche Link gilt nur für diesen einen Antrag, ' . TSVP_AUFNAHME_LINK_TAGE . ' Tage lang und ohne Anmeldung.'
+                : 'Falls du nicht angemeldet bist, melde dich mit deinem Vereinsportal-Zugang an – danach öffnet sich der Antrag direkt.',
             'ton'    => 'warn',
         ]);
         $n += $ok ? 1 : 0;
