@@ -428,8 +428,8 @@ function tsvp_action_besch_erstellen($u)
         tsvp_besch_mailen($u, $personen);
     }
     if ($format === 'vorschau') {
-        // Vorschau: alle gewählten Bescheinigungen der ersten Person in einem PDF, ohne Verlauf
-        $pdf = tsvp_besch_vorschau_pdf($personen[0]);
+        // Vorschau: alle gewählten Bescheinigungen aller Personen in einem PDF, ohne Verlauf
+        $pdf = tsvp_besch_vorschau_pdf($personen);
         tsvp_besch_senden($pdf, 'Vorschau.pdf', 'application/pdf', false, true);
     }
     $dateien = [];
@@ -919,12 +919,14 @@ function tsvp_view_bescheinigungen($u)
     <?php
 }
 
-/** Vorschau: alle Bescheinigungen einer Person ($docs = [art => werte]) in einem PDF. */
-function tsvp_besch_vorschau_pdf($docs)
+/** Vorschau: alle Bescheinigungen aller Personen ($personen = [[art => werte], …]) in einem PDF, je Seite eine. */
+function tsvp_besch_vorschau_pdf($personen)
 {
     $seiten = [];
-    foreach ($docs as $art => $w) {
-        $seiten[] = $w + ['_art' => $art];
+    foreach ($personen as $docs) {
+        foreach ($docs as $art => $w) {
+            $seiten[] = $w + ['_art' => $art];
+        }
     }
-    return tsvp_besch_pdf(key($docs), $seiten);
+    return tsvp_besch_pdf($seiten[0]['_art'], $seiten);
 }
