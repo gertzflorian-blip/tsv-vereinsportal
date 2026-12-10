@@ -442,7 +442,24 @@ function tsvp_action_aufnahme_erinnern($u)
     if (!$e || !tsvp_is_vorstand($u)) {
         tsvp_aufnahme_zurueck($id, 'keine_rechte');
     }
-    $adressen = tsvp_aufnahme_al_adressen($e);
+    // Test: Erinnerung an die Leitung einer frei gewählten Abteilung schicken (wird nicht vermerkt)
+    $test_abt = absint(tsvp_post('test_abt'));
+    if ($test_abt) {
+        global $wpdb;
+        $rollen = tsvp_al_rollen();
+        $mails = $wpdb->get_col($wpdb->prepare(
+            'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([$test_abt], $rollen)
+        ));
+        $adressen = [];
+        foreach ($mails as $m) {
+            if (is_email($m)) {
+                $adressen[strtolower($m)] = tsvp_aufnahme_offen($e) ?: (array) ($e['sportarten'] ?? []);
+            }
+        }
+    } else {
+        $adressen = tsvp_aufnahme_al_adressen($e);
+    }
     if (!$adressen) {
         tsvp_aufnahme_zurueck($id, 'aufn_erinnert_niemand');
     }
@@ -451,7 +468,7 @@ function tsvp_action_aufnahme_erinnern($u)
     foreach ($adressen as $an => $sports) {
         global $wpdb;
         $vorname = (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM ' . tsvp_t('benutzer') . ' WHERE email = %s LIMIT 1', $an));
-        $ok = tsvp_mail($an, 'Erinnerung: Aufnahmeantrag wartet auf deine Freigabe – ' . ($e['name'] ?? ''), [
+        $ok = tsvp_mail($an, ($test_abt ? '[TEST] ' : '') . 'Erinnerung: Aufnahmeantrag wartet auf deine Freigabe – ' . ($e['name'] ?? ''), [
             'titel'  => 'Aufnahmeantrag wartet auf deine Freigabe',
             'name'   => $vorname,
             'text'   => [
@@ -469,6 +486,9 @@ function tsvp_action_aufnahme_erinnern($u)
             'ton'    => 'warn',
         ]);
         $n += $ok ? 1 : 0;
+    }
+    if ($test_abt) {
+        tsvp_aufnahme_zurueck($id, $n ? 'aufn_erinnert_test' : 'aufnahme_fehler');
     }
     tsvp_aufnahme_aendern($id, function (&$e) use ($u, $adressen) {
         $e['erinnert_portal'][] = ['von' => $u->name, 'am' => date('c'), 'an' => array_keys($adressen)];
@@ -958,6 +978,10 @@ function tsvp_view_aufnahme_detail($u, $id)
             $letzte = $erinnert ? end($erinnert) : null; ?>
             <form method="post" class="tsvp-alstand__erinnern">
                 <?php tsvp_form_fields('aufnahme_erinnern'); ?><input type="hidden" name="aid" value="<?php echo esc_attr($e['id']); ?>">
+                <select name="test_abt" aria-label="Empfänger der Erinnerung">
+                    <option value="0">An die zuständige Abteilungsleitung</option>
+                    <?php foreach (tsvp_abteilungen() as $abt_id => $abt_name) : ?><option value="<?php echo (int) $abt_id; ?>">Test: an Leitung <?php echo esc_html($abt_name); ?></option><?php endforeach; ?>
+                </select>
                 <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit">🔔 Abteilungsleitung erneut erinnern</button>
                 <?php if ($letzte) : ?><span class="tsvp-small tsvp-muted">Zuletzt erinnert am <?php echo esc_html(tsvp_aufnahme_zeit($letzte['am'] ?? '')); ?> Uhr<?php echo !empty($letzte['von']) ? ' von ' . esc_html($letzte['von']) : ''; ?><?php echo count($erinnert) > 1 ? ' (' . count($erinnert) . '×)' : ''; ?></span><?php endif; ?>
             </form>
