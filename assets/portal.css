@@ -1182,3 +1182,38 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-aufn-werkzeug .tsvp-alt-auswahl .tsvp-form--inline { flex: 1 1 auto; }
     .tsvp .tsvp-aufn-werkzeug .tsvp-alt-auswahl .tsvp-btn { width: 100%; justify-content: center; }
 }
+
+/* Startseite: Statistik Aufnahmeanträge */
+.tsvp .tsvp-aufst .tsvp-card { display: grid; gap: 1.25rem; }
+.tsvp .tsvp-aufst h4 { margin: 0 0 .6rem; font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tsvp-muted); }
+.tsvp .tsvp-aufst h4 small { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.tsvp .tsvp-aufst__zahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.tsvp .tsvp-aufst__zahlen > div { display: flex; flex-direction: column; gap: .1rem; padding-left: .8rem; border-left: 3px solid var(--tsvp-line); }
+.tsvp .tsvp-aufst__zahlen > div:first-child { border-left-color: var(--tsvp-accent); }
+.tsvp .tsvp-aufst__zahlen span { font-size: .78rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-aufst__zahlen strong { font-size: 1.75rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--tsvp-ink); }
+.tsvp .tsvp-aufst__zahlen small { font-size: .76rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-aufst__balken { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 170px; border-bottom: 1px solid var(--tsvp-line); padding-top: 1.2rem; }
+.tsvp .tsvp-aufst__spalte { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; outline: none; cursor: default; }
+.tsvp .tsvp-aufst__bar { display: block; width: min(100%, 34px); background: #9fb8dd; border-radius: 4px 4px 0 0; transition: background .15s; }
+.tsvp .tsvp-aufst__spalte.is-jetzt .tsvp-aufst__bar, .tsvp .tsvp-aufst__spalte:hover .tsvp-aufst__bar, .tsvp .tsvp-aufst__spalte:focus .tsvp-aufst__bar { background: var(--tsvp-accent); }
+.tsvp .tsvp-aufst__wert { font-size: .78rem; font-weight: 700; color: var(--tsvp-ink); margin-bottom: 3px; visibility: hidden; font-variant-numeric: tabular-nums; }
+.tsvp .tsvp-aufst__spalte.is-jetzt .tsvp-aufst__wert, .tsvp .tsvp-aufst__spalte:hover .tsvp-aufst__wert, .tsvp .tsvp-aufst__spalte:focus .tsvp-aufst__wert { visibility: visible; }
+.tsvp .tsvp-aufst__monat { position: absolute; bottom: -1.45rem; font-size: .72rem; color: var(--tsvp-muted); white-space: nowrap; }
+.tsvp .tsvp-aufst__spalte.is-jetzt .tsvp-aufst__monat { color: var(--tsvp-ink); font-weight: 700; }
+.tsvp .tsvp-aufst__spalte[data-tipp]:hover::after, .tsvp .tsvp-aufst__spalte[data-tipp]:focus::after { content: attr(data-tipp); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); padding: .3rem .55rem; border-radius: 6px; background: var(--tsvp-ink); color: #fff; font-size: .75rem; white-space: nowrap; z-index: 2; pointer-events: none; }
+.tsvp .tsvp-aufst__spalte:first-child[data-tipp]:hover::after, .tsvp .tsvp-aufst__spalte:first-child[data-tipp]:focus::after { left: 0; transform: none; }
+.tsvp .tsvp-aufst__spalte:last-child[data-tipp]:hover::after, .tsvp .tsvp-aufst__spalte:last-child[data-tipp]:focus::after { left: auto; right: 0; transform: none; }
+.tsvp .tsvp-aufst__grafik { padding-bottom: 1.5rem; }
+.tsvp .tsvp-aufst__zeile { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 2.5rem; align-items: center; gap: .6rem; font-size: .88rem; padding: .2rem 0; }
+.tsvp .tsvp-aufst__zeile > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsvp .tsvp-aufst__spur { height: 10px; border-radius: 0 4px 4px 0; background: transparent; }
+.tsvp .tsvp-aufst__spur span { display: block; height: 100%; min-width: 3px; background: var(--tsvp-accent); border-radius: 0 4px 4px 0; }
+.tsvp .tsvp-aufst__zeile strong { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+    .tsvp .tsvp-aufst__zahlen { grid-template-columns: 1fr 1fr; }
+    .tsvp .tsvp-aufst__zahlen > div:last-child { display: none; }
+    .tsvp .tsvp-aufst__zahlen strong { font-size: 1.45rem; }
+    .tsvp .tsvp-aufst__balken { gap: 3px; height: 140px; }
+    .tsvp .tsvp-aufst__monat { font-size: .62rem; }
+}

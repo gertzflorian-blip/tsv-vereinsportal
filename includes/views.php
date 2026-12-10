@@ -652,7 +652,9 @@ function tsvp_view_start($u)
         </section>
     <?php endif; ?>
 
-    <?php if (tsvp_darf_dokumente($u)) : ?>
+    <?php if (function_exists('tsvp_aufnahme_statistik') && tsvp_darf_aufnahmen($u)) : ?>
+        <?php tsvp_aufnahme_statistik($u); ?>
+    <?php elseif (tsvp_darf_dokumente($u)) : ?>
     <section class="tsvp-section">
         <div class="tsvp-section__head"><h3>Neue Protokolle</h3><a href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">Alle anzeigen</a></div>
         <?php if (!$doks) : ?>

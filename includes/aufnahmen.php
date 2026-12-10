@@ -1028,6 +1028,105 @@ function tsvp_aufnahme_aktionen($u, $e)
 }
 
 /** Für die Startseite: wie viele Aufnahmeanträge warten auf $u? [anzahl, text, filter] oder null. */
+/** Startseite: Eingang der Aufnahmeanträge – Kennzahlen, letzte 12 Monate, nach Sportart. */
+function tsvp_aufnahme_statistik($u)
+{
+    if (!is_readable(tsvp_aufnahme_datei())) {
+        return;
+    }
+    $tz    = wp_timezone();
+    $jetzt = new DateTimeImmutable('now', $tz);
+    $monate = [];
+    for ($i = 11; $i >= 0; $i--) {
+        $m = $jetzt->modify('first day of this month')->modify("-$i months");
+        $monate[$m->format('Y-m')] = 0;
+    }
+    $mon_kurz = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    $jahr = (int) $jetzt->format('Y');
+    $bis_tag = $jetzt->format('m-d');
+    $dieses_jahr = $vorjahr = 0;
+    $sport = [];
+    $alle = 0;
+    foreach (tsvp_aufnahme_alle() as $e) {
+        if (!tsvp_kann_aufnahme_sehen($u, $e) || empty($e['eingegangen'])) {
+            continue;
+        }
+        $ts = strtotime((string) $e['eingegangen']);
+        if (!$ts) {
+            continue;
+        }
+        $alle++;
+        $d = (new DateTimeImmutable('@' . $ts))->setTimezone($tz);
+        $ym = $d->format('Y-m');
+        if (isset($monate[$ym])) {
+            $monate[$ym]++;
+            foreach (array_unique((array) ($e['sportarten'] ?? [])) as $sa) {
+                $sport[$sa] = ($sport[$sa] ?? 0) + 1;
+            }
+        }
+        $y = (int) $d->format('Y');
+        if ($y === $jahr) {
+            $dieses_jahr++;
+        } elseif ($y === $jahr - 1 && $d->format('m-d') <= $bis_tag) {
+            $vorjahr++;
+        }
+    }
+    $schluessel = array_keys($monate);
+    $dieser = $monate[end($schluessel)];
+    $voriger = $monate[$schluessel[10]];
+    $summe12 = array_sum($monate);
+    $max = max(1, max($monate));
+    arsort($sport);
+    $sport = array_slice($sport, 0, 6, true);
+    $smax = max(1, $sport ? max($sport) : 1);
+    $delta = function ($a, $b) {
+        if ($b === 0) {
+            return $a > 0 ? 'neu dabei' : '';
+        }
+        $p = (int) round(($a - $b) / $b * 100);
+        return ($p > 0 ? '+' : ($p < 0 ? '−' : '±')) . abs($p) . ' %';
+    };
+    ?>
+    <section class="tsvp-section tsvp-aufst">
+        <div class="tsvp-section__head"><h3>Aufnahmeanträge</h3><a href="<?php echo tsvp_link(['bereich' => 'aufnahmen']); ?>">Alle anzeigen</a></div>
+        <div class="tsvp-card">
+            <div class="tsvp-aufst__zahlen">
+                <div><span>Diesen Monat</span><strong><?php echo (int) $dieser; ?></strong><small>Vormonat: <?php echo (int) $voriger; ?></small></div>
+                <div><span>Seit Jahresbeginn</span><strong><?php echo (int) $dieses_jahr; ?></strong><small>Vorjahr bis heute: <?php echo (int) $vorjahr; ?><?php $dl = $delta($dieses_jahr, $vorjahr); echo $dl ? ' · ' . esc_html($dl) : ''; ?></small></div>
+                <div><span>Letzte 12 Monate</span><strong><?php echo (int) $summe12; ?></strong><small>Ø <?php echo esc_html(number_format_i18n($summe12 / 12, 1)); ?> pro Monat</small></div>
+            </div>
+            <?php if (!$alle) : ?>
+                <p class="tsvp-muted">Noch keine Aufnahmeanträge eingegangen.</p>
+            <?php else : ?>
+            <div class="tsvp-aufst__grafik">
+                <h4>Eingang pro Monat</h4>
+                <div class="tsvp-aufst__balken" role="img" aria-label="Aufnahmeanträge pro Monat in den letzten 12 Monaten">
+                    <?php $i = 0; foreach ($monate as $ym => $n) :
+                        $letzt = ++$i === 12;
+                        $mn = $mon_kurz[(int) substr($ym, 5, 2) - 1];
+                        $lang = $mn . ' ' . substr($ym, 0, 4); ?>
+                        <div class="tsvp-aufst__spalte<?php echo $letzt ? ' is-jetzt' : ''; ?>" tabindex="0" data-tipp="<?php echo esc_attr($lang . ': ' . $n . ($n === 1 ? ' Antrag' : ' Anträge')); ?>">
+                            <span class="tsvp-aufst__wert"><?php echo (int) $n; ?></span>
+                            <span class="tsvp-aufst__bar" style="height:<?php echo $n ? max(3, round($n / $max * 100)) : 0; ?>%"></span>
+                            <span class="tsvp-aufst__monat"><?php echo esc_html($mn . ($i === 1 || substr($ym, 5) === '01' ? ' ’' . substr($ym, 2, 2) : '')); ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php if (count($sport) > 1) : ?>
+            <div class="tsvp-aufst__sport">
+                <h4>Nach Sportart <small>(letzte 12 Monate)</small></h4>
+                <?php foreach ($sport as $sa => $n) : ?>
+                    <div class="tsvp-aufst__zeile"><span><?php echo esc_html($sa); ?></span><span class="tsvp-aufst__spur"><span style="width:<?php echo round($n / $smax * 100); ?>%"></span></span><strong><?php echo (int) $n; ?></strong></div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php
+}
+
 function tsvp_aufnahme_start_hinweis($u)
 {
     if (!tsvp_darf_aufnahmen($u)) {
