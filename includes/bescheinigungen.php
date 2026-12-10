@@ -3,7 +3,7 @@
  * Bescheinigungen (nur Vorstand): Mitgliedsbescheinigung und Anforderung eines erweiterten Führungszeugnisses.
  *
  * - Mitgliederdaten kommen aus dem Excel-Export „Aktuelle Mitglieder“ von WISO MeinVerein (im Portal hochgeladen).
- *   Gespeichert wird nur, was die Bescheinigungen brauchen – keine Bankdaten, keine E-Mail.
+ *   Gespeichert wird nur, was die Bescheinigungen brauchen (inkl. E-Mail für den Versand) – keine Bankdaten.
  * - Die Word-Vorlagen enthalten Unterschrift und Bankverbindung und werden deshalb NICHT im Plugin ausgeliefert,
  *   sondern im Portal hochgeladen (geschützter Ordner). Platzhalter darin: {{NAME}}, {{VORNAME}}, {{NACHNAME}},
  *   {{GEBURTSDATUM}}, {{STRASSE}}, {{PLZ}}, {{ORT}}, {{ANSCHRIFT}}, {{ANREDE}}, {{ABTEILUNG}}, {{MITGLIED_NR}},
@@ -145,6 +145,7 @@ function tsvp_action_mitglieder_import($u)
         'nr' => $sp(['nr.', 'mitgliedsnr.', 'mitgliedsnummer']), 'nachname' => $sp('nachname'), 'vorname' => $sp('vorname'),
         'geb' => $sp(['geburtstag', 'geburtsdatum']), 'strasse' => $sp(['straße', 'strasse', 'strasse & hausnr.']),
         'plz' => $sp('plz'), 'ort' => $sp('ort'), 'ebene' => $sp('ebene 1'), 'bis' => $sp('mitglied bis'),
+        'email' => $sp(['e-mail', 'email']),
     ];
     if ($c['nachname'] === null || $c['vorname'] === null) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_import_spalten']);
@@ -166,6 +167,7 @@ function tsvp_action_mitglieder_import($u)
             'plz'         => $g('plz'),
             'ort'         => $g('ort'),
             'abteilung'   => $g('ebene'),
+            'email'       => is_email($g('email')) ? $g('email') : '',
             'mitglied_bis'=> tsvp_besch_datum($g('bis')),
         ]);
         $n++;
@@ -307,7 +309,7 @@ function tsvp_action_besch_erstellen($u)
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
     $art    = sanitize_key(tsvp_post('art'));
-    $format = tsvp_post('format') === 'word' ? 'word' : 'pdf';
+    $format = in_array(tsvp_post('format'), ['word', 'mail'], true) ? tsvp_post('format') : 'pdf';
     if (!isset(tsvp_besch_arten()[$art])) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
     }
@@ -323,11 +325,14 @@ function tsvp_action_besch_erstellen($u)
     $personen = [];
     foreach ($ids as $id) {
         if ($p = tsvp_besch_mitglied($id)) {
-            $personen[] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr];
+            $personen[] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
         }
     }
     if (!$personen) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_kein_mitglied', 'art' => $art]);
+    }
+    if ($format === 'mail') {
+        tsvp_besch_mailen($u, $art, $personen);
     }
     foreach ($personen as $w) {
         $wpdb->insert(tsvp_t('bescheinigungen'), [
@@ -362,6 +367,48 @@ function tsvp_action_besch_erstellen($u)
         @unlink($pfad);
     }
     tsvp_besch_senden($zipdatei, $titel . '_' . count($dateien) . '_Personen_' . wp_date('Y-m-d', time()) . '.zip', 'application/zip', true);
+}
+
+/** Je Person eine eigene PDF per E-Mail an die Adresse aus MeinVerein schicken; Ergebnis auf der Seite anzeigen. */
+function tsvp_besch_mailen($u, $art, $personen)
+{
+    global $wpdb;
+    $titel = tsvp_besch_arten()[$art];
+    $ok = [];
+    $ohne = [];
+    $fehler = [];
+    foreach ($personen as $w) {
+        $an = $w['_email'];
+        if (!is_email($an)) {
+            $ohne[] = $w['NAME'];
+            continue;
+        }
+        $pfad = trailingslashit(get_temp_dir()) . $titel[1] . '_' . tsvp_besch_dateiname($w) . '.pdf';
+        file_put_contents($pfad, tsvp_besch_pdf($art, [$w]));
+        $text = $art === 'mitglied'
+            ? ['anbei erhältst du die gewünschte Bestätigung deiner Mitgliedschaft im TSV Much 1913 e.V. als PDF.']
+            : ['anbei erhältst du die Bestätigung des TSV Much 1913 e.V. für die Beantragung deines erweiterten Führungszeugnisses (§ 30a BZRG).',
+               'Bitte lege sie bei der Beantragung vor – im Bürgerbüro oder online über das Bundesamt für Justiz. Das Führungszeugnis ist für ehrenamtlich Tätige gebührenfrei.'];
+        $gesendet = tsvp_mail($an, $art === 'mitglied' ? 'Deine Mitgliedsbescheinigung' : 'Bestätigung für dein erweitertes Führungszeugnis', [
+            'titel'    => $art === 'mitglied' ? 'Deine Mitgliedsbescheinigung' : 'Bestätigung für dein erweitertes Führungszeugnis',
+            'name'     => $w['VORNAME'],
+            'text'     => $text,
+            'fakten'   => ['Dokument' => $titel[0], 'Für' => $w['NAME'], 'Erstellt am' => $w['DATUM']],
+            'anhaenge' => [$pfad],
+        ]);
+        @unlink($pfad);
+        if ($gesendet) {
+            $ok[] = $w['NAME'];
+        } else {
+            $fehler[] = $w['NAME'];
+        }
+        $wpdb->insert(tsvp_t('bescheinigungen'), [
+            'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'erstellt_von' => (int) $u->id,
+            'versand' => $gesendet ? $an : '', 'created_at' => current_time('mysql', true),
+        ]);
+    }
+    set_transient('tsvp_besch_versand_' . (int) $u->id, ['ok' => $ok, 'ohne' => $ohne, 'fehler' => $fehler], 10 * MINUTE_IN_SECONDS);
+    tsvp_redirect(['bereich' => 'bescheinigungen', 'art' => $art, 'versand' => 1]);
 }
 
 /** Vorlage herunterladen (zum Prüfen/Anpassen in Word). */
@@ -406,6 +453,16 @@ function tsvp_view_bescheinigungen($u)
     <div class="tsvp-pagehead"><div><h2>Bescheinigungen</h2>
         <p class="tsvp-muted">Art wählen, ein oder mehrere Mitglieder hinzufügen – das fertige PDF (oder Word) wird heruntergeladen.</p></div></div>
 
+    <?php
+    $versand = isset($_GET['versand']) ? get_transient('tsvp_besch_versand_' . (int) $u->id) : null;
+    if ($versand) :
+        delete_transient('tsvp_besch_versand_' . (int) $u->id); ?>
+        <div class="tsvp-notice tsvp-notice--<?php echo $versand['ohne'] || $versand['fehler'] ? 'warn' : 'ok'; ?>">
+            <?php if ($versand['ok']) : ?><strong><?php echo count($versand['ok']) === 1 ? '1 E-Mail verschickt' : count($versand['ok']) . ' E-Mails verschickt'; ?></strong> (<?php echo esc_html(implode(', ', $versand['ok'])); ?>).<?php endif; ?>
+            <?php if ($versand['ohne']) : ?><br><strong>Keine E-Mail-Adresse</strong> in MeinVerein: <?php echo esc_html(implode(', ', $versand['ohne'])); ?> – bitte als PDF erstellen und anders zukommen lassen.<?php endif; ?>
+            <?php if ($versand['fehler']) : ?><br><strong>Versand fehlgeschlagen</strong>: <?php echo esc_html(implode(', ', $versand['fehler'])); ?>.<?php endif; ?>
+        </div>
+    <?php endif; ?>
     <?php if (!$stand) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Bitte zuerst unten unter <strong>„Einstellungen“</strong> den Mitglieder-Export aus MeinVerein hochladen.</div>
     <?php elseif ($fehlt) : ?>
@@ -461,8 +518,9 @@ function tsvp_view_bescheinigungen($u)
 
         <div class="tsvp-besch__fuss">
             <select name="format" class="tsvp-besch__format" aria-label="Format">
-                <option value="pdf">als PDF</option>
-                <option value="word">als Word-Datei</option>
+                <option value="pdf">als PDF herunterladen</option>
+                <option value="word">als Word-Datei herunterladen</option>
+                <option value="mail">per E-Mail an die Mitglieder</option>
             </select>
             <button class="tsvp-btn tsvp-btn--primary" type="submit" data-besch-los<?php disabled(!$stand); ?>>Dokument erstellen</button>
             <?php if ($stand) : ?><span class="tsvp-small tsvp-muted"><?php echo (int) $stand['anzahl']; ?> Mitglieder · Stand <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?></span><?php endif; ?>
@@ -473,12 +531,13 @@ function tsvp_view_bescheinigungen($u)
     <section class="tsvp-section">
         <h3>Zuletzt erstellt</h3>
         <div class="tsvp-tablewrap"><table class="tsvp-table">
-            <thead><tr><th>Datum</th><th>Mitglied</th><th>Bescheinigung</th><th>Erstellt von</th></tr></thead>
+            <thead><tr><th>Datum</th><th>Mitglied</th><th>Bescheinigung</th><th>Erstellt von</th><th>Versand</th></tr></thead>
             <tbody><?php foreach ($verlauf as $v) : ?>
                 <tr><td class="tsvp-nowrap"><?php echo esc_html(tsvp_datum_utc($v->created_at, 'd.m.Y, H:i')); ?></td>
                     <td><?php echo esc_html($v->name); ?></td>
                     <td><?php echo esc_html($arten[$v->art][0] ?? $v->art); ?></td>
-                    <td><?php echo esc_html($v->von ?: '–'); ?></td></tr>
+                    <td><?php echo esc_html($v->von ?: '–'); ?></td>
+                    <td><?php echo !empty($v->versand) ? 'per E-Mail an ' . esc_html($v->versand) : '<span class="tsvp-muted">heruntergeladen</span>'; ?></td></tr>
             <?php endforeach; ?></tbody>
         </table></div>
     </section>
@@ -490,7 +549,7 @@ function tsvp_view_bescheinigungen($u)
             <form method="post" enctype="multipart/form-data" class="tsvp-form tsvp-besch__box">
                 <?php tsvp_form_fields('mitglieder_import'); ?>
                 <h4>Mitglieder aus MeinVerein</h4>
-                <p class="tsvp-small tsvp-muted">In MeinVerein die Liste „Aktuelle Mitglieder“ als Excel exportieren und hier hochladen. Ersetzt den bisherigen Stand. Übernommen werden nur Name, Geburtstag, Anschrift und Abteilung.</p>
+                <p class="tsvp-small tsvp-muted">In MeinVerein die Liste „Aktuelle Mitglieder“ als Excel exportieren und hier hochladen. Ersetzt den bisherigen Stand. Übernommen werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.</p>
                 <p class="tsvp-small"><?php echo $stand ? 'Aktuell: <strong>' . (int) $stand['anzahl'] . ' Mitglieder</strong>, hochgeladen am ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) . ' von ' . esc_html($stand['von']) . '.' : 'Noch kein Export hochgeladen.'; ?></p>
                 <input type="file" name="export" accept=".xlsx" required>
                 <button class="tsvp-btn tsvp-btn--sm" type="submit">Export hochladen</button>

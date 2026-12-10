@@ -219,9 +219,10 @@ function tsvp_view_hilfe($u)
 
         tsvp_hilfe_abschnitt('Bescheinigungen', [
             ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: Art wählen (Mitgliedsbescheinigung oder Anforderung erweitertes Führungszeugnis), Nachnamen eintippen und mit <strong>„Hinzufügen“</strong> eine oder mehrere Personen sammeln, dann <strong>„Dokument erstellen“</strong>. Es kommt eine PDF (eine Seite je Person) – oder auf Wunsch Word-Dateien.'],
+            ['Per E-Mail', 'Unten <strong>„per E-Mail an die Mitglieder“</strong> wählen: Jede Person bekommt ihre eigene PDF an die E-Mail-Adresse aus MeinVerein. Wer keine Adresse hat, wird danach angezeigt.'],
             ['Abteilung', 'In der Mitgliedsbescheinigung steht „… in der Abteilung …“ mit der Abteilung aus MeinVerein. Abweichend eintragen oder den Haken entfernen.'],
             ['Beitrag', 'Bei der Mitgliedsbescheinigung wird der Beitrag nach Alter eingesetzt (85 / 95 / 115 €). Abweichende Beträge (z. B. Eltern-Kind) einfach eintragen, oder den Satz weglassen.'],
-            ['Mitgliederliste', 'Unter <strong>„Einstellungen“</strong> ab und zu den Export „Aktuelle Mitglieder“ aus MeinVerein hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift und Abteilung.'],
+            ['Mitgliederliste', 'Unter <strong>„Einstellungen“</strong> ab und zu den Export „Aktuelle Mitglieder“ aus MeinVerein hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.'],
             ['Vorlagen', 'Die Word-Vorlagen mit Briefkopf und Unterschrift werden einmalig unter „Einstellungen“ hochgeladen und lassen sich dort auch wieder herunterladen und anpassen.'],
         ], false, '', 'vorstand');
 

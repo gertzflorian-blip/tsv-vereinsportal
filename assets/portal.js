@@ -721,8 +721,16 @@
         feld.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); hinzu(); } });
         feld.addEventListener('change', function () { if (gueltig[feld.value.trim()]) hinzu(); });
         f.querySelector('[data-besch-leeren]').addEventListener('click', function () { ul.innerHTML = ''; zaehlen(); });
+        var format = f.querySelector('select[name="format"]');
+        function ziel() { if (format.value === 'mail') { f.removeAttribute('target'); } else { f.setAttribute('target', '_blank'); } }
+        format.addEventListener('change', ziel);
+        ziel();
         f.addEventListener('submit', function (e) {
             if (feld.value.trim() && gueltig[feld.value.trim()]) hinzu();
+            if (ul.children.length && format.value === 'mail') {
+                var n = ul.children.length;
+                if (!window.confirm((n === 1 ? 'Die Bescheinigung jetzt per E-Mail an die Person schicken?' : 'Die Bescheinigungen jetzt per E-Mail an ' + n + ' Personen schicken?') + '\n\nEs wird die E-Mail-Adresse aus MeinVerein verwendet.')) { e.preventDefault(); return; }
+            }
             if (!ul.children.length) { e.preventDefault(); feld.focus(); feld.setCustomValidity('Bitte mindestens ein Mitglied hinzufügen.'); feld.reportValidity(); setTimeout(function () { feld.setCustomValidity(''); }, 2000); }
         });
         art.addEventListener('change', zeigen);

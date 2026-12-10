@@ -31,7 +31,7 @@ function tsvp_mail($to, $subject, $inhalt)
         $mailer->AltBody = $text;
     };
     add_action('phpmailer_init', $alt);
-    $ok = wp_mail($to, $subject . ' · ' . tsvp_mail_absender(), $html, tsvp_mail_header());
+    $ok = wp_mail($to, $subject . ' · ' . tsvp_mail_absender(), $html, tsvp_mail_header(), (array) ($inhalt['anhaenge'] ?? []));
     remove_action('phpmailer_init', $alt);
     return $ok;
 }

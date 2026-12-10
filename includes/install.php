@@ -307,6 +307,7 @@ function tsvp_install()
         plz varchar(10) NOT NULL DEFAULT '',
         ort varchar(120) NOT NULL DEFAULT '',
         abteilung varchar(120) NOT NULL DEFAULT '',
+        email varchar(190) NOT NULL DEFAULT '',
         mitglied_bis date NULL,
         PRIMARY KEY  (id),
         KEY nachname (nachname)
@@ -318,6 +319,7 @@ function tsvp_install()
         mitglied_nr int(10) unsigned NOT NULL DEFAULT 0,
         name varchar(190) NOT NULL DEFAULT '',
         erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        versand varchar(190) NOT NULL DEFAULT '',
         created_at datetime NOT NULL,
         PRIMARY KEY  (id)
     ) $c;");
