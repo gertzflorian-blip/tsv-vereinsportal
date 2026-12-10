@@ -306,7 +306,7 @@ function tsvp_view_app($u)
         </a>
         <div class="tsvp-user">
             <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
-                <a class="tsvp-btn tsvp-btn--sm tsvp-mv-btn" href="<?php echo esc_url(apply_filters('tsvp_meinverein_url', 'https://www.buhl.de/mein-buhlkonto/?is_meinverein=1')); ?>" target="_blank" rel="noopener" title="WISO MeinVerein in neuem Tab öffnen">MeinVerein <span aria-hidden="true">↗</span></a>
+                <a class="tsvp-btn tsvp-btn--sm tsvp-mv-btn" href="<?php echo esc_url(apply_filters('tsvp_meinverein_url', 'https://www.buhl.de/mein-buhlkonto/?buhlparam=1050205&is_meinverein=1&bK_source=https%3A%2F%2Fwww.google.com%2F&bK_medium=organic&bK_campaign=%2F&bK_term&cookie_created=1734029310447&last_clickid=Cj0KCQiAqL28BhCrARIsACYJvkdUswrL2GEHcaZ_iYoiR29nR1MS45RD-PfpsnsesHcPdS2Ccf4Y0kYaAvJLEALw_wcB&_gl=1%2A1626w65%2A_gcl_aw%2AR0NMLjE3Mzc0ODQxMzUuQ2owS0NRaUFxTDI4QmhDckFSSXNBQ1lKdmtkVXN3ckwyR0VIY2FaX2lZb2lSMjluUjFNUzQ1UkQtUGZwc25zZXNIY1BkUzJDY2Y0WTBrWWFBdkpMRUFMd193Y0I.%2A_gcl_au%2AMTA2OTIzOTU1Ni4xNzM0MDI1NzEx')); ?>" target="_blank" rel="noopener" title="WISO MeinVerein in neuem Tab öffnen">MeinVerein <span aria-hidden="true">↗</span></a>
             <?php endif; ?>
             <a class="tsvp-user__name<?php echo $bereich === 'konto' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'konto']); ?>">
                 <?php echo tsvp_avatar($u); ?>
