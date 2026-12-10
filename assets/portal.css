@@ -1228,5 +1228,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 
 .tsvp .tsvp-alstand__erinnern { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .85rem 0 0; }
 .tsvp .tsvp-alstand__erinnern .tsvp-btn { margin: 0; background: #fff; }
-.tsvp .tsvp-alstand__erinnern select { margin: 0; width: auto; max-width: 100%; min-width: 0; }
+.tsvp .tsvp-alstand__erinnern select { margin: 0; width: auto; max-width: 100%; min-width: 0; height: 34px !important; min-height: 0 !important; padding: 0 2rem 0 .7rem !important; font-size: .88rem; }
+.tsvp .tsvp-alstand__erinnern .tsvp-btn { height: 34px; display: inline-flex; align-items: center; }
 @media (max-width: 600px) { .tsvp .tsvp-alstand__erinnern select, .tsvp .tsvp-alstand__erinnern .tsvp-btn { width: 100%; } }
