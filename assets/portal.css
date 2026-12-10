@@ -1354,3 +1354,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-person-fz + .tsvp-lizenzen { margin-top: 1rem; }
 .tsvp .tsvp-ptabelle__angaben { display: inline-block; margin-top: .25rem; width: auto !important; font-size: .72rem; }
 .tsvp .tsvp-person-fz { margin-bottom: .6rem; }
+.tsvp .tsvp-mv-btn { margin: 0 .4rem 0 0; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .45); color: #fff !important; font-weight: 600; white-space: nowrap; }
+.tsvp .tsvp-mv-btn:hover { background: rgba(255, 255, 255, .26); }
+@media (max-width: 700px) { .tsvp .tsvp-mv-btn { display: none; } }
