@@ -880,7 +880,7 @@ function tsvp_view_bescheinigungen($u)
         <ul>
             <?php foreach ($verlauf as $v) : ?>
                 <li><input type="checkbox" class="tsvp-besch__wahl" name="ids[]" value="<?php echo (int) $v->id; ?>" form="tsvp-besch-weg" data-besch-wahl aria-label="<?php echo esc_attr($v->name); ?> auswählen"><div><span><?php echo esc_html($v->name); ?></span>
-                    <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></div>
+                    <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail an ' . $v->versand : '')); ?></small></div>
                     <div class="tsvp-besch__erneut"><form method="post" target="_blank">
                         <?php tsvp_form_fields('besch_erneut'); ?>
                         <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
