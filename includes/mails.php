@@ -103,7 +103,7 @@ function tsvp_mail_html($m)
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(16,42,84,.08);">
     <tr><td style="background:#2b5ba5;padding:16px 20px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <?php if ($logo) : ?><td style="padding-right:12px;"><img src="<?php echo esc_url($logo); ?>" width="40" height="40" alt="" style="display:block;border-radius:8px;background:#fff;"></td><?php endif; ?>
+            <?php if ($logo) : ?><td style="padding-right:12px;"><img src="<?php echo esc_url($logo); ?>" width="33" height="45" alt="TSV Much" style="display:block;width:33px;height:45px;border:0;"></td><?php endif; ?>
             <td style="color:#ffffff;font-size:16px;font-weight:600;"><?php echo esc_html($verein); ?><br><span style="font-size:13px;font-weight:400;opacity:.85;">Vereinsportal</span></td>
         </tr></table>
     </td></tr>
