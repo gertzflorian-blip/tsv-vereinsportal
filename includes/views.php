@@ -40,6 +40,7 @@ function tsvp_notice()
     $m = [
         'abgemeldet'        => ['ok', 'Du wurdest abgemeldet.'],
         'vertrag_vorhanden'    => ['warn', 'Es gibt schon einen laufenden Vertrag. Lösche ihn zuerst, wenn ein neuer abgeschlossen werden soll.'],
+        'todo_erledigt'        => ['ok', 'Erledigt – gut gemacht! ✓'],
         'anliegen_gesendet'    => ['ok', 'Dein Anliegen ist beim Vorstand – alle Vorstandsmitglieder wurden per E-Mail informiert.'],
         'anliegen_antwort'     => ['ok', 'Gesendet.'],
         'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],
@@ -224,6 +225,9 @@ function tsvp_menu($u)
     if (tsvp_darf_anliegen($u)) {
         $m['anliegen'] = 'Anliegen';
     }
+    if (tsvp_darf_todos($u)) {
+        $m['todos'] = "ToDo's";
+    }
     if (tsvp_darf_verwalten($u)) {
         // Abteilungsleitungen verwalten hier nur ihre Übungsleitungen – daher dort „Übungsleiter“
         $m['verwaltung'] = tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter';
@@ -267,9 +271,28 @@ function tsvp_view_app($u)
     </header>
     <nav class="tsvp-nav" aria-label="Bereiche">
         <?php $anl_neu = isset($menu['anliegen']) ? tsvp_anliegen_ungelesen_anzahl($u) : 0;
+        $todo_dringend = isset($menu['todos']) ? tsvp_todos_dringend_anzahl($u) : 0;
+        // Handy: bei vielen Menüpunkten unten nur die wichtigsten, der Rest unter „Mehr“
+        $haupt = count($menu) > 7 ? ['start', 'abrechnungen', 'anliegen', 'todos'] : array_keys($menu);
+        $neben = array_diff(array_keys($menu), $haupt);
+        $zahl  = function ($key) use ($anl_neu, $todo_dringend) {
+            $n = $key === 'anliegen' ? $anl_neu : ($key === 'todos' ? $todo_dringend : 0);
+            return $n ? '<span class="tsvp-nav__zahl">' . (int) $n . '</span>' : '';
+        };
         foreach ($menu as $key => $label) : ?>
-            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
+            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo trim(($key === $nav_aktiv ? 'is-active' : '') . (in_array($key, $neben, true) ? ' tsvp-nav__neben' : '')); ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><?php echo $key === 'todos' && $todo_dringend ? '<span class="tsvp-nav__zahl" title="' . (int) $todo_dringend . ' bald fällig oder überfällig">' . (int) $todo_dringend . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
         <?php endforeach; ?>
+        <?php if ($neben) : $neben_aktiv = in_array($nav_aktiv, $neben, true); $neben_zahl = array_sum(array_map(function ($k) use ($anl_neu, $todo_dringend) { return $k === 'anliegen' ? $anl_neu : ($k === 'todos' ? $todo_dringend : 0); }, $neben)); ?>
+            <button type="button" class="tsvp-nav__mehr<?php echo $neben_aktiv ? ' is-active' : ''; ?>" aria-expanded="false" aria-controls="tsvp-mehr" data-nav-mehr>
+                <svg class="tsvp-nav__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><?php echo $neben_zahl ? '<span class="tsvp-nav__zahl">' . (int) $neben_zahl . '</span>' : ''; ?><span class="tsvp-nav__kurz">Mehr</span>
+            </button>
+            <div class="tsvp-nav__panel" id="tsvp-mehr" hidden>
+                <?php foreach ($neben as $key) : ?>
+                    <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"><?php echo tsvp_nav_icon($key); ?><span><?php echo esc_html($menu[$key]); ?></span><?php echo $zahl($key); ?></a>
+                <?php endforeach; ?>
+                <a href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>"><?php echo tsvp_nav_icon('hilfe'); ?><span>Anleitung</span></a>
+            </div>
+        <?php endif; ?>
         <a href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>" class="tsvp-nav__hilfe<?php echo $bereich === 'hilfe' ? ' is-active' : ''; ?>"<?php echo $bereich === 'hilfe' ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon('hilfe'); ?><span class="tsvp-nav__lang">Anleitung</span></a>
     </nav>
     <main class="tsvp-main">
@@ -313,6 +336,9 @@ function tsvp_view_app($u)
             case 'anliegen':
                 tsvp_view_anliegen($u);
                 break;
+            case 'todos':
+                tsvp_view_todos($u);
+                break;
             default:
                 tsvp_view_start($u);
         }
@@ -333,6 +359,7 @@ function tsvp_nav_icon($key)
         'abteilungen'  => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
         'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+        'todos'        => '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.2l2.6 2.6L16 9.4"/>',
         'anliegen'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8h7M8.5 11.5h4.5"/>',
         'hilfe'        => '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',
         'verwaltung'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
@@ -564,6 +591,8 @@ function tsvp_view_start($u)
             <?php endif; ?>
         </section>
     <?php endif; ?>
+
+    <?php tsvp_todos_start($u); ?>
 
     <?php $anl_start = tsvp_in_ansicht($u) ? [] : tsvp_anliegen_startliste($u);
     if ($anl_start) : ?>

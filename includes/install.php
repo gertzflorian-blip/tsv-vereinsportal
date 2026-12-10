@@ -266,6 +266,35 @@ function tsvp_install()
         PRIMARY KEY  (benutzer_id,anliegen_id)
     ) $c;");
 
+    dbDelta("CREATE TABLE " . tsvp_t('todos') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        titel varchar(190) NOT NULL,
+        text longtext NULL,
+        zustaendig_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        prio varchar(10) NOT NULL DEFAULT 'normal',
+        faellig date NULL,
+        status varchar(10) NOT NULL DEFAULT 'offen',
+        erinnert varchar(10) NOT NULL DEFAULT '',
+        erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        erledigt_am datetime NULL,
+        geaendert_am datetime NULL,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY zustaendig_id (zustaendig_id),
+        KEY status (status)
+    ) $c;");
+
+    dbDelta("CREATE TABLE " . tsvp_t('todo_beitraege') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        todo_id bigint(20) unsigned NOT NULL,
+        benutzer_id bigint(20) unsigned NOT NULL,
+        text longtext NOT NULL,
+        info varchar(255) NOT NULL DEFAULT '',
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY todo_id (todo_id)
+    ) $c;");
+
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
     tsvp_migration_al_antraege();

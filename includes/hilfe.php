@@ -213,6 +213,14 @@ function tsvp_view_hilfe($u)
             ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
         ], false, '', 'vorstand');
 
+        tsvp_hilfe_abschnitt("ToDo's des Vorstands", [
+            ['Überblick', 'Unter <strong>„ToDo\'s“</strong> stehen die Aufgaben des Vorstands. <strong>Meine</strong> zeigt deine, <strong>Alle offenen</strong> die des ganzen Vorstands. Darunter erscheinen die offenen ToDos, die Abteilungen über „Anliegen“ gestellt haben.'],
+            ['Anlegen', '<strong>„+ Neues ToDo“</strong>: Aufgabe, Beschreibung, <strong>zuständig</strong> (Vorstandsmitglied), <strong>Priorität</strong> und <strong>fällig bis</strong>. Die zuständige Person bekommt eine E-Mail.'],
+            ['Abhaken', 'Kästchen vor dem ToDo antippen – erledigt. Nochmal antippen öffnet es wieder.'],
+            ['Verlauf', 'ToDo öffnen, Zwischenstand als Kommentar schreiben und Status setzen (Offen, In Arbeit, Erledigt). Zuständige Person und Ersteller bekommen eine E-Mail. Über <strong>„Bearbeiten“</strong> änderst du Zuständigkeit, Priorität oder Datum.'],
+            ['Erinnerung', '2 Tage vor Fälligkeit und bei Überfälligkeit kommt automatisch eine E-Mail. Die rote Zahl am Menüpunkt zeigt deine bald fälligen bzw. überfälligen ToDos.'],
+        ], false, '', 'vorstand');
+
         tsvp_hilfe_abschnitt('Anliegen der Abteilungsleitungen', [
             ['Überblick', 'Unter <strong>„Anliegen“</strong> stehen alle Fragen, Anträge und ToDos der Abteilungsleitungen. Neue Anliegen kommen auch per E-Mail an alle Vorstandsmitglieder und stehen auf der Startseite.'],
             ['Antworten', 'Anliegen öffnen, Nachricht schreiben und den <strong>Status</strong> setzen: In Bearbeitung, Rückfrage an Abteilung, Genehmigt, Abgelehnt oder Erledigt. Die Abteilungsleitung bekommt eine E-Mail.'],

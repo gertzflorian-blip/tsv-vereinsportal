@@ -373,6 +373,22 @@
         });
     })();
 
+    // Handy-Menü „Mehr“
+    var mehr = root.querySelector('[data-nav-mehr]');
+    if (mehr) {
+        var panel = root.querySelector('#tsvp-mehr');
+        var zu = function () { panel.hidden = true; mehr.setAttribute('aria-expanded', 'false'); mehr.classList.remove('is-offen'); };
+        mehr.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var auf = panel.hidden;
+            panel.hidden = !auf;
+            mehr.setAttribute('aria-expanded', auf ? 'true' : 'false');
+            mehr.classList.toggle('is-offen', auf);
+        });
+        document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target)) zu(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') zu(); });
+    }
+
     // Anliegen: Betragsfeld nur bei „Antrag“
     function anlArt(sel) {
         var f = sel.closest('form'), b = f && f.querySelector('[data-anl-betrag]');

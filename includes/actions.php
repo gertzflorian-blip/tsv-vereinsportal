@@ -69,6 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -117,7 +118,7 @@ function tsvp_login_ziel($q)
 {
     $ziel = [];
     $bereich = isset($q['bereich']) ? sanitize_key($q['bereich']) : '';
-    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe', 'hallen', 'anliegen'], true)) {
+    if (in_array($bereich, ['abrechnungen', 'auszahlungen', 'kurse', 'aufnahmen', 'vertrag', 'dokumente', 'konto', 'verwaltung', 'abteilungen', 'hilfe', 'hallen', 'anliegen', 'todos'], true)) {
         $ziel['bereich'] = $bereich;
         if (!empty($q['id'])) {
             $ziel['id'] = absint($q['id']);
