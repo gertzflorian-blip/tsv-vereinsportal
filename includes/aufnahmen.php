@@ -398,6 +398,81 @@ function tsvp_action_aufnahme_loeschen($u)
     tsvp_redirect(['bereich' => 'aufnahmen', 'tsvp_msg' => $weg ? 'geloescht' : 'aufnahme_fehler']);
 }
 
+/** E-Mail-Adressen der Abteilungsleitungen, die für die offenen Sportarten noch zustimmen müssen. */
+function tsvp_aufnahme_al_adressen($e)
+{
+    global $wpdb;
+    // Rückfall: Adressen wie im bisherigen Aufnahme-Relay, falls im Portal keine Leitung zugeordnet ist
+    $relay = apply_filters('tsvp_aufnahme_relay_al_mails', [
+        'Badminton' => 'gertz.florian@googlemail.com', 'Bogensport' => 'volkerwende@gmx.de', 'Leichtathletik' => 'h.topmann@freenet.de',
+        'Fußball' => 'saso3@freenet.de', 'Schwimmen' => 'urte.schaudinn@yahoo.de', 'Volleyball' => 'frank.stommel@baucon-koeln.de',
+        'Prävention + Reha' => 'b.tuchel@gmx.de', 'Turnen' => 'kinderturnen@web.de', 'Eltern / Kind Turnen' => 'kinderturnen@web.de',
+    ]);
+    $rollen = tsvp_al_rollen();
+    $adressen = [];
+    foreach (tsvp_aufnahme_offen($e) as $sport) {
+        $gefunden = false;
+        foreach (tsvp_abteilungen() as $abt_id => $name) {
+            if (!in_array($sport, tsvp_aufnahme_sportarten_fuer($abt_id), true)) {
+                continue;
+            }
+            $mails = $wpdb->get_col($wpdb->prepare(
+                'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+                array_merge([$abt_id], $rollen)
+            ));
+            foreach ($mails as $m) {
+                if (is_email($m)) {
+                    $adressen[strtolower($m)][] = $sport;
+                    $gefunden = true;
+                }
+            }
+        }
+        if (!$gefunden && !empty($relay[$sport]) && is_email($relay[$sport])) {
+            $adressen[strtolower($relay[$sport])][] = $sport;
+        }
+    }
+    return array_map('array_unique', $adressen);
+}
+
+/** Vorstand erinnert die Abteilungsleitung(en) an einen offenen Aufnahmeantrag. */
+function tsvp_action_aufnahme_erinnern($u)
+{
+    $id = sanitize_text_field(tsvp_post('aid'));
+    $e  = tsvp_aufnahme_get($id);
+    if (!$e || !tsvp_is_vorstand($u)) {
+        tsvp_aufnahme_zurueck($id, 'keine_rechte');
+    }
+    $adressen = tsvp_aufnahme_al_adressen($e);
+    if (!$adressen) {
+        tsvp_aufnahme_zurueck($id, 'aufn_erinnert_niemand');
+    }
+    $tage = !empty($e['eingegangen']) ? (int) floor((time() - strtotime($e['eingegangen'])) / DAY_IN_SECONDS) : 0;
+    $n = 0;
+    foreach ($adressen as $an => $sports) {
+        $ok = tsvp_mail($an, 'Erinnerung: Aufnahmeantrag wartet auf deine Freigabe – ' . ($e['name'] ?? ''), [
+            'titel'  => 'Aufnahmeantrag wartet auf deine Freigabe',
+            'text'   => [
+                'der Aufnahmeantrag von ' . ($e['name'] ?? '') . ' wartet' . ($tage > 1 ? ' seit ' . $tage . ' Tagen' : '') . ' noch auf die Freigabe deiner Abteilung.',
+                'Bitte prüfe den Antrag und gib ihn frei, damit das neue Mitglied angelegt werden kann.',
+            ],
+            'fakten' => [
+                'Name'        => $e['name'] ?? '',
+                'Sportart'    => implode(', ', $sports),
+                'Mitglied ab' => tsvp_aufnahme_datum($e['mitglied_beginn'] ?? ''),
+                'Eingegangen' => tsvp_aufnahme_zeit($e['eingegangen'] ?? '') . ' Uhr',
+                'Erinnert von' => $u->name,
+            ],
+            'button' => ['Antrag prüfen & freigeben', tsvp_page_url(['bereich' => 'aufnahmen', 'aid' => $id])],
+            'ton'    => 'warn',
+        ]);
+        $n += $ok ? 1 : 0;
+    }
+    tsvp_aufnahme_aendern($id, function (&$e) use ($u, $adressen) {
+        $e['erinnert_portal'][] = ['von' => $u->name, 'am' => date('c'), 'an' => array_keys($adressen)];
+    });
+    tsvp_aufnahme_zurueck($id, $n ? 'aufn_erinnert' : 'aufnahme_fehler');
+}
+
 /** Antrag samt Unterschriften und PDF löschen. */
 function tsvp_aufnahme_entfernen($id)
 {
@@ -875,6 +950,15 @@ function tsvp_view_aufnahme_detail($u, $id)
             <?php if ($noetig && !$komplett) : ?><span><?php echo count($noetig) > 1 ? 'Der Antrag ist erst freigegeben, wenn alle beteiligten Abteilungen zugestimmt haben.' : 'Die Abteilungsleitung hat noch nicht zugestimmt.'; ?></span><?php endif; ?>
         </div>
         <?php if ($noetig) : ?><div class="tsvp-alstand__liste"><?php echo tsvp_aufnahme_al_marken($e, true); ?></div><?php endif; ?>
+        <?php if ($noetig && !$komplett && tsvp_is_vorstand($u) && !tsvp_in_ansicht($u) && ($e['status'] ?? 'neu') !== 'abgelehnt') :
+            $erinnert = (array) ($e['erinnert_portal'] ?? []);
+            $letzte = $erinnert ? end($erinnert) : null; ?>
+            <form method="post" class="tsvp-alstand__erinnern">
+                <?php tsvp_form_fields('aufnahme_erinnern'); ?><input type="hidden" name="aid" value="<?php echo esc_attr($e['id']); ?>">
+                <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit">🔔 Abteilungsleitung erneut erinnern</button>
+                <?php if ($letzte) : ?><span class="tsvp-small tsvp-muted">Zuletzt erinnert am <?php echo esc_html(tsvp_aufnahme_zeit($letzte['am'] ?? '')); ?> Uhr<?php echo !empty($letzte['von']) ? ' von ' . esc_html($letzte['von']) : ''; ?><?php echo count($erinnert) > 1 ? ' (' . count($erinnert) . '×)' : ''; ?></span><?php endif; ?>
+            </form>
+        <?php endif; ?>
     </div>
 
     <div class="tsvp-card">

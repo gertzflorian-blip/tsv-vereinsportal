@@ -1225,3 +1225,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-aufst__monat { font-size: .62rem; }
     .tsvp .tsvp-aufst__monat small { display: none; }
 }
+
+.tsvp .tsvp-alstand__erinnern { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .85rem 0 0; }
+.tsvp .tsvp-alstand__erinnern .tsvp-btn { margin: 0; background: #fff; }
