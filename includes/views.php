@@ -1790,7 +1790,10 @@ function tsvp_view_person_form($u, $id)
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
         <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
             <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div></div>
-    <?php tsvp_registrierung_box($p); ?>
+    <?php tsvp_registrierung_box($p);
+    if ($p && !tsvp_ist_registrierung_offen($p)) {
+        tsvp_view_foto($u, $p);
+    } ?>
     <form method="post" class="tsvp-card tsvp-form">
         <?php tsvp_form_fields('benutzer_speichern'); ?>
         <input type="hidden" name="id" value="<?php echo (int) $id; ?>">
@@ -1907,9 +1910,6 @@ function tsvp_view_person_form($u, $id)
         return;
     }
     tsvp_view_lizenz_nachweise($u, $p);
-    if ($p) {
-        tsvp_view_foto($u, $p);
-    }
     tsvp_view_person_vertrag($u, $p);
 }
 
