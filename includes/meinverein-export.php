@@ -32,9 +32,19 @@ function tsvp_mv_ebene($sportart)
         'Prävention + Reha'    => 'Koronarsport',
         'Reha- Koronarsport'   => 'Koronarsport',
         'Rehasport'            => 'Koronarsport',
-        'Eltern / Kind Turnen' => 'Turnen',
+        'Eltern / Kind Turnen' => ['Turnen', 'Eltern-Kind Turnen'],
     ]);
-    return $map[$sportart] ?? $sportart;
+    $e = $map[$sportart] ?? $sportart;
+    return is_array($e) ? $e[0] : $e;
+}
+
+/** Unterabteilung (Ebene 2) in MeinVerein, falls die Sportart eindeutig dazu gehört – sonst leer. */
+function tsvp_mv_ebene2($sportart)
+{
+    $map = apply_filters('tsvp_mv_ebenen2', [
+        'Eltern / Kind Turnen' => 'Eltern-Kind Turnen',
+    ]);
+    return $map[$sportart] ?? '';
 }
 
 /** YYYY-MM-DD → DateTime (oder null) */
@@ -74,6 +84,7 @@ function tsvp_mv_zeilen($e)
         'Land'              => 'Deutschland',
         'Mitglied seit'     => tsvp_mv_datum($e['mitglied_beginn'] ?? ($d['mitgliedBeginn'] ?? '')),
         'Ebene 1'           => isset($sports[0]) ? tsvp_mv_ebene($sports[0]) : '',
+        'Ebene 2'           => isset($sports[0]) ? tsvp_mv_ebene2($sports[0]) : '',
         'Ehrenmitglied'     => 'Nein',
         'Status'            => 'Aktiv',
         'Notizen'           => $notiz,
