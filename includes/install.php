@@ -320,6 +320,7 @@ function tsvp_install()
         name varchar(190) NOT NULL DEFAULT '',
         erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
         versand varchar(190) NOT NULL DEFAULT '',
+        optionen text NULL,
         created_at datetime NOT NULL,
         PRIMARY KEY  (id)
     ) $c;");

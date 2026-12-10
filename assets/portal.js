@@ -747,6 +747,13 @@
                 }
             });
         });
+        root.querySelectorAll('[data-besch-erneut-mail]').forEach(function (b) {
+            b.addEventListener('click', function (e) {
+                if (!window.confirm('Bescheinigung erneut per E-Mail an ' + b.getAttribute('data-besch-erneut-mail') + ' schicken?')) { e.preventDefault(); return; }
+                b.form.removeAttribute('target');
+            });
+            b.form.querySelector('[value=pdf]').addEventListener('click', function () { b.form.setAttribute('target', '_blank'); });
+        });
         root.querySelectorAll('[data-besch-einst-auf]').forEach(function (a) {
             a.addEventListener('click', function () { var d = root.querySelector('#tsvp-besch-einst'); if (d) d.open = true; });
         });

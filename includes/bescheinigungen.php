@@ -274,7 +274,50 @@ function tsvp_besch_werte($p, $art)
                 . "\u{202F}€ wurde bereits im " . $wann . ' eingezogen.';
         }
     }
+    // Für „erneut herunterladen/senden“: Texte und Ausstellungsdatum so merken, wie sie ausgestellt wurden
+    $w['_opt'] = wp_json_encode(array_intersect_key($w, array_flip(['DATUM', 'ANREDE', 'ABTEILUNG_SATZ', 'BEITRAGSSATZ'])));
     return $w;
+}
+
+/** Werte einer bereits ausgestellten Bescheinigung neu aufbauen (Anschrift aktuell, Texte und Datum wie damals). */
+function tsvp_besch_werte_aus_verlauf($v)
+{
+    global $wpdb;
+    $p = $v->mitglied_nr ? $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('mitglieder') . ' WHERE nr = %d LIMIT 1', (int) $v->mitglied_nr)) : null;
+    if (!$p || !isset(tsvp_besch_arten()[$v->art])) {
+        return null;
+    }
+    $_POST['abteilung_nennen'] = 1; // ältere Einträge ohne gespeicherte Texte: wie beim Erstellen mit Abteilung
+    $w = tsvp_besch_werte($p, $v->art);
+    $alt = json_decode((string) ($v->optionen ?? ''), true);
+    if (is_array($alt)) {
+        $w = array_merge($w, array_intersect_key($alt, array_flip(['DATUM', 'ANREDE', 'ABTEILUNG_SATZ', 'BEITRAGSSATZ'])));
+    } else {
+        $w['DATUM'] = tsvp_datum_utc($v->created_at, 'd.m.Y');
+    }
+    $w['_opt'] = wp_json_encode(array_intersect_key($w, array_flip(['DATUM', 'ANREDE', 'ABTEILUNG_SATZ', 'BEITRAGSSATZ'])));
+    return $w + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
+}
+
+/** Eintrag aus „Zuletzt erstellt“ erneut herunterladen oder per E-Mail senden. */
+function tsvp_action_besch_erneut($u)
+{
+    global $wpdb;
+    $zurueck = ['bereich' => 'bescheinigungen'];
+    if (!tsvp_darf_bescheinigungen($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $v = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('bescheinigungen') . ' WHERE id = %d', absint(tsvp_post('id'))));
+    $w = $v ? tsvp_besch_werte_aus_verlauf($v) : null;
+    if (!$w) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_nicht_mehr']);
+    }
+    if (tsvp_post('format') === 'mail') {
+        tsvp_besch_mailen($u, [[$v->art => $w]]);
+    }
+    $pfad = wp_tempnam('bescheinigung.pdf');
+    file_put_contents($pfad, tsvp_besch_pdf($v->art, [$w]));
+    tsvp_besch_senden($pfad, tsvp_besch_arten()[$v->art][1] . '_' . tsvp_besch_dateiname($w) . '.pdf', 'application/pdf', true);
 }
 
 function tsvp_besch_dateiname($w)
@@ -361,7 +404,7 @@ function tsvp_action_besch_erstellen($u)
     foreach ($personen as $docs) {
         foreach ($docs as $art => $w) {
             $wpdb->insert(tsvp_t('bescheinigungen'), [
-                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'],
+                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'optionen' => $w['_opt'],
                 'erstellt_von' => (int) $u->id, 'created_at' => current_time('mysql', true),
             ]);
             // Jede Bescheinigung ist eine eigene Datei: eine direkt, mehrere als ZIP
@@ -452,7 +495,7 @@ function tsvp_besch_mailen($u, $personen)
         }
         foreach ($docs as $art => $w) {
             $wpdb->insert(tsvp_t('bescheinigungen'), [
-                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'erstellt_von' => (int) $u->id,
+                'art' => $art, 'mitglied_nr' => $w['_nr'], 'name' => $w['NAME'], 'optionen' => $w['_opt'], 'erstellt_von' => (int) $u->id,
                 'versand' => $gesendet ? $an : '', 'created_at' => current_time('mysql', true),
             ]);
         }
@@ -576,8 +619,14 @@ function tsvp_view_bescheinigungen($u)
         <summary><strong>Zuletzt erstellt</strong></summary>
         <ul>
             <?php foreach ($verlauf as $v) : ?>
-                <li><span><?php echo esc_html($v->name); ?></span>
-                    <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></li>
+                <li><div><span><?php echo esc_html($v->name); ?></span>
+                    <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></div>
+                    <form method="post" class="tsvp-besch__erneut" target="_blank">
+                        <?php tsvp_form_fields('besch_erneut'); ?>
+                        <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
+                        <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" name="format" value="pdf">Herunterladen</button>
+                        <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" name="format" value="mail" data-besch-erneut-mail="<?php echo esc_attr($v->name); ?>">Senden</button>
+                    </form></li>
             <?php endforeach; ?>
         </ul>
     </details>
