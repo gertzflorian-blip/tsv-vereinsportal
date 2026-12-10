@@ -306,3 +306,21 @@ body { font-feature-settings: "tnum" 1; }
 
 /* Seitenleiste / Sperrliste */
 .sperrliste li { border-left-width: 3px; background: #fff; box-shadow: 0 0 0 1px var(--linie); border-radius: 0 8px 8px 0; }
+
+/* Darüberfahren: Karte wächst sauber nach rechts/unten, deckend und mit Schatten –
+   statt Text, der über die Nachbarkarten läuft */
+.eintrag b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eintrag:hover, .eintrag:focus-visible {
+  overflow: hidden; height: auto !important; min-height: var(--h); width: max-content !important;
+  min-width: var(--w); max-width: 240px; z-index: 20; padding: 6px 9px 7px 9px;
+  box-shadow: 0 0 0 1.5px #fff, 0 10px 28px rgba(16, 42, 67, .24);
+}
+.eintrag:hover b, .eintrag:focus-visible b { white-space: normal; overflow: visible; }
+.art-tsv:hover, .art-tsv:focus-visible { background: #dcebfc; }
+.art-extern:hover, .art-extern:focus-visible { background: #fff0c4; }
+.art-schule:hover, .art-schule:focus-visible { background: #e8edf3; }
+.art-oeffentlich:hover, .art-oeffentlich:focus-visible { background: #d3f0eb; }
+/* Spalten rechts: nach links aufklappen, damit nichts aus dem Plan ragt */
+.spalte:nth-last-child(-n+2) .eintrag:hover, .spalte:nth-last-child(-n+2) .eintrag:focus-visible { left: auto !important; right: 2px; }
+.eintrag .badge { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.eintrag:hover .badge, .eintrag:focus-visible .badge { max-width: none; overflow: visible; }

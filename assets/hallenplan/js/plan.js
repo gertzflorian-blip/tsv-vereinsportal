@@ -375,8 +375,8 @@ const Ansicht = (() => {
           + (unbekannt ? '<span class="badge" title="Hallenteil noch nicht zugeordnet">Teil?</span>' : '')
           + (konflikt.has(e.id) ? '<span class="badge badge-konflikt" title="Überschneidung im selben Hallenteil">Doppelt belegt</span>' : '');
         html += `<button type="button" class="eintrag art-${e.art} ${aus ? 'faellt-aus' : ''} ${abgesagt ? 'abgesagt' : ''} ${einzel ? 'einzel' : ''} ${unbekannt ? 'teil-unbekannt' : ''} ${konflikt.has(e.id) ? 'konflikt' : ''}" data-id="${e.id}" data-spalte="${si}"
-          style="top:${pos(a)};height:${y(b) - y(a) - 2}px;left:calc(${links}% + 2px);width:calc(${breite}% - 4px)"
-          title="${U.esc(e.nutzer)}${e.gruppe ? ' – ' + U.esc(e.gruppe) : ''}, ${U.uhr(e.von)}–${U.uhr(e.bis)} Uhr${teil ? ' · ' + U.esc(teil) : ''}">
+          style="top:${pos(a)};height:${y(b) - y(a) - 2}px;left:calc(${links}% + 2px);width:calc(${breite}% - 4px);--h:${y(b) - y(a) - 2}px;--w:calc(${breite}% - 4px)"
+          aria-label="${U.esc(e.nutzer)}${e.gruppe ? ' – ' + U.esc(e.gruppe) : ''}, ${U.uhr(e.von)}–${U.uhr(e.bis)} Uhr${teil ? ' · ' + U.esc(teil) : ''}">
           <b>${U.esc(titel)}</b>${unter ? U.esc(unter) + '<br>' : ''}<span class="zeit">${U.uhr(e.von)}–${U.uhr(e.bis)}</span>${badges}</button>`;
       }
       for (const x of s.sperren) {
