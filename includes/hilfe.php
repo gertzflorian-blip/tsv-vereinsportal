@@ -218,12 +218,9 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Bescheinigungen', [
-            ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: Art wählen (Mitgliedsbescheinigung oder Anforderung erweitertes Führungszeugnis), Nachnamen eintippen und mit <strong>„Hinzufügen“</strong> eine oder mehrere Personen sammeln, dann <strong>„Dokument erstellen“</strong>. Jede Person bekommt ihr eigenes Dokument: eines kommt direkt als PDF, mehrere zusammen als ZIP-Datei (auf Wunsch auch als Word).'],
-            ['Per E-Mail', 'Unten <strong>„per E-Mail an die Mitglieder“</strong> wählen: Jede Person bekommt ihre eigene PDF an die E-Mail-Adresse aus MeinVerein. Wer keine Adresse hat, wird danach angezeigt.'],
-            ['Abteilung', 'In der Mitgliedsbescheinigung steht „… in der Abteilung …“ mit der Abteilung aus MeinVerein. Abweichend eintragen oder den Haken entfernen.'],
-            ['Beitrag', 'Bei der Mitgliedsbescheinigung wird der Beitrag nach Alter eingesetzt (85 / 95 / 115 €). Abweichende Beträge (z. B. Eltern-Kind) einfach eintragen, oder den Satz weglassen.'],
-            ['Mitgliederliste', 'Unter <strong>„Einstellungen“</strong> ab und zu den Export „Aktuelle Mitglieder“ aus MeinVerein hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.'],
-            ['Vorlagen', 'Die Word-Vorlagen mit Briefkopf und Unterschrift werden einmalig unter „Einstellungen“ hochgeladen und lassen sich dort auch wieder herunterladen und anpassen.'],
+            ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: Bescheinigung wählen, unter <strong>„Für“</strong> Nachnamen eintippen und Person auswählen (auch mehrere). Dann <strong>„PDF herunterladen“</strong> oder <strong>„Per E-Mail senden“</strong> – jede Person bekommt ihr eigenes Dokument.'],
+            ['Anpassen', 'Automatisch: Abteilung aus MeinVerein und Beitrag nach Alter. Abweichungen, Anrede oder Word statt PDF unter <strong>„Angaben anpassen“</strong>.'],
+            ['Einstellungen', 'Unten unter <strong>„Einstellungen“</strong> die Mitgliederliste aus MeinVerein (ab und zu neu) und einmalig die beiden Word-Vorlagen hochladen. Gespeichert werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Archiv „altes System“', [

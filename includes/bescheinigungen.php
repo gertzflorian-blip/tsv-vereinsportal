@@ -309,7 +309,7 @@ function tsvp_action_besch_erstellen($u)
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
     $art    = sanitize_key(tsvp_post('art'));
-    $format = in_array(tsvp_post('format'), ['word', 'mail'], true) ? tsvp_post('format') : 'pdf';
+    $format = tsvp_post('format') === 'mail' ? 'mail' : (tsvp_post('als_word') ? 'word' : 'pdf');
     if (!isset(tsvp_besch_arten()[$art])) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
     }
@@ -443,133 +443,111 @@ function tsvp_view_bescheinigungen($u)
         tsvp_empty('Kein Zugriff', 'Bescheinigungen kann nur der Vorstand erstellen.');
         return;
     }
-    $stand   = get_option('tsvp_mitglieder_stand');
-    $arten   = tsvp_besch_arten();
-    $art     = isset($_GET['art'], $arten[$_GET['art']]) ? $_GET['art'] : 'mitglied';
+    $stand  = get_option('tsvp_mitglieder_stand');
+    $arten  = tsvp_besch_arten();
+    $art    = isset($_GET['art'], $arten[$_GET['art']]) ? $_GET['art'] : 'mitglied';
     $mitglieder = $stand ? $wpdb->get_results('SELECT id, nachname, vorname, geburtstag, ort FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname') : [];
-    $verlauf = $wpdb->get_results('SELECT b.*, u.name AS von FROM ' . tsvp_t('bescheinigungen') . ' b LEFT JOIN ' . tsvp_t('benutzer') . ' u ON u.id = b.erstellt_von ORDER BY b.id DESC LIMIT 15');
+    $verlauf = $wpdb->get_results('SELECT b.*, u.name AS von FROM ' . tsvp_t('bescheinigungen') . ' b LEFT JOIN ' . tsvp_t('benutzer') . ' u ON u.id = b.erstellt_von ORDER BY b.id DESC LIMIT 10');
     $fehlt = [];
     foreach ($arten as $k => $a) {
         if (!is_file(tsvp_besch_vorlage_pfad($k))) {
-            $fehlt[] = $a[0];
+            $fehlt[] = $k;
         }
     }
+    $bereit = $stand && !$fehlt;
+    $jahr   = wp_date('Y', time());
     ?>
     <div class="tsvp-pagehead"><div><h2>Bescheinigungen</h2>
-        <p class="tsvp-muted">Art wählen, ein oder mehrere Mitglieder hinzufügen – jede Person bekommt ihr eigenes Dokument (mehrere als ZIP oder einzeln per E-Mail).</p></div></div>
+        <p class="tsvp-muted"><?php echo $stand ? (int) $stand['anzahl'] . ' Mitglieder · Stand ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) : 'Noch keine Mitgliederliste'; ?></p></div></div>
 
     <?php
     $versand = isset($_GET['versand']) ? get_transient('tsvp_besch_versand_' . (int) $u->id) : null;
     if ($versand) :
         delete_transient('tsvp_besch_versand_' . (int) $u->id); ?>
         <div class="tsvp-notice tsvp-notice--<?php echo $versand['ohne'] || $versand['fehler'] ? 'warn' : 'ok'; ?>">
-            <?php if ($versand['ok']) : ?><strong><?php echo count($versand['ok']) === 1 ? '1 E-Mail verschickt' : count($versand['ok']) . ' E-Mails verschickt'; ?></strong> (<?php echo esc_html(implode(', ', $versand['ok'])); ?>).<?php endif; ?>
-            <?php if ($versand['ohne']) : ?><br><strong>Keine E-Mail-Adresse</strong> in MeinVerein: <?php echo esc_html(implode(', ', $versand['ohne'])); ?> – bitte als PDF erstellen und anders zukommen lassen.<?php endif; ?>
-            <?php if ($versand['fehler']) : ?><br><strong>Versand fehlgeschlagen</strong>: <?php echo esc_html(implode(', ', $versand['fehler'])); ?>.<?php endif; ?>
+            <?php if ($versand['ok']) : ?><strong><?php echo count($versand['ok']) === 1 ? '1 E-Mail verschickt' : count($versand['ok']) . ' E-Mails verschickt'; ?>:</strong> <?php echo esc_html(implode(', ', $versand['ok'])); ?><?php endif; ?>
+            <?php if ($versand['ohne']) : ?><br><strong>Keine E-Mail-Adresse:</strong> <?php echo esc_html(implode(', ', $versand['ohne'])); ?> – bitte als PDF herunterladen.<?php endif; ?>
+            <?php if ($versand['fehler']) : ?><br><strong>Nicht verschickt:</strong> <?php echo esc_html(implode(', ', $versand['fehler'])); ?><?php endif; ?>
         </div>
     <?php endif; ?>
-    <?php if (!$stand) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">Bitte zuerst unten unter <strong>„Einstellungen“</strong> den Mitglieder-Export aus MeinVerein hochladen.</div>
-    <?php elseif ($fehlt) : ?>
-        <div class="tsvp-notice tsvp-notice--warn">Unter <strong>„Einstellungen“</strong> fehlen noch Vorlagen (<?php echo esc_html(implode(', ', $fehlt)); ?>). Daraus kommen Unterschrift und Fußzeile mit Bankverbindung – ohne sie fehlen diese im PDF, und Word geht nicht.</div>
+
+    <?php if (!$bereit) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Einmalig einrichten: unter <a href="#tsvp-besch-einst" data-besch-einst-auf><strong>Einstellungen</strong></a>
+            <?php echo esc_html(implode(' und ', array_filter([!$stand ? 'die Mitgliederliste' : '', $fehlt ? 'die Vorlagen' : '']))); ?> hochladen.</div>
     <?php endif; ?>
 
     <form method="post" class="tsvp-card tsvp-form tsvp-besch" target="_blank" data-besch>
         <?php tsvp_form_fields('besch_erstellen'); ?>
-        <div class="tsvp-besch__grid">
-            <label>Art der Bescheinigung
-                <select name="art" data-besch-art>
-                    <?php foreach ($arten as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a[0]); ?></option><?php endforeach; ?>
-                </select></label>
-            <label>Mitglied hinzufügen
-                <span class="tsvp-besch__suche">
-                    <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen …" data-besch-mitglied>
-                    <button type="button" class="tsvp-btn tsvp-btn--sm" data-besch-add>Hinzufügen</button>
-                </span>
-                <datalist id="tsvp-mitglieder">
-                    <?php foreach ((array) $mitglieder as $m) : ?>
-                        <option value="<?php echo esc_attr($m->nachname . ', ' . $m->vorname . ($m->geburtstag ? ' · geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : '') . ($m->ort ? ' · ' . $m->ort : '') . ' · #' . $m->id); ?>"></option>
-                    <?php endforeach; ?>
-                </datalist></label>
-        </div>
-        <div class="tsvp-besch__liste" data-besch-liste hidden>
-            <div class="tsvp-besch__listekopf"><strong data-besch-zahl></strong><button type="button" class="tsvp-linkbtn" data-besch-leeren>Liste leeren</button></div>
-            <ul></ul>
-        </div>
 
-        <div class="tsvp-besch__extra" data-besch-fuer="fz">
-            <label>Anrede im Text („… dass für <em>Frau</em> …“)
-                <select name="anrede"><option value="Frau">Frau</option><option value="Herrn">Herrn</option><option value="">ohne Anrede</option></select></label>
-            <p class="tsvp-small tsvp-muted">Bei mehreren Personen gilt die Anrede für alle – bei gemischten Gruppen bitte einzeln erstellen oder „ohne Anrede“ wählen.</p>
-        </div>
+        <label>Bescheinigung
+            <select name="art" data-besch-art>
+                <?php foreach ($arten as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a[0]); ?></option><?php endforeach; ?>
+            </select></label>
 
-        <div class="tsvp-besch__extra" data-besch-fuer="mitglied">
-            <div class="tsvp-besch__grid">
-                <label class="tsvp-check"><input type="checkbox" name="abteilung_nennen" value="1" checked> Abteilung nennen („… in der Abteilung Turnen.“)</label>
-                <label>Abteilung abweichend <small>optional</small>
-                    <input type="text" name="abteilung_text" placeholder="sonst wie in MeinVerein (Ebene 1)"></label>
+        <label>Für
+            <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen und auswählen …" data-besch-mitglied<?php disabled(!$stand); ?>>
+            <datalist id="tsvp-mitglieder">
+                <?php foreach ((array) $mitglieder as $m) : ?>
+                    <option value="<?php echo esc_attr($m->nachname . ', ' . $m->vorname . ($m->geburtstag ? ' · geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : '') . ($m->ort ? ' · ' . $m->ort : '') . ' · #' . $m->id); ?>"></option>
+                <?php endforeach; ?>
+            </datalist></label>
+        <ul class="tsvp-besch__personen" data-besch-liste hidden></ul>
+
+        <details class="tsvp-besch__mehr">
+            <summary>Angaben anpassen</summary>
+            <div data-besch-fuer="mitglied">
+                <p class="tsvp-small tsvp-muted">Automatisch: Abteilung aus MeinVerein und Vereinsbeitrag nach Alter (85 / 95 / 115 €), eingezogen im Februar.</p>
+                <div class="tsvp-besch__grid tsvp-besch__grid--3">
+                    <label>Beitragsjahr<input type="number" name="jahr" min="2000" max="2100" value="<?php echo esc_attr($jahr); ?>"></label>
+                    <label>Betrag in €<input type="text" name="betrag" inputmode="decimal" placeholder="nach Alter"></label>
+                    <label>Eingezogen im<input type="text" name="eingezogen" placeholder="Februar <?php echo esc_attr($jahr); ?>"></label>
+                </div>
+                <label>Abteilung im Text<input type="text" name="abteilung_text" placeholder="wie in MeinVerein"></label>
+                <input type="hidden" name="abteilung_nennen" value="1">
+                <label class="tsvp-check"><input type="checkbox" name="ohne_beitrag" value="1"> Ohne Satz zum Beitrag</label>
             </div>
-            <div class="tsvp-besch__grid tsvp-besch__grid--3">
-                <label>Beitrag für das Jahr
-                    <input type="number" name="jahr" min="2000" max="2100" value="<?php echo esc_attr(wp_date('Y', time())); ?>"></label>
-                <label>Betrag in €
-                    <input type="text" name="betrag" inputmode="decimal" placeholder="automatisch nach Alter"></label>
-                <label>Eingezogen im
-                    <input type="text" name="eingezogen" placeholder="Februar <?php echo esc_attr(wp_date('Y', time())); ?>"></label>
+            <div data-besch-fuer="fz">
+                <label>Anrede im Text<select name="anrede"><option value="">ohne („… dass für Erika Muster …“)</option><option value="Frau">Frau</option><option value="Herrn">Herrn</option></select></label>
             </div>
-            <label class="tsvp-check"><input type="checkbox" name="ohne_beitrag" value="1"> Satz zum Beitrag weglassen</label>
-            <p class="tsvp-small tsvp-muted">Ohne Eingabe nimmt das Portal je Person den Vereinsbeitrag nach Alter (85 / 95 / 115 €). Ein eingetragener Betrag gilt für alle ausgewählten Personen.</p>
-        </div>
+            <label class="tsvp-check"><input type="checkbox" name="als_word" value="1" data-besch-word> Als Word-Datei statt PDF</label>
+        </details>
 
         <div class="tsvp-besch__fuss">
-            <select name="format" class="tsvp-besch__format" aria-label="Format">
-                <option value="pdf">als PDF herunterladen</option>
-                <option value="word">als Word-Datei herunterladen</option>
-                <option value="mail">per E-Mail an die Mitglieder</option>
-            </select>
-            <button class="tsvp-btn tsvp-btn--primary" type="submit" data-besch-los<?php disabled(!$stand); ?>>Dokument erstellen</button>
-            <?php if ($stand) : ?><span class="tsvp-small tsvp-muted"><?php echo (int) $stand['anzahl']; ?> Mitglieder · Stand <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?></span><?php endif; ?>
+            <button class="tsvp-btn tsvp-btn--primary" type="submit" name="format" value="pdf" data-besch-los disabled>PDF herunterladen</button>
+            <button class="tsvp-btn" type="submit" name="format" value="mail" data-besch-los disabled>Per E-Mail senden</button>
         </div>
     </form>
 
     <?php if ($verlauf) : ?>
-    <section class="tsvp-section">
-        <h3>Zuletzt erstellt</h3>
-        <div class="tsvp-tablewrap"><table class="tsvp-table">
-            <thead><tr><th>Datum</th><th>Mitglied</th><th>Bescheinigung</th><th>Erstellt von</th><th>Versand</th></tr></thead>
-            <tbody><?php foreach ($verlauf as $v) : ?>
-                <tr><td class="tsvp-nowrap"><?php echo esc_html(tsvp_datum_utc($v->created_at, 'd.m.Y, H:i')); ?></td>
-                    <td><?php echo esc_html($v->name); ?></td>
-                    <td><?php echo esc_html($arten[$v->art][0] ?? $v->art); ?></td>
-                    <td><?php echo esc_html($v->von ?: '–'); ?></td>
-                    <td><?php echo !empty($v->versand) ? 'per E-Mail an ' . esc_html($v->versand) : '<span class="tsvp-muted">heruntergeladen</span>'; ?></td></tr>
-            <?php endforeach; ?></tbody>
-        </table></div>
-    </section>
+    <details class="tsvp-card tsvp-besch__verlauf">
+        <summary><strong>Zuletzt erstellt</strong></summary>
+        <ul>
+            <?php foreach ($verlauf as $v) : ?>
+                <li><span><?php echo esc_html($v->name); ?></span>
+                    <small class="tsvp-muted"><?php echo esc_html(($arten[$v->art][0] ?? $v->art) . ' · ' . tsvp_datum_utc($v->created_at, 'd.m.Y') . ' · ' . ($v->von ?: '–') . (!empty($v->versand) ? ' · per E-Mail' : '')); ?></small></li>
+            <?php endforeach; ?>
+        </ul>
+    </details>
     <?php endif; ?>
 
-    <details class="tsvp-card tsvp-besch__einst"<?php echo !$stand || $fehlt ? ' open' : ''; ?>>
-        <summary><strong>Einstellungen</strong> – Mitglieder-Export und Vorlagen</summary>
+    <details class="tsvp-card tsvp-besch__einst" id="tsvp-besch-einst"<?php echo !$bereit ? ' open' : ''; ?>>
+        <summary><strong>Einstellungen</strong></summary>
         <div class="tsvp-besch__einstgrid">
             <form method="post" enctype="multipart/form-data" class="tsvp-form tsvp-besch__box">
                 <?php tsvp_form_fields('mitglieder_import'); ?>
-                <h4>Mitglieder aus MeinVerein</h4>
-                <p class="tsvp-small tsvp-muted">In MeinVerein die Liste „Aktuelle Mitglieder“ als Excel exportieren und hier hochladen. Ersetzt den bisherigen Stand. Übernommen werden nur Name, Geburtstag, Anschrift, Abteilung und E-Mail.</p>
-                <p class="tsvp-small"><?php echo $stand ? 'Aktuell: <strong>' . (int) $stand['anzahl'] . ' Mitglieder</strong>, hochgeladen am ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) . ' von ' . esc_html($stand['von']) . '.' : 'Noch kein Export hochgeladen.'; ?></p>
-                <input type="file" name="export" accept=".xlsx" required>
-                <button class="tsvp-btn tsvp-btn--sm" type="submit">Export hochladen</button>
+                <h4>Mitgliederliste <?php echo $stand ? '<span class="tsvp-besch__ok">✓</span>' : ''; ?></h4>
+                <p class="tsvp-small tsvp-muted">Export „Aktuelle Mitglieder“ aus MeinVerein (.xlsx). Ab und zu neu hochladen.</p>
+                <input type="file" name="export" accept=".xlsx" required data-auto-submit>
             </form>
             <?php foreach ($arten as $k => $a) : $da = is_file(tsvp_besch_vorlage_pfad($k)); ?>
                 <form method="post" enctype="multipart/form-data" class="tsvp-form tsvp-besch__box">
                     <?php tsvp_form_fields('besch_vorlage'); ?><input type="hidden" name="art" value="<?php echo esc_attr($k); ?>">
-                    <h4>Vorlage: <?php echo esc_html($a[0]); ?></h4>
-                    <p class="tsvp-small"><?php echo $da ? '✓ Vorlage vorhanden · <a href="' . esc_url(add_query_arg(['tsvp_datei' => 'beschvorlage', 'art' => $k], tsvp_page_url())) . '">herunterladen</a>' : 'Noch keine Vorlage hochgeladen.'; ?></p>
-                    <input type="file" name="vorlage" accept=".docx" required>
-                    <button class="tsvp-btn tsvp-btn--sm" type="submit"><?php echo $da ? 'Vorlage ersetzen' : 'Vorlage hochladen'; ?></button>
+                    <h4>Vorlage <?php echo esc_html($k === 'mitglied' ? 'Mitgliedsbescheinigung' : 'Führungszeugnis'); ?> <?php echo $da ? '<span class="tsvp-besch__ok">✓</span>' : ''; ?></h4>
+                    <p class="tsvp-small tsvp-muted"><?php echo $da ? '<a href="' . esc_url(add_query_arg(['tsvp_datei' => 'beschvorlage', 'art' => $k], tsvp_page_url())) . '">Herunterladen</a> · ersetzen:' : 'Word-Vorlage (.docx) – liefert Unterschrift und Fußzeile.'; ?></p>
+                    <input type="file" name="vorlage" accept=".docx" required data-auto-submit>
                 </form>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-small tsvp-muted">Platzhalter in den Vorlagen: {{NAME}}, {{VORNAME}}, {{NACHNAME}}, {{GEBURTSDATUM}}, {{STRASSE}}, {{PLZ}}, {{ORT}}, {{ANSCHRIFT}}, {{ANREDE}}, {{ABTEILUNG}}, {{MITGLIED_NR}}, {{DATUM}}, {{BEITRAGSSATZ}}.</p>
     </details>
     <?php
 }
