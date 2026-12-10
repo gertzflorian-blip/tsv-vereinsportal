@@ -394,6 +394,13 @@ function tsvp_action_aufnahme_loeschen($u)
     if (!$e || !tsvp_is_vorstand($u)) {
         tsvp_aufnahme_zurueck($id, 'keine_rechte');
     }
+    $weg = tsvp_aufnahme_entfernen($id);
+    tsvp_redirect(['bereich' => 'aufnahmen', 'tsvp_msg' => $weg ? 'geloescht' : 'aufnahme_fehler']);
+}
+
+/** Antrag samt Unterschriften und PDF löschen. */
+function tsvp_aufnahme_entfernen($id)
+{
     $weg = tsvp_aufnahme_aendern($id, function (&$e) {
         return false;
     });
@@ -409,7 +416,100 @@ function tsvp_action_aufnahme_loeschen($u)
             unlink($pdf);
         }
     }
-    tsvp_redirect(['bereich' => 'aufnahmen', 'tsvp_msg' => $weg ? 'geloescht' : 'aufnahme_fehler']);
+    return (bool) $weg;
+}
+
+/** Ausgewählte IDs aus einer Anfrage (Array), nur gültige und höchstens 500. */
+function tsvp_aufnahme_ids($roh)
+{
+    $ids = [];
+    foreach ((array) $roh as $x) {
+        $x = sanitize_text_field(wp_unslash((string) $x));
+        if (tsvp_aufnahme_id_ok($x)) {
+            $ids[$x] = true;
+        }
+    }
+    return array_slice(array_keys($ids), 0, 500);
+}
+
+/** Vorstand: mehrere Anträge auf einmal – Status setzen, als geladen markieren oder löschen. */
+function tsvp_action_aufnahme_sammel($u)
+{
+    $was = sanitize_key(tsvp_post('was'));
+    $ids = tsvp_aufnahme_ids($_POST['ids'] ?? []);
+    if (!tsvp_is_vorstand($u)) {
+        tsvp_redirect(['bereich' => 'aufnahmen', 'tsvp_msg' => 'keine_rechte']);
+    }
+    $n = 0;
+    foreach ($ids as $id) {
+        if ($was === 'loeschen') {
+            $n += tsvp_aufnahme_entfernen($id) ? 1 : 0;
+        } elseif (isset(tsvp_aufnahme_status_labels()[$was])) {
+            $n += tsvp_aufnahme_aendern($id, function (&$e) use ($was, $u) {
+                $e['status'] = $was;
+                $e['status_portal'] = ['von' => $u->name, 'am' => date('c')];
+            }) ? 1 : 0;
+        }
+    }
+    $msg = !$n ? 'aufnahme_fehler' : ($was === 'loeschen' ? 'aufn_sammel_geloescht' : 'aufn_sammel_status');
+    tsvp_redirect(['bereich' => 'aufnahmen', 'tsvp_msg' => $msg, 'n' => $n]);
+}
+
+/** Mehrere Antrags-PDFs auf einmal: eins direkt, mehrere als ZIP. */
+function tsvp_aufnahme_pdfs($u)
+{
+    $dateien = [];
+    foreach (tsvp_aufnahme_ids($_GET['ids'] ?? []) as $id) {
+        $e = tsvp_aufnahme_get($id);
+        $f = tsvp_aufnahme_sig_dir() . $id . '_antrag.pdf';
+        if (!$e || !tsvp_kann_aufnahme_sehen($u, $e) || !is_file($f)) {
+            continue;
+        }
+        $name = 'Aufnahmeantrag_' . preg_replace('/[^A-Za-z0-9_-]/', '_', remove_accents((string) ($e['nachname'] ?? '') . '_' . ($e['vorname'] ?? '')));
+        $n = 1;
+        $basis = $name;
+        while (isset($dateien[$name . '.pdf'])) {
+            $name = $basis . '_' . (++$n);
+        }
+        $dateien[$name . '.pdf'] = $f;
+        if (tsvp_is_vorstand($u) && empty($e['heruntergeladen'])) {
+            tsvp_aufnahme_aendern($id, function (&$e) {
+                $e['heruntergeladen'] = date('c');
+            });
+        }
+    }
+    if (!$dateien) {
+        wp_die('Zu den ausgewählten Anträgen gibt es keine PDF-Dateien.', 'Vereinsportal', ['response' => 404, 'link_url' => tsvp_link(['bereich' => 'aufnahmen']), 'link_text' => 'Zurück']);
+    }
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    nocache_headers();
+    header('X-Content-Type-Options: nosniff');
+    if (count($dateien) === 1) {
+        $pfad = reset($dateien);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . key($dateien) . '"');
+        header('Content-Length: ' . filesize($pfad));
+        readfile($pfad);
+        exit;
+    }
+    if (!class_exists('ZipArchive')) {
+        wp_die('Auf dem Server fehlt die ZIP-Funktion. Bitte die PDFs einzeln laden.', 'Vereinsportal', ['response' => 500]);
+    }
+    $tmp = wp_tempnam('aufnahmen.zip');
+    $zip = new ZipArchive();
+    $zip->open($tmp, ZipArchive::OVERWRITE);
+    foreach ($dateien as $name => $pfad) {
+        $zip->addFile($pfad, $name);
+    }
+    $zip->close();
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="Aufnahmeantraege_' . wp_date('Y-m-d', time()) . '.zip"');
+    header('Content-Length: ' . filesize($tmp));
+    readfile($tmp);
+    @unlink($tmp);
+    exit;
 }
 
 /** Unterschrift oder PDF ausliefern (mit Rechteprüfung). */
@@ -536,30 +636,59 @@ function tsvp_view_aufnahmen($u)
     }));
     $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';
     $suche  = isset($_GET['suche']) ? sanitize_text_field(wp_unslash($_GET['suche'])) : '';
+    $sport  = isset($_GET['sport']) ? sanitize_text_field(wp_unslash($_GET['sport'])) : '';
+    $pdf    = isset($_GET['pdf']) ? sanitize_key($_GET['pdf']) : '';
 
-    // Zählen
+    // Kacheln: [Bezeichnung, Untertitel, Farbe]
     if ($vorstand) {
-        $chips = ['' => 'Alle', 'wartet' => 'Wartet auf AL'] + tsvp_aufnahme_status_labels();
-        $zahl  = function ($e) {
+        $kacheln = [
+            ''               => ['Gesamt', 'Anträge insgesamt', 'blau'],
+            'wartet'         => ['Wartet auf AL', 'Noch nicht freigegeben', 'orange'],
+            'neu'            => ['Neu', 'Unbearbeitet', 'hellblau'],
+            'in_bearbeitung' => ['In Bearbeitung', 'Werden geprüft', 'gelb'],
+            'aufgenommen'    => ['Aufgenommen', 'Bestätigt', 'gruen'],
+            'abgelehnt'      => ['Abgelehnt', 'Nicht aufgenommen', 'rot'],
+        ];
+        $zahl = function ($e) {
             return tsvp_aufnahme_wartet($e) ? 'wartet' : ($e['status'] ?? 'neu');
         };
     } else {
-        $chips = ['' => 'Alle', 'ausstehend' => 'Ausstehend', 'freigegeben' => 'Freigegeben', 'abgelehnt' => 'Abgelehnt'];
-        $zahl  = function ($e) use ($u) {
+        $kacheln = [
+            ''            => ['Gesamt', 'Anträge deiner Abteilung', 'blau'],
+            'ausstehend'  => ['Ausstehend', 'Warten auf deine Freigabe', 'orange'],
+            'freigegeben' => ['Freigegeben', 'Von dir freigegeben', 'gruen'],
+            'abgelehnt'   => ['Abgelehnt', 'Nicht aufgenommen', 'rot'],
+        ];
+        $zahl = function ($e) use ($u) {
             return tsvp_aufnahme_al_status($u, $e);
         };
     }
-    $anzahl = array_fill_keys(array_keys($chips), 0);
+    $anzahl = array_fill_keys(array_keys($kacheln), 0);
+    $sportarten = [];
     foreach ($alle as $e) {
         $k = $zahl($e);
         if (isset($anzahl[$k])) {
             $anzahl[$k]++;
         }
+        foreach ((array) ($e['sportarten'] ?? []) as $sa) {
+            $sportarten[$sa] = true;
+        }
     }
     $anzahl[''] = count($alle);
+    $sportarten = array_keys($sportarten);
+    sort($sportarten);
 
-    $liste = array_values(array_filter($alle, function ($e) use ($filter, $zahl, $suche) {
+    $liste = array_values(array_filter($alle, function ($e) use ($filter, $zahl, $suche, $sport, $pdf) {
         if ($filter !== '' && $zahl($e) !== $filter) {
+            return false;
+        }
+        if ($sport !== '' && !in_array($sport, (array) ($e['sportarten'] ?? []), true)) {
+            return false;
+        }
+        if ($pdf === 'geladen' && empty($e['heruntergeladen'])) {
+            return false;
+        }
+        if ($pdf === 'offen' && !empty($e['heruntergeladen'])) {
             return false;
         }
         if ($suche !== '') {
@@ -570,6 +699,7 @@ function tsvp_view_aufnahmen($u)
         }
         return true;
     }));
+    $basis = array_filter(['suche' => $suche, 'sport' => $sport, 'pdf' => $pdf]);
     ?>
     <div class="tsvp-pagehead">
         <div><h2>Aufnahmen</h2>
@@ -587,18 +717,58 @@ function tsvp_view_aufnahmen($u)
         return;
     }
     ?>
-    <div class="tsvp-toolbar">
-        <div class="tsvp-chips">
-            <?php foreach ($chips as $k => $l) : ?>
-                <a class="<?php echo $k === $filter ? 'is-active' : ''; ?>" href="<?php echo tsvp_aufnahme_link(array_filter(['filter' => $k, 'suche' => $suche])); ?>"><?php echo esc_html($l); ?> <span class="tsvp-chips__n"><?php echo (int) $anzahl[$k]; ?></span></a>
-            <?php endforeach; ?>
-        </div>
-        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-search">
+    <div class="tsvp-aufk tsvp-aufk--<?php echo count($kacheln); ?>">
+        <?php foreach ($kacheln as $k => $kd) : ?>
+            <a class="tsvp-aufk__k tsvp-aufk__k--<?php echo esc_attr($kd[2]); ?><?php echo $k === $filter ? ' is-active' : ''; ?>" href="<?php echo tsvp_aufnahme_link(array_filter(['filter' => $k] + $basis)); ?>">
+                <span class="tsvp-aufk__titel"><?php echo esc_html($kd[0]); ?></span>
+                <strong><?php echo (int) $anzahl[$k]; ?></strong>
+                <span class="tsvp-aufk__unter"><?php echo esc_html($kd[1]); ?></span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="tsvp-aufn-werkzeug">
+        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-alt-filter">
             <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
             <input type="hidden" name="bereich" value="aufnahmen">
-            <?php if ($filter) : ?><input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>"><?php endif; ?>
             <input type="search" name="suche" value="<?php echo esc_attr($suche); ?>" placeholder="Name oder E-Mail suchen …" aria-label="Aufnahmeanträge durchsuchen">
+            <select name="filter" onchange="this.form.submit()" aria-label="Status">
+                <?php foreach ($kacheln as $k => $kd) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($filter, $k); ?>><?php echo esc_html($k === '' ? 'Alle Status' : $kd[0]); ?></option><?php endforeach; ?>
+            </select>
+            <?php if (count($sportarten) > 1) : ?>
+                <select name="sport" onchange="this.form.submit()" aria-label="Sportart"><option value="">Alle Sportarten</option>
+                    <?php foreach ($sportarten as $sa) : ?><option<?php selected($sport, $sa); ?>><?php echo esc_html($sa); ?></option><?php endforeach; ?></select>
+            <?php endif; ?>
+            <?php if ($vorstand) : ?>
+                <select name="pdf" onchange="this.form.submit()" aria-label="PDF-Status"><option value="">Alle (PDF-Status)</option>
+                    <option value="offen"<?php selected($pdf, 'offen'); ?>>PDF noch nicht geladen</option>
+                    <option value="geladen"<?php selected($pdf, 'geladen'); ?>>PDF geladen</option></select>
+            <?php endif; ?>
         </form>
+
+        <div class="tsvp-alt-auswahl" data-alt-auswahl>
+            <span class="tsvp-aufn-anzahl"><span class="tsvp-small tsvp-muted"><?php echo count($liste) . ' von ' . count($alle) . ' Einträgen'; ?> · </span><span class="tsvp-small" data-alt-zahl>Keine ausgewählt</span></span>
+            <?php if ($vorstand && !tsvp_in_ansicht($u)) : ?>
+                <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                    <?php tsvp_form_fields('aufnahme_sammel'); ?><input type="hidden" name="was" value="aufgenommen">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled>✓ Als aufgenommen markieren</button>
+                </form>
+                <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                    <?php tsvp_form_fields('aufnahme_sammel'); ?><input type="hidden" name="was" value="abgelehnt">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled data-confirm="Die ausgewählten Anträge als abgelehnt markieren?">✕ Als abgelehnt markieren</button>
+                </form>
+            <?php endif; ?>
+            <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" target="_blank" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                <input type="hidden" name="tsvp_datei" value="aufnahmepdfs">
+                <button class="tsvp-btn tsvp-btn--sm" type="submit" disabled>PDFs laden</button>
+            </form>
+            <?php if ($vorstand && !tsvp_in_ansicht($u)) : ?>
+                <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
+                    <?php tsvp_form_fields('aufnahme_sammel'); ?><input type="hidden" name="was" value="loeschen">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-btn--dangertext" type="submit" disabled data-confirm="Die ausgewählten Anträge endgültig löschen? Unterschriften und PDFs werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen.">Löschen</button>
+                </form>
+            <?php endif; ?>
+        </div>
     </div>
     <?php
     if (!$liste) {
@@ -606,17 +776,18 @@ function tsvp_view_aufnahmen($u)
         return;
     }
     ?>
-    <div class="tsvp-tablewrap"><table class="tsvp-table">
-        <thead><tr><th>Name</th><th>Sportarten</th><th class="tsvp-hide-sm">Mitglied ab</th><th class="tsvp-hide-sm">Eingang</th><th>Freigabe AL</th><th>Status</th></tr></thead>
+    <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-aufn-tabelle">
+        <thead><tr><th class="tsvp-alt-cb"><input type="checkbox" data-alt-alle aria-label="Alle auswählen"></th><th>Name</th><th>Sportarten</th><th class="tsvp-hide-sm">Mitglied ab</th><th class="tsvp-hide-sm">Eingang</th><th>Freigabe AL</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($liste as $e) : $link = tsvp_aufnahme_link(['aid' => $e['id']]); ?>
             <tr data-href="<?php echo $link; ?>"<?php echo tsvp_aufnahme_wartet($e) && $vorstand ? ' class="is-wartet"' : ''; ?>>
+                <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($e['id']); ?>" data-alt-id aria-label="<?php echo esc_attr(($e['name'] ?? 'Antrag') . ' auswählen'); ?>"></td>
                 <td><a href="<?php echo $link; ?>"><strong><?php echo esc_html($e['name'] ?? '–'); ?></strong></a>
                     <small class="tsvp-block tsvp-muted"><?php echo esc_html($e['email'] ?? ''); ?></small>
                     <?php if ($vorstand && !empty($e['heruntergeladen'])) : ?><span class="tsvp-badge tsvp-badge--klein">PDF geladen</span><?php endif; ?></td>
                 <td><?php echo esc_html(implode(', ', (array) ($e['sportarten'] ?? [])) ?: '–'); ?></td>
                 <td class="tsvp-hide-sm"><?php echo esc_html(tsvp_aufnahme_datum($e['mitglied_beginn'] ?? '')); ?></td>
-                <td class="tsvp-hide-sm"><?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?></td>
+                <td class="tsvp-hide-sm tsvp-nowrap"><?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?></td>
                 <td class="tsvp-alfg-zelle"><?php echo tsvp_aufnahme_al_marken($e); ?></td>
                 <td><?php echo tsvp_aufnahme_status_badges($u, $e); ?></td>
             </tr>

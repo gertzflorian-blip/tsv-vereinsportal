@@ -50,6 +50,8 @@ function tsvp_notice()
         'alt_verbucht'         => ['ok', 'Als verbucht markiert.'],
         'alt_geloescht'        => ['ok', 'Eintrag gelöscht.'],
         'alt_geloescht_mehr'   => ['ok', 'Die ausgewählten Einträge wurden gelöscht.'],
+        'aufn_sammel_status'   => ['ok', 'Status der ausgewählten Anträge aktualisiert.'],
+        'aufn_sammel_geloescht'=> ['ok', 'Die ausgewählten Anträge wurden gelöscht.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],
         'foto_geloescht'       => ['ok', 'Foto entfernt.'],

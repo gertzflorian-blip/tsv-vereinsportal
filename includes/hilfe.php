@@ -147,7 +147,8 @@ function tsvp_view_hilfe($u)
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Aufnahmeanträge neuer Mitglieder', [
-            ['Anträge finden', 'Unter <strong>„Aufnahmen“</strong> siehst du die Anträge für deine Sportart. Der Filter <strong>„Wartet auf AL“</strong> zeigt, was noch offen ist.'],
+            ['Anträge finden', 'Unter <strong>„Aufnahmen“</strong> siehst du die Anträge für deine Sportart. Die Kachel <strong>„Ausstehend“</strong> zeigt, was noch auf deine Freigabe wartet.'],
+            ['Mehrere PDFs', 'Anträge links ankreuzen und <strong>„PDFs laden“</strong> – mehrere kommen als ZIP-Datei.'],
             ['Prüfen', 'Antrag öffnen und die Angaben kontrollieren.'],
             ['Freigeben', 'Auf <strong>„Antrag freigeben“</strong> tippen. Sind mehrere Sportarten beteiligt, ist der Antrag erst komplett freigegeben, wenn alle zugestimmt haben.'],
         ], false, '', 'al');
@@ -240,7 +241,8 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Aufnahmeanträge', [
-            ['Bearbeiten', 'Unter <strong>„Aufnahmen“</strong> Status setzen (Neu, In Bearbeitung, Aufgenommen, Abgelehnt), PDF öffnen und Felder für die Mitgliederverwaltung kopieren.'],
+            ['Bearbeiten', 'Unter <strong>„Aufnahmen“</strong> Status setzen (Neu, In Bearbeitung, Aufgenommen, Abgelehnt), PDF öffnen und Felder für die Mitgliederverwaltung kopieren. Die Kacheln oben filtern die Liste.'],
+            ['Mehrere auf einmal', 'Anträge links ankreuzen, dann <strong>„Als aufgenommen markieren“</strong>, <strong>„Als abgelehnt markieren“</strong>, <strong>„PDFs laden“</strong> (mehrere als ZIP, werden als geladen vermerkt) oder <strong>„Löschen“</strong>.'],
             ['Freigabe der Abteilung', 'Du siehst, welche Abteilung schon freigegeben hat. Fehlt eine Freigabe, kannst du <strong>„Als Vorstand freigeben“</strong>.'],
         ], false, '', 'vorstand');
 
