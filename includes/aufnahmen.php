@@ -977,13 +977,25 @@ function tsvp_view_aufnahme_detail($u, $id)
             ?>
         </dl>
 
-        <?php if (!empty($e['hat_kind'])) : ?>
+        <?php
+        // Kinderdaten zeigen, sobald welche da sind (das Formular setzt „hatKind“ bei Eltern/Kind-Turnen nicht zuverlässig)
+        $mit_kind = !empty($e['hat_kind']) || trim((string) ($k['vorname'] ?? '') . ($k['name'] ?? '') . ($k['gebDatum'] ?? '')) !== ''
+            || in_array('Eltern / Kind Turnen', (array) ($e['sportarten'] ?? []), true);
+        if ($mit_kind) : ?>
             <h3 class="tsvp-sec">Kind</h3>
             <dl class="tsvp-meta tsvp-meta--auf">
                 <?php
                 tsvp_aufnahme_feld('Vorname', $k['vorname'] ?? '');
-                tsvp_aufnahme_feld('Nachname', $k['name'] ?? '');
+                tsvp_aufnahme_feld('Nachname', ($k['name'] ?? '') !== '' ? $k['name'] : ($p['name'] ?? ''));
                 tsvp_aufnahme_feld('Geburtsdatum', !empty($k['gebDatum']) ? tsvp_aufnahme_datum($k['gebDatum']) : '');
+                tsvp_aufnahme_feld('Geburtsort', $k['gebOrt'] ?? '');
+                if (trim((string) ($k['strasse'] ?? '') . ($k['plz'] ?? '') . ($k['ort'] ?? '')) !== '') {
+                    tsvp_aufnahme_feld('Straße', $k['strasse'] ?? '', ['breit' => true]);
+                    tsvp_aufnahme_feld('PLZ', $k['plz'] ?? '');
+                    tsvp_aufnahme_feld('Ort', $k['ort'] ?? '');
+                } else {
+                    echo '<div class="is-breit"><dt>Anschrift</dt><dd><span class="tsvp-muted">wie Elternteil</span></dd></div>';
+                }
                 ?>
             </dl>
         <?php endif; ?>
