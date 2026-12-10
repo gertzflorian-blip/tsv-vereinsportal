@@ -460,8 +460,7 @@ function tsvp_view_start($u)
         $vertraege_pruefen = $wpdb->get_results($wpdb->prepare(
             "SELECT x.*, b.name AS person FROM $ver x LEFT JOIN $ben b ON b.id = x.benutzer_id
              WHERE x.status = 'verein_offen' AND x.benutzer_id <> %d
-               AND NOT EXISTS (SELECT 1 FROM $ben l WHERE l.aktiv = 1 AND l.rolle IN ('abteilungsleiter','al_ul') AND l.abteilung_id = x.abteilung_id AND l.id <> x.benutzer_id)
-             ORDER BY x.created_at ASC LIMIT 20",
+             ORDER BY x.created_at ASC LIMIT 50",
             $u->id
         ));
     }
@@ -539,21 +538,45 @@ function tsvp_view_start($u)
             <span>Mir ausgezahlt <?php echo esc_html(current_time('Y')); ?></span><strong><?php echo esc_html(tsvp_money($meine_summe)); ?></strong>
         </div>
         <?php if (tsvp_darf_verwalten($u)) : ?>
-            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($vertraege_pruefen) + count($reg_offen) + ($aufn_hinweis ? (int) $aufn_hinweis[0] : 0); ?>
+            <?php $n_pruefen = count($pruefen) + count($antraege_pruefen) + count($kurse_pruefen) + count($reg_offen) + ($aufn_hinweis ? (int) $aufn_hinweis[0] : 0); ?>
             <?php
             $teile = [];
-            $plural = function ($n, $eins, $mehr) { return $n . ' ' . ($n === 1 ? $eins : $mehr); };
+            $plural = function ($n, $eins, $mehr) { return $n . "\u{00A0}" . ($n === 1 ? $eins : $mehr); };
             $n_aufn = $aufn_hinweis ? (int) $aufn_hinweis[0] : 0;
             if ($n_aufn) { $teile[] = $plural($n_aufn, 'Aufnahmeantrag', 'Aufnahmeanträge'); }
             if ($pruefen) { $teile[] = $plural(count($pruefen), 'Abrechnung', 'Abrechnungen'); }
             if ($antraege_pruefen) { $teile[] = $plural(count($antraege_pruefen), 'Auszahlungsantrag', 'Auszahlungsanträge'); }
             if ($kurse_pruefen) { $teile[] = $plural(count($kurse_pruefen), 'Kursabrechnung', 'Kursabrechnungen'); }
-            if ($vertraege_pruefen) { $teile[] = $plural(count($vertraege_pruefen), 'Vertrag', 'Verträge'); }
             if ($reg_offen) { $teile[] = $plural(count($reg_offen), 'Registrierung', 'Registrierungen'); }
             ?>
             <a class="tsvp-stat<?php echo $n_pruefen ? ' tsvp-stat--hot' : ''; ?>" href="#tsvp-zu-pruefen">
                 <span>Warten auf deine Prüfung</span>
-                <ul class="tsvp-stat__teile"><?php if ($teile) { foreach ($teile as $t) { echo '<li>' . esc_html($t) . '</li>'; } } else { echo '<li>Nichts offen</li>'; } ?></ul>
+                <ul class="tsvp-stat__teile<?php echo count($teile) > 2 ? ' is-viele' : ''; ?>"><?php if ($teile) { foreach ($teile as $t) { echo '<li>' . esc_html($t) . '</li>'; } } else { echo '<li>Nichts offen</li>'; } ?></ul>
+            </a>
+        <?php endif; ?>
+        <?php
+        // Verträge: was auf meine Unterschrift wartet + Stand meines eigenen Vertrags
+        $mein_vertrag_verein = empty($u->ansicht) ? $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $ver WHERE benutzer_id = %d AND status = 'verein_offen' ORDER BY id DESC LIMIT 1",
+            $u->id
+        )) : null;
+        $v_teile = [];
+        if ($vertraege_pruefen) {
+            $v_teile[] = count($vertraege_pruefen) === 1 ? '1 wartet auf deine Unterschrift' : count($vertraege_pruefen) . ' warten auf deine Unterschrift';
+        }
+        if ($mein_vertrag_offen) {
+            $v_teile[] = 'Dein Vertrag wartet auf deine Angaben';
+        }
+        if ($mein_vertrag_verein) {
+            $v_teile[] = 'Dein Vertrag wartet auf die Vereinsunterschrift';
+        }
+        if (tsvp_darf_verwalten($u) || $v_teile) :
+            $v_link = $vertraege_pruefen ? (count($vertraege_pruefen) === 1 ? tsvp_link(['bereich' => 'vertrag', 'id' => $vertraege_pruefen[0]->id]) : '#tsvp-zu-pruefen')
+                : (($mein_vertrag_verein ?: $mein_vertrag_offen) ? tsvp_link(['bereich' => 'vertrag', 'id' => $mein_vertrag_verein ?: $mein_vertrag_offen]) : '#');
+            ?>
+            <a class="tsvp-stat tsvp-stat--vertrag<?php echo $vertraege_pruefen ? ' tsvp-stat--hot' : ''; ?>" href="<?php echo $v_link; ?>">
+                <span>Übungsleiterverträge</span>
+                <ul class="tsvp-stat__teile"><?php if ($v_teile) { foreach ($v_teile as $t) { echo '<li>' . esc_html($t) . '</li>'; } } else { echo '<li>Keine offenen Verträge</li>'; } ?></ul>
             </a>
         <?php endif; ?>
     </div>

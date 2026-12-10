@@ -205,7 +205,7 @@ function tsvp_view_hilfe($u)
         <h3>Für den Vorstand</h3>
         <?php
         tsvp_hilfe_abschnitt('Überblick auf der Startseite', [
-            ['Zu prüfen', 'Alle offenen Abrechnungen, Auszahlungsanträge (auch solche, die noch bei der Abteilungsleitung liegen), Kursabrechnungen und Verträge ohne Abteilungsleitung.'],
+            ['Zu prüfen', 'Alle offenen Abrechnungen, Auszahlungsanträge (auch solche, die noch bei der Abteilungsleitung liegen), Kursabrechnungen und alle Verträge, die auf die Vereinsunterschrift warten.'],
             ['E-Mails', 'Für neue Vorgänge zur Genehmigung bzw. Auszahlung bekommst du eine E-Mail mit direktem Link.'],
         ], true, '', 'vorstand');
 
