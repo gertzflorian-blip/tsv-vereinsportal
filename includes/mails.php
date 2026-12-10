@@ -183,8 +183,7 @@ function tsvp_mail_html($m)
         </table>
         <?php endif; ?>
         <p style="margin:0;font-size:12px;line-height:1.5;color:#8a97a8;border-top:1px solid #e6ebf2;padding-top:14px;">
-            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.<br>
-            <a href="<?php echo esc_url(tsvp_page_url()); ?>" style="color:#2b5ba5;">Zum Vereinsportal</a>
+            Diese E-Mail wurde automatisch vom Vereinsportal verschickt.
         </p>
     </td></tr>
 </table>
