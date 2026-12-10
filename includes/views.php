@@ -306,7 +306,7 @@ function tsvp_view_app($u)
         </a>
         <div class="tsvp-user">
             <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
-                <a class="tsvp-btn tsvp-btn--sm tsvp-mv-btn" href="<?php echo esc_url(apply_filters('tsvp_meinverein_url', 'https://www.meinverein.de/')); ?>" target="_blank" rel="noopener" title="WISO MeinVerein in neuem Tab öffnen">MeinVerein <span aria-hidden="true">↗</span></a>
+                <a class="tsvp-btn tsvp-btn--sm tsvp-mv-btn" href="<?php echo esc_url(apply_filters('tsvp_meinverein_url', 'https://www.buhl.de/mein-buhlkonto/?is_meinverein=1')); ?>" target="_blank" rel="noopener" title="WISO MeinVerein in neuem Tab öffnen">MeinVerein <span aria-hidden="true">↗</span></a>
             <?php endif; ?>
             <a class="tsvp-user__name<?php echo $bereich === 'konto' ? ' is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'konto']); ?>">
                 <?php echo tsvp_avatar($u); ?>
