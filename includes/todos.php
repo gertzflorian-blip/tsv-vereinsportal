@@ -325,9 +325,11 @@ function tsvp_view_todos($u)
 function tsvp_view_todo_liste($u)
 {
     global $wpdb;
-    $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : 'meine';
+    // Geschäftsführung startet mit „Alle offenen“, alle anderen mit „Meine“
+    $standard = ($u->funktion ?? '') === 'geschaeftsfuehrer' ? 'offen' : 'meine';
+    $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : $standard;
     if (!in_array($filter, ['meine', 'offen', 'erledigt'], true)) {
-        $filter = 'meine';
+        $filter = $standard;
     }
     $where = $filter === 'erledigt' ? "t.status = 'erledigt'" : "t.status <> 'erledigt'";
     if ($filter === 'meine') {
