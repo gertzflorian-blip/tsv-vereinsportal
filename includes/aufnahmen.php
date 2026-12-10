@@ -416,13 +416,16 @@ function tsvp_aufnahme_al_adressen($e, &$ohne_konto = [])
             if (!in_array($sport, tsvp_aufnahme_sportarten_fuer($abt_id), true)) {
                 continue;
             }
-            $mails = $wpdb->get_col($wpdb->prepare(
-                'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            $leute = $wpdb->get_results($wpdb->prepare(
+                'SELECT email, pass_hash FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
                 array_merge([$abt_id], $rollen)
             ));
-            foreach ($mails as $m) {
-                if (is_email($m)) {
-                    $adressen[strtolower($m)][] = $sport;
+            foreach ((array) $leute as $l) {
+                if (is_email($l->email)) {
+                    $adressen[strtolower($l->email)][] = $sport;
+                    if ((string) $l->pass_hash === '') {
+                        $ohne_konto[strtolower($l->email)] = true;   // eingeladen, aber noch kein Passwort gesetzt
+                    }
                     $gefunden = true;
                 }
             }
@@ -449,14 +452,17 @@ function tsvp_action_aufnahme_erinnern($u)
     if ($test_abt) {
         global $wpdb;
         $rollen = tsvp_al_rollen();
-        $mails = $wpdb->get_col($wpdb->prepare(
-            'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+        $leute = $wpdb->get_results($wpdb->prepare(
+            'SELECT email, pass_hash FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
             array_merge([$test_abt], $rollen)
         ));
         $adressen = [];
-        foreach ($mails as $m) {
-            if (is_email($m)) {
-                $adressen[strtolower($m)] = tsvp_aufnahme_offen($e) ?: (array) ($e['sportarten'] ?? []);
+        foreach ((array) $leute as $l) {
+            if (is_email($l->email)) {
+                $adressen[strtolower($l->email)] = tsvp_aufnahme_offen($e) ?: (array) ($e['sportarten'] ?? []);
+                if ((string) $l->pass_hash === '') {
+                    $ohne_konto[strtolower($l->email)] = true;
+                }
             }
         }
     } else {
