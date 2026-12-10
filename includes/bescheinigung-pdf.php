@@ -216,7 +216,7 @@ function tsvp_besch_pdf($art, $personen)
         } else {
             $pdf->SetXY($L, 54);
             $pdf->SetFont('Helvetica', 'B', 12);
-            $pdf->Cell($B, 7, tsvp_pdf_t('Anforderung eines erweiterten Führungszeugnisses'), 0, 1);
+            $pdf->Cell($B, 7, tsvp_pdf_t('Bestätigung über die ehrenamtliche Tätigkeit'), 0, 1);
             $pdf->Ln(8);
             $absatz('Sehr geehrte Damen und Herren,', '', 4);
             $absatz('hiermit wird bestätigt, dass für ' . ($w['ANREDE'] !== '' ? $w['ANREDE'] : ''), '', 1);
