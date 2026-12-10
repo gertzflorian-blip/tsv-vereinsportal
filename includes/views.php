@@ -1826,7 +1826,7 @@ function tsvp_view_person_form($u, $id)
         ?>
         <div class="tsvp-person-angaben">
             <div class="tsvp-lizenzen__titel"><strong>Persönliche Angaben</strong>
-                <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung des Vereins zum erweiterten Führungszeugnis.<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
+                <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung über die ehrenamtliche Tätigkeit (erweitertes Führungszeugnis).<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
             <div class="tsvp-person-angaben__grid">
                 <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
                 <label>Anrede<select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
@@ -1861,8 +1861,8 @@ function tsvp_view_person_form($u, $id)
                 <?php if ($anf) : ?>
                     <span class="tsvp-st tsvp-st--gelb">Bestätigung angefordert am <?php echo esc_html(tsvp_datum_utc($anf->created_at, 'd.m.Y')); ?> – liegt beim Vorstand</span>
                 <?php else : ?>
-                    <button class="tsvp-btn tsvp-btn--ghost" name="fz_anfordern" value="1">Bestätigung vom Verein anfordern</button>
-                    <small class="tsvp-muted">Speichert die Angaben und gibt dem Vorstand ein ToDo, die Bestätigung für das erweiterte Führungszeugnis zu erstellen.</small>
+                    <button class="tsvp-btn tsvp-btn--ghost" name="fz_anfordern" value="1">Bestätigung über ehrenamtliche Tätigkeit anfordern</button>
+                    <small class="tsvp-muted">Damit kann das erweiterte Führungszeugnis kostenlos beantragt werden. Speichert die Angaben und gibt dem Vorstand ein ToDo, die Bestätigung zu erstellen.</small>
                 <?php endif; ?>
             </div>
             <?php endif; ?>

@@ -107,7 +107,7 @@ function tsvp_ablauf_erinnerung_senden()
 
         $tipps = [];
         if ($hat_fz) {
-            $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Für die kostenlose Ausstellung brauchst du eine Bestätigung des Vereins – die bekommst du von deiner Abteilungsleitung bzw. dem Vorstand.';
+            $tipps[] = 'Führungszeugnis: Das erweiterte Führungszeugnis beantragst du beim Bürgeramt (oder online). Für die kostenlose Ausstellung brauchst du eine Bestätigung über die ehrenamtliche Tätigkeit – die bekommst du von deiner Abteilungsleitung bzw. dem Vorstand.';
         }
         if ($hat_liz) {
             $tipps[] = 'Lizenz: Für die Verlängerung buchst du rechtzeitig eine Fortbildung beim Fachverband bzw. Landessportbund.';

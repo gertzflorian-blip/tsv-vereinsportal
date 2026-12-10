@@ -22,7 +22,7 @@ function tsvp_besch_arten()
 {
     return [
         'mitglied' => ['Mitgliedsbescheinigung', 'Bescheinigung_Mitgliedschaft'],
-        'fz'       => ['Anforderung erweitertes Führungszeugnis (Ehrenamt)', 'Anforderung_Fuehrungszeugnis'],
+        'fz'       => ['Bestätigung über die ehrenamtliche Tätigkeit', 'Bestaetigung_ehrenamtliche_Taetigkeit'],
     ];
 }
 
@@ -494,11 +494,11 @@ function tsvp_besch_mail_einzel($docs)
         $betreff = 'Deine Mitgliedsbescheinigung';
         $text = ['anbei erhältst du die gewünschte Bestätigung deiner Mitgliedschaft im TSV Much 1913 e.V. als PDF.'];
     } else {
-        $betreff = 'Bestätigung für dein erweitertes Führungszeugnis';
-        $text = ['anbei erhältst du die Bestätigung des TSV Much 1913 e.V. für die Beantragung deines erweiterten Führungszeugnisses (§ 30a BZRG).'];
+        $betreff = 'Deine Bestätigung über die ehrenamtliche Tätigkeit';
+        $text = ['anbei erhältst du die Bestätigung des TSV Much 1913 e.V. über deine ehrenamtliche Tätigkeit. Damit kannst du dein erweitertes Führungszeugnis (§ 30a BZRG) kostenlos beantragen.'];
     }
     if (isset($docs['fz'])) {
-        $text[] = 'Die Bestätigung für das Führungszeugnis legst du bei der Beantragung vor – im Bürgerbüro oder online über das Bundesamt für Justiz. Für ehrenamtlich Tätige ist das Führungszeugnis gebührenfrei.';
+        $text[] = 'Die Bestätigung über die ehrenamtliche Tätigkeit legst du bei der Beantragung des erweiterten Führungszeugnisses vor – im Bürgerbüro oder online über das Bundesamt für Justiz. Für ehrenamtlich Tätige ist das Führungszeugnis gebührenfrei.';
     }
     $gesendet = tsvp_mail($an, $betreff, [
         'titel'    => $betreff,
@@ -606,7 +606,7 @@ function tsvp_fz_vertragsdaten($pid)
     return array_filter(['geburtsdatum' => tsvp_ist_datum((string) ($d['geburtsdatum'] ?? '')) ? $d['geburtsdatum'] : '', 'strasse' => trim((string) ($d['strasse'] ?? '')), 'plz' => $plz, 'ort' => $ort]);
 }
 
-/** „Bestätigung vom Verein anfordern“: ToDo für den Vorstand anlegen. */
+/** „Bestätigung über die ehrenamtliche Tätigkeit anfordern“: ToDo für den Vorstand anlegen. */
 function tsvp_fz_anfordern($u, $b, $zurueck)
 {
     global $wpdb;
@@ -634,8 +634,8 @@ function tsvp_fz_anfordern($u, $b, $zurueck)
     $abt = $b->abteilung_id ? tsvp_abteilung_name($b->abteilung_id) : '';
     $jetzt = tsvp_now();
     $wpdb->insert(tsvp_t('todos'), [
-        'titel'         => 'Bestätigung Führungszeugnis: ' . $b->name,
-        'text'          => $u->name . ' hat für ' . $b->name . ($abt ? ' (' . $abt . ')' : '') . ' die Bestätigung des Vereins für das erweiterte Führungszeugnis angefordert.' . "\n" . 'Hier im ToDo kannst du sie direkt als PDF erstellen oder per E-Mail schicken.',
+        'titel'         => 'Bestätigung ehrenamtliche Tätigkeit: ' . $b->name,
+        'text'          => $u->name . ' hat für ' . $b->name . ($abt ? ' (' . $abt . ')' : '') . ' die Bestätigung über die ehrenamtliche Tätigkeit (für das erweiterte Führungszeugnis) angefordert.' . "\n" . 'Hier im ToDo kannst du sie direkt als PDF erstellen oder per E-Mail schicken.',
         'prio'          => 'normal',
         'faellig'       => date('Y-m-d', strtotime(current_time('Y-m-d') . ' +7 days')),
         'zustaendig_id' => $zust,

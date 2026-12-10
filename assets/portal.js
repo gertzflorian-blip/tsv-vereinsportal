@@ -680,7 +680,7 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
-    // ToDo „Bestätigung Führungszeugnis“: Rückfrage vor dem Versand
+    // ToDo „Bestätigung über die ehrenamtliche Tätigkeit“: Rückfrage vor dem Versand
     root.querySelectorAll('[data-fz-mail]').forEach(function (b) {
         b.addEventListener('click', function (e) {
             if (!window.confirm('Bestätigung jetzt per E-Mail an ' + b.getAttribute('data-fz-mail') + ' schicken?')) { e.preventDefault(); }

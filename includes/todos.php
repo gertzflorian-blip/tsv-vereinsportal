@@ -468,7 +468,7 @@ function tsvp_view_todo_detail($u, $t)
     </div>
     <?php $fzp = !empty($t->fz_person) ? tsvp_get_benutzer($t->fz_person) : null; if ($fzp && function_exists('tsvp_fz_werte')) : $fehlt = tsvp_fz_fehlende($fzp); ?>
     <div class="tsvp-card tsvp-fz-todo">
-        <h3>Bestätigung Führungszeugnis</h3>
+        <h3>Bestätigung über die ehrenamtliche Tätigkeit</h3>
         <dl class="tsvp-meta">
             <div><dt>Für</dt><dd><?php echo esc_html($fzp->name); ?></dd></div>
             <div><dt>Geburtsdatum</dt><dd><?php echo $fzp->geburtsdatum ? esc_html(tsvp_datum($fzp->geburtsdatum)) : '–'; ?></dd></div>
