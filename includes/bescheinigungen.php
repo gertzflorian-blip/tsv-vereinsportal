@@ -322,9 +322,21 @@ function tsvp_action_besch_erstellen($u)
         $ids[] = (int) $m[1];
     }
     $ids = array_slice(array_values(array_unique(array_filter($ids))), 0, 100);
+    // Von Hand eingetragene Adressen (nur für Mitglieder ohne E-Mail); bleiben bis zum nächsten Import gespeichert
+    $hand = [];
+    foreach ((array) ($_POST['mail'] ?? []) as $id => $adr) {
+        $adr = sanitize_email(wp_unslash((string) $adr));
+        if (is_email($adr)) {
+            $hand[(int) $id] = $adr;
+        }
+    }
     $personen = [];
     foreach ($ids as $id) {
         if ($p = tsvp_besch_mitglied($id)) {
+            if (!is_email($p->email ?? '') && isset($hand[$id])) {
+                $p->email = $hand[$id];
+                $wpdb->update(tsvp_t('mitglieder'), ['email' => $hand[$id]], ['id' => (int) $id]);
+            }
             $personen[] = tsvp_besch_werte($p, $art) + ['_nr' => (int) $p->nr, '_email' => (string) ($p->email ?? '')];
         }
     }
@@ -446,7 +458,7 @@ function tsvp_view_bescheinigungen($u)
     $stand  = get_option('tsvp_mitglieder_stand');
     $arten  = tsvp_besch_arten();
     $art    = isset($_GET['art'], $arten[$_GET['art']]) ? $_GET['art'] : 'mitglied';
-    $mitglieder = $stand ? $wpdb->get_results('SELECT id, nachname, vorname, geburtstag, ort FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname') : [];
+    $mitglieder = $stand ? $wpdb->get_results('SELECT id, nachname, vorname, geburtstag, ort, email FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname') : [];
     $verlauf = $wpdb->get_results('SELECT b.*, u.name AS von FROM ' . tsvp_t('bescheinigungen') . ' b LEFT JOIN ' . tsvp_t('benutzer') . ' u ON u.id = b.erstellt_von ORDER BY b.id DESC LIMIT 10');
     $fehlt = [];
     foreach ($arten as $k => $a) {
@@ -466,7 +478,7 @@ function tsvp_view_bescheinigungen($u)
         delete_transient('tsvp_besch_versand_' . (int) $u->id); ?>
         <div class="tsvp-notice tsvp-notice--<?php echo $versand['ohne'] || $versand['fehler'] ? 'warn' : 'ok'; ?>">
             <?php if ($versand['ok']) : ?><strong><?php echo count($versand['ok']) === 1 ? '1 E-Mail verschickt' : count($versand['ok']) . ' E-Mails verschickt'; ?>:</strong> <?php echo esc_html(implode(', ', $versand['ok'])); ?><?php endif; ?>
-            <?php if ($versand['ohne']) : ?><br><strong>Keine E-Mail-Adresse:</strong> <?php echo esc_html(implode(', ', $versand['ohne'])); ?> – bitte als PDF herunterladen.<?php endif; ?>
+            <?php if ($versand['ohne']) : ?><br><strong>Keine E-Mail-Adresse:</strong> <?php echo esc_html(implode(', ', $versand['ohne'])); ?> – bitte als PDF herunterladen oder Adresse eintragen.<?php endif; ?>
             <?php if ($versand['fehler']) : ?><br><strong>Nicht verschickt:</strong> <?php echo esc_html(implode(', ', $versand['fehler'])); ?><?php endif; ?>
         </div>
     <?php endif; ?>
@@ -488,10 +500,13 @@ function tsvp_view_bescheinigungen($u)
             <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen und auswählen …" data-besch-mitglied<?php disabled(!$stand); ?>>
             <datalist id="tsvp-mitglieder">
                 <?php foreach ((array) $mitglieder as $m) : ?>
-                    <option value="<?php echo esc_attr($m->nachname . ', ' . $m->vorname . ($m->geburtstag ? ' · geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : '') . ($m->ort ? ' · ' . $m->ort : '') . ' · #' . $m->id); ?>"></option>
+                    <option value="<?php echo esc_attr($m->nachname . ', ' . $m->vorname . ($m->geburtstag ? ' · geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : '') . ($m->ort ? ' · ' . $m->ort : '') . ' · #' . $m->id); ?>"<?php echo is_email($m->email) ? '' : ' data-ohne-mail'; ?>></option>
                 <?php endforeach; ?>
             </datalist></label>
         <ul class="tsvp-besch__personen" data-besch-liste hidden></ul>
+        <div class="tsvp-besch__mails" data-besch-mails hidden>
+            <p class="tsvp-muted">Ohne E-Mail-Adresse in MeinVerein – für den Versand hier eintragen:</p>
+        </div>
 
         <details class="tsvp-besch__mehr">
             <summary>Angaben anpassen</summary>

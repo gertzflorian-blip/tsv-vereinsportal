@@ -686,8 +686,9 @@
         var ul = f.querySelector('[data-besch-liste]');
         var los = f.querySelectorAll('[data-besch-los]');
         var word = f.querySelector('[data-besch-word]');
+        var mails = f.querySelector('[data-besch-mails]');
         var gueltig = {};
-        f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = true; });
+        f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = o.hasAttribute('data-ohne-mail') ? 'ohne' : 'mit'; });
         function zeigen() {
             f.querySelectorAll('[data-besch-fuer]').forEach(function (el) {
                 var an = el.getAttribute('data-besch-fuer') === art.value;
@@ -697,6 +698,7 @@
         }
         function zaehlen() {
             var n = ul.children.length;
+            if (mails) mails.hidden = !mails.querySelector('label');
             ul.hidden = n === 0;
             los.forEach(function (b) { b.disabled = n === 0; });
             los[0].textContent = (word && word.checked ? 'Word' : 'PDF') + (n > 1 ? ' herunterladen (' + n + ')' : ' herunterladen');
@@ -711,7 +713,17 @@
                 li.innerHTML = '<span></span><input type="hidden" name="ids[]"><button type="button" aria-label="Entfernen">×</button>';
                 li.querySelector('span').textContent = v.replace(/\s*·\s*#\d+\s*$/, '');
                 li.querySelector('input').value = m[1];
-                li.querySelector('button').addEventListener('click', function () { li.remove(); zaehlen(); });
+                var zeile = null;
+                if (gueltig[v] === 'ohne' && mails) {
+                    li.classList.add('is-ohne-mail');
+                    li.title = 'Keine E-Mail-Adresse hinterlegt';
+                    zeile = document.createElement('label');
+                    zeile.innerHTML = '<span></span><input type="email" autocomplete="off" placeholder="name@beispiel.de">';
+                    zeile.querySelector('span').textContent = li.querySelector('span').textContent.split(' · ')[0];
+                    zeile.querySelector('input').name = 'mail[' + m[1] + ']';
+                    mails.appendChild(zeile);
+                }
+                li.querySelector('button').addEventListener('click', function () { li.remove(); if (zeile) zeile.remove(); zaehlen(); });
                 ul.appendChild(li);
             }
             feld.value = '';
@@ -725,6 +737,8 @@
             b.addEventListener('click', function (e) {
                 if (b.value === 'mail') {
                     var n = ul.children.length;
+                    var leer = mails ? Array.prototype.filter.call(mails.querySelectorAll('input'), function (i) { return !i.value.trim(); }).length : 0;
+                    if (leer && !window.confirm(leer === 1 ? 'Bei einer Person fehlt noch die E-Mail-Adresse – sie bekommt keine Mail. Trotzdem senden?' : 'Bei ' + leer + ' Personen fehlt noch die E-Mail-Adresse – sie bekommen keine Mail. Trotzdem senden?')) { e.preventDefault(); return; }
                     if (!window.confirm((n === 1 ? 'Jetzt per E-Mail an die Person schicken?' : 'Jetzt per E-Mail an ' + n + ' Personen schicken?') + '\n\nJede Person bekommt ihre eigene PDF an die Adresse aus MeinVerein.')) { e.preventDefault(); return; }
                     f.removeAttribute('target');
                 } else {

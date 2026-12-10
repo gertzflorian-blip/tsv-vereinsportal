@@ -1274,7 +1274,15 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-besch__box p { margin: 0; }
 .tsvp .tsvp-besch__box input[type=file] { font-size: .85rem; margin-top: auto; }
 .tsvp .tsvp-besch__ok { color: var(--tsvp-ok, #1f8f4e); }
+.tsvp .tsvp-besch__personen li.is-ohne-mail { background: #fff4e0; color: #7a4a00; }
+.tsvp .tsvp-besch__personen li.is-ohne-mail button { background: rgba(122, 74, 0, .12); color: #7a4a00; }
+.tsvp .tsvp-besch__mails { display: grid; gap: .5rem; margin-top: -.3rem; padding: .8rem .95rem; border-radius: 10px; background: #fff8ec; border: 1px solid #f3dcb2; }
+.tsvp .tsvp-besch__mails p { margin: 0; font-size: .88rem; }
+.tsvp .tsvp-besch__mails label { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: center; gap: .8rem; margin: 0; font-weight: 500; }
+.tsvp .tsvp-besch__mails label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsvp .tsvp-besch__mails input { margin: 0; }
 @media (max-width: 800px) {
     .tsvp .tsvp-besch__grid--3, .tsvp .tsvp-besch__einstgrid { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-besch__mails label { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
     .tsvp .tsvp-besch__fuss .tsvp-btn { flex: 1 1 100%; }
 }
