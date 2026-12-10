@@ -399,6 +399,91 @@
         if (e.target.matches && e.target.matches('[data-anl-art]')) anlArt(e.target);
     });
 
+    // Profilfoto: vor dem Hochladen Ausschnitt wählen (verschieben + zoomen), dann quadratisch hochladen
+    (function () {
+        var GROESSE = 400;
+        function oeffnen(input) {
+            var datei = input.files && input.files[0];
+            if (!datei) return;
+            var url = URL.createObjectURL(datei);
+            var bild = new Image();
+            bild.onload = function () { dialog(input, bild, url); };
+            bild.onerror = function () { URL.revokeObjectURL(url); input.form.submit(); };   // unbekanntes Format: Server versucht es
+            bild.src = url;
+        }
+        function dialog(input, bild, url) {
+            var w = document.createElement('div');
+            w.className = 'tsvp-crop';
+            w.innerHTML = '<div class="tsvp-crop__box" role="dialog" aria-modal="true" aria-label="Foto zuschneiden">'
+                + '<h3>Ausschnitt wählen</h3><p>Bild mit Finger oder Maus verschieben, mit dem Regler vergrößern.</p>'
+                + '<div class="tsvp-crop__rahmen"><img alt=""><span class="tsvp-crop__kreis"></span></div>'
+                + '<label class="tsvp-crop__zoom"><span>−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span></label>'
+                + '<div class="tsvp-crop__knoepfe"><button type="button" class="tsvp-btn" data-x="ab">Abbrechen</button><button type="button" class="tsvp-btn tsvp-btn--primary" data-x="ok">Übernehmen</button></div></div>';
+            (root || document.body).appendChild(w);
+            var rahmen = w.querySelector('.tsvp-crop__rahmen'), img = w.querySelector('img'), regler = w.querySelector('input[type=range]');
+            img.src = url;
+            var F = rahmen.clientWidth, bw = bild.naturalWidth, bh = bild.naturalHeight;
+            var basis = Math.max(F / bw, F / bh), zoom = 1, x = 0, y = 0;
+            function anwenden() {
+                var s = basis * zoom, iw = bw * s, ih = bh * s;
+                x = Math.min(0, Math.max(F - iw, x)); y = Math.min(0, Math.max(F - ih, y));
+                img.style.width = iw + 'px'; img.style.height = ih + 'px';
+                img.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+            }
+            x = (F - bw * basis) / 2; y = (F - bh * basis) / 2; anwenden();
+            function zoomen(neu, cx, cy) {
+                neu = Math.min(4, Math.max(1, neu));
+                if (cx === undefined) { cx = F / 2; cy = F / 2; }
+                var f = neu / zoom;
+                x = cx - (cx - x) * f; y = cy - (cy - y) * f; zoom = neu; regler.value = neu; anwenden();
+            }
+            regler.addEventListener('input', function () { zoomen(parseFloat(regler.value)); });
+            rahmen.addEventListener('wheel', function (e) { e.preventDefault(); var r = rahmen.getBoundingClientRect(); zoomen(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+            // Ziehen (Maus, Finger) und Zwei-Finger-Zoom
+            var zeiger = {}, start = null;
+            rahmen.addEventListener('pointerdown', function (e) { rahmen.setPointerCapture(e.pointerId); zeiger[e.pointerId] = [e.clientX, e.clientY]; start = null; });
+            rahmen.addEventListener('pointermove', function (e) {
+                if (!zeiger[e.pointerId]) return;
+                var alt = zeiger[e.pointerId]; zeiger[e.pointerId] = [e.clientX, e.clientY];
+                var ids = Object.keys(zeiger);
+                if (ids.length === 2) {
+                    var a = zeiger[ids[0]], b = zeiger[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+                    if (start) { var r = rahmen.getBoundingClientRect(); zoomen(zoom * d / start, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); }
+                    start = d; return;
+                }
+                x += e.clientX - alt[0]; y += e.clientY - alt[1]; anwenden();
+            });
+            function los(e) { delete zeiger[e.pointerId]; start = null; }
+            rahmen.addEventListener('pointerup', los); rahmen.addEventListener('pointercancel', los);
+            function zu() { w.remove(); URL.revokeObjectURL(url); }
+            w.addEventListener('click', function (e) {
+                var k = e.target.getAttribute('data-x');
+                if (e.target === w || k === 'ab') { zu(); input.value = ''; return; }
+                if (k !== 'ok') return;
+                var c = document.createElement('canvas'); c.width = c.height = GROESSE;
+                var g = c.getContext('2d'), f = GROESSE / F, s = basis * zoom;
+                g.fillStyle = '#fff'; g.fillRect(0, 0, GROESSE, GROESSE);
+                g.imageSmoothingQuality = 'high';
+                g.drawImage(bild, x * f, y * f, bw * s * f, bh * s * f);
+                c.toBlob(function (blob) {
+                    zu();
+                    try {
+                        var dt = new DataTransfer();
+                        dt.items.add(new File([blob], 'profilfoto.jpg', { type: 'image/jpeg' }));
+                        input.files = dt.files;
+                    } catch (err) { /* älterer Browser: Originalbild hochladen */ }
+                    var l = input.closest('form').querySelector('.tsvp-lnachweis__wahl');
+                    if (l) l.classList.add('is-laedt');
+                    input.form.submit();
+                }, 'image/jpeg', 0.9);
+            });
+            document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { zu(); input.value = ''; document.removeEventListener('keydown', esc); } });
+        }
+        document.addEventListener('change', function (e) {
+            if (e.target.matches && e.target.matches('input[type=file][data-foto-zuschnitt]')) oeffnen(e.target);
+        });
+    })();
+
     // Datei gewählt → Formular gleich absenden (z. B. Lizenzkopie)
     document.addEventListener('change', function (e) {
         if (e.target.matches && e.target.matches('input[type=file][data-auto-submit]') && e.target.files.length) {

@@ -123,7 +123,7 @@ function tsvp_view_foto($u, $p, $im_konto = false)
                 <?php if ($im_konto) : ?><input type="hidden" name="von" value="konto"><?php endif; ?>
                 <label class="tsvp-btn tsvp-btn--sm<?php echo $hat ? '' : ' tsvp-btn--primary'; ?> tsvp-lnachweis__wahl">
                     <?php echo $hat ? 'Neues Foto wählen' : 'Foto hochladen'; ?>
-                    <input type="file" name="foto" accept="image/*" required data-auto-submit hidden>
+                    <input type="file" name="foto" accept="image/*" required data-foto-zuschnitt hidden>
                 </label>
                 <?php if ($hat) : ?>
                     <button class="tsvp-linkbtn tsvp-lnachweis__weg" name="loeschen" value="1" formnovalidate onclick="return confirm('Foto entfernen?');">Entfernen</button>
