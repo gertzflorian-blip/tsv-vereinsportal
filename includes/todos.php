@@ -43,6 +43,19 @@ function tsvp_get_todo($id)
     ));
 }
 
+/** Geschäftsführung sieht alle ToDos (Startseite, rote Zahl); sonst nur die eigenen. */
+function tsvp_todo_alle($u)
+{
+    return ($u->funktion ?? '') === 'geschaeftsfuehrer';
+}
+
+/** SQL-Bedingung „zuständig“ (leer bei Geschäftsführung = alle). */
+function tsvp_todo_wer_sql($u, $spalte = 'zustaendig_id')
+{
+    global $wpdb;
+    return tsvp_todo_alle($u) ? '1=1' : $wpdb->prepare($spalte . ' = %d', $u->id);
+}
+
 /** Anzahl offener ToDos von $u, die heute oder in den nächsten 2 Tagen fällig bzw. überfällig sind, plus angeforderte Führungszeugnis-Bestätigungen (für den Menüzähler). */
 function tsvp_todos_dringend_anzahl($u)
 {
@@ -51,8 +64,7 @@ function tsvp_todos_dringend_anzahl($u)
         return 0;
     }
     return (int) $wpdb->get_var($wpdb->prepare(
-        'SELECT COUNT(*) FROM ' . tsvp_t('todos') . " WHERE zustaendig_id = %d AND status <> 'erledigt' AND ((faellig IS NOT NULL AND faellig <= %s) OR fz_person > 0)",
-        $u->id,
+        'SELECT COUNT(*) FROM ' . tsvp_t('todos') . ' WHERE ' . tsvp_todo_wer_sql($u) . " AND status <> 'erledigt' AND ((faellig IS NOT NULL AND faellig <= %s) OR fz_person > 0)",
         date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
     ));
 }
@@ -535,10 +547,9 @@ function tsvp_todos_dringend($u)
         return [];
     }
     return $wpdb->get_results($wpdb->prepare(
-        'SELECT t.* FROM ' . tsvp_t('todos') . " t WHERE t.zustaendig_id = %d AND t.status <> 'erledigt'
+        'SELECT t.*, z.name AS zustaendig FROM ' . tsvp_t('todos') . ' t LEFT JOIN ' . tsvp_t('benutzer') . ' z ON z.id = t.zustaendig_id WHERE ' . tsvp_todo_wer_sql($u, 't.zustaendig_id') . " AND t.status <> 'erledigt'
            AND ((t.faellig IS NOT NULL AND t.faellig <= %s) OR t.fz_person > 0)
          ORDER BY (t.faellig IS NULL), t.faellig ASC, FIELD(t.prio,'hoch','normal','niedrig') LIMIT 20",
-        $u->id,
         date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
     ));
 }
@@ -558,7 +569,7 @@ function tsvp_todos_dringend_start($u)
             <?php foreach ($rows as $t) : $ueber = $t->faellig && $t->faellig < $heute; ?>
                 <li><a href="<?php echo tsvp_todo_link($t->id); ?>">
                     <span><strong><?php echo esc_html($t->titel); ?></strong>
-                        <small class="<?php echo $ueber ? 'is-ueber' : ''; ?>"><?php echo $t->faellig ? tsvp_todo_faellig_text($t->faellig, false) : 'ohne Fälligkeit'; ?></small></span>
+                        <small class="<?php echo $ueber ? 'is-ueber' : ''; ?>"><?php echo $t->faellig ? tsvp_todo_faellig_text($t->faellig, false) : 'ohne Fälligkeit'; ?><?php echo (int) $t->zustaendig_id !== (int) $u->id && !empty($t->zustaendig) ? ' · ' . esc_html($t->zustaendig) : ''; ?></small></span>
                     <span class="tsvp-dringend__los">Öffnen →</span>
                 </a></li>
             <?php endforeach; ?>
@@ -575,23 +586,22 @@ function tsvp_todos_start($u)
         return;
     }
     $rows = $wpdb->get_results($wpdb->prepare(
-        'SELECT t.* FROM ' . tsvp_t('todos') . " t WHERE t.zustaendig_id = %d AND t.status <> 'erledigt'
+        'SELECT t.*, z.name AS zustaendig FROM ' . tsvp_t('todos') . ' t LEFT JOIN ' . tsvp_t('benutzer') . ' z ON z.id = t.zustaendig_id WHERE ' . tsvp_todo_wer_sql($u, 't.zustaendig_id') . " AND t.status <> 'erledigt'
            AND NOT ((t.faellig IS NOT NULL AND t.faellig <= %s) OR t.fz_person > 0)
-          ORDER BY (t.faellig IS NULL), t.faellig ASC, FIELD(t.prio,'hoch','normal','niedrig') LIMIT 5",
-        $u->id,
+          ORDER BY (t.faellig IS NULL), t.faellig ASC, FIELD(t.prio,'hoch','normal','niedrig') LIMIT " . (tsvp_todo_alle($u) ? 10 : 5),
         date('Y-m-d', strtotime(current_time('Y-m-d') . ' +2 days'))
     ));
     if (!$rows) {
         return;
     } ?>
     <section class="tsvp-section">
-        <div class="tsvp-section__head"><h3>Meine ToDo's</h3><a href="<?php echo tsvp_link(['bereich' => 'todos']); ?>">Alle anzeigen</a></div>
+        <div class="tsvp-section__head"><h3><?php echo tsvp_todo_alle($u) ? 'Offene ToDo\'s' : 'Meine ToDo\'s'; ?></h3><a href="<?php echo tsvp_link(['bereich' => 'todos']); ?>">Alle anzeigen</a></div>
         <ul class="tsvp-list">
             <?php foreach ($rows as $t) : ?>
                 <li><a href="<?php echo tsvp_todo_link($t->id); ?>">
                     <?php echo tsvp_todo_prio_tag($t->prio); ?>
                     <span class="tsvp-list__main"><strong><?php echo esc_html($t->titel); ?></strong>
-                        <small><?php echo $t->faellig ? tsvp_todo_faellig_text($t->faellig, false) : 'ohne Fälligkeit'; ?></small></span>
+                        <small><?php echo $t->faellig ? tsvp_todo_faellig_text($t->faellig, false) : 'ohne Fälligkeit'; ?><?php echo (int) $t->zustaendig_id !== (int) $u->id && !empty($t->zustaendig) ? ' · ' . esc_html($t->zustaendig) : ''; ?></small></span>
                     <span class="tsvp-list__end"><?php echo tsvp_todo_badge($t->status); ?></span>
                 </a></li>
             <?php endforeach; ?>
