@@ -37,6 +37,7 @@ function tsvp_install()
         fz_am date NULL,
         fz_bis date NULL,
         funktionskonto tinyint(1) NOT NULL DEFAULT 0,
+        willkommen datetime NULL,
         geburtsdatum date NULL,
         anrede varchar(10) NOT NULL DEFAULT '',
         strasse varchar(190) NOT NULL DEFAULT '',
@@ -187,6 +188,18 @@ function tsvp_install()
         KEY benutzer_id (benutzer_id),
         KEY token_hash (token_hash),
         KEY status (status)
+    ) $c;");
+
+    dbDelta("CREATE TABLE " . tsvp_t('mail_log') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        empfaenger varchar(255) NOT NULL DEFAULT '',
+        betreff varchar(255) NOT NULL DEFAULT '',
+        anhaenge int(10) unsigned NOT NULL DEFAULT 0,
+        ok tinyint(1) NOT NULL DEFAULT 1,
+        fehler varchar(255) NOT NULL DEFAULT '',
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY created_at (created_at)
     ) $c;");
 
     dbDelta("CREATE TABLE " . tsvp_t('sitzungen') . " (

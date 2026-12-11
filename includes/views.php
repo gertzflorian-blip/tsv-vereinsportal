@@ -581,6 +581,7 @@ function tsvp_view_start($u)
     <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
         <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
     <?php endif; ?>
+    <?php if (function_exists('tsvp_willkommen')) { tsvp_willkommen($u); } ?>
     <?php if (function_exists('tsvp_todos_dringend_start')) { tsvp_todos_dringend_start($u); } ?>
 
     <?php tsvp_app_installieren_karte(true); ?>
@@ -1455,7 +1456,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen'], true) && !tsvp_is_vorstand($u)) {
+    if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen', 'mails'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1480,13 +1481,20 @@ function tsvp_view_verwaltung($u)
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
             <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>
             <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
+            <?php $mf = function_exists('tsvp_maillog_fehler_anzahl') ? tsvp_maillog_fehler_anzahl() : 0; ?>
+            <a class="<?php echo $tab === 'mails' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'mails']); ?>">Versendete E-Mails<?php echo $mf ? ' <span class="tsvp-chipzahl" title="Fehlgeschlagen in den letzten 7 Tagen">' . $mf . '</span>' : ''; ?></a>
         </div>
+        <?php if ($tab === 'personen') : ?>
+            <p class="tsvp-small tsvp-muted tsvp-willkommen-vorschau">Willkommensseite beim ersten Login ansehen: <a href="<?php echo tsvp_link(['bereich' => 'start', 'willkommen' => 'al']); ?>">Abteilungsleitung</a> · <a href="<?php echo tsvp_link(['bereich' => 'start', 'willkommen' => 'ul']); ?>">Übungsleitung</a></p>
+        <?php endif; ?>
     <?php endif;
 
     if ($tab === 'lizenzen') {
         tsvp_view_lizenzen_verwaltung($u);
     } elseif ($tab === 'email') {
         tsvp_view_mail_einstellungen($u);
+    } elseif ($tab === 'mails' && function_exists('tsvp_view_maillog')) {
+        tsvp_view_maillog($u);
     } elseif ($tab === 'nutzung') {
         tsvp_view_nutzung_verwaltung($u);
     } elseif ($tab === 'abteilungen') {

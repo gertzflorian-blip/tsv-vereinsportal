@@ -33,6 +33,9 @@ function tsvp_mail($to, $subject, $inhalt)
     add_action('phpmailer_init', $alt);
     $ok = wp_mail($to, $subject . ' · ' . tsvp_mail_absender(), $html, tsvp_mail_header(), (array) ($inhalt['anhaenge'] ?? []));
     remove_action('phpmailer_init', $alt);
+    if (function_exists('tsvp_maillog')) {
+        tsvp_maillog($to, $subject, count((array) ($inhalt['anhaenge'] ?? [])), $ok);
+    }
     return $ok;
 }
 

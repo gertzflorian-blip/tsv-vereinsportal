@@ -1471,3 +1471,43 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-pbau__sigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .tsvp .tsvp-pbau__sigs details { margin-top: .4rem; }
 @media (max-width: 760px) { .tsvp .tsvp-pbau__sigs { grid-template-columns: minmax(0, 1fr); } }
+
+/* Chip mit roter Zahl */
+.tsvp .tsvp-chipzahl { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 .3rem; margin-left: .3rem; border-radius: 999px; background: #d92d20; color: #fff; font-size: .7rem; font-weight: 700; }
+
+/* E-Mail-Protokoll */
+.tsvp .tsvp-mlog__kopf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.tsvp .tsvp-mlog__zahl { display: flex; flex-direction: column; padding: .9rem 1rem; border-radius: 12px; background: #eef4fd; border-left: 4px solid #257de0; }
+.tsvp .tsvp-mlog__zahl span { font-size: .8rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-mlog__zahl strong { font-size: 1.6rem; line-height: 1.2; }
+.tsvp .tsvp-mlog__zahl small { color: var(--tsvp-muted); }
+.tsvp .tsvp-mlog__zahl.is-fehler { background: #fdecea; border-left-color: #d92d20; }
+.tsvp .tsvp-mlog__zahl.is-fehler strong { color: #b42318; }
+.tsvp .tsvp-mlog__filter { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tsvp .tsvp-mlog__filter input[type=search] { flex: 1 1 16rem; margin: 0; }
+.tsvp .tsvp-mlog__filter .tsvp-check, .tsvp .tsvp-mlog__filter .tsvp-btn { margin: 0; }
+.tsvp .tsvp-mlog td { vertical-align: top; }
+.tsvp .tsvp-mlog__an { word-break: break-all; }
+.tsvp .tsvp-mlog tr.is-fehler td { background: #fff7f6; }
+.tsvp .tsvp-mlog__fehler { display: block; margin-top: .25rem; font-size: .75rem; color: #b42318; }
+.tsvp .tsvp-willkommen-vorschau { margin: -.4rem 0 1rem; }
+
+/* Willkommensseite */
+.tsvp .tsvp-willkommen { margin: 0 0 1.4rem; padding: 1.3rem 1.4rem; border-radius: 14px; background: linear-gradient(135deg, #eef4fd 0%, #fff 70%); border: 1px solid #cfe0f7; }
+.tsvp .tsvp-willkommen__kopf { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.tsvp .tsvp-willkommen__kopf h3 { margin: 0 0 .3rem; font-size: 1.2rem; }
+.tsvp .tsvp-willkommen__kopf p { margin: 0; color: var(--tsvp-muted); max-width: 46rem; }
+.tsvp .tsvp-willkommen__liste { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.4rem; }
+.tsvp .tsvp-willkommen__liste li { display: flex; gap: .75rem; margin: 0; align-items: flex-start; }
+.tsvp .tsvp-willkommen__liste strong { display: block; margin-bottom: .15rem; }
+.tsvp .tsvp-willkommen__liste p { margin: 0; font-size: .9rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-willkommen__nr { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1d3f7c; color: #fff; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; }
+.tsvp .tsvp-willkommen__fuss { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: 1.2rem; flex-wrap: wrap; }
+.tsvp .tsvp-willkommen__fuss .tsvp-btn { margin: 0; }
+.tsvp .tsvp-willkommen__fuss form { margin: 0; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-willkommen__liste { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-mlog__kopf { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-willkommen__fuss { justify-content: stretch; }
+    .tsvp .tsvp-willkommen__fuss form, .tsvp .tsvp-willkommen__fuss .tsvp-btn { flex: 1 1 100%; }
+}

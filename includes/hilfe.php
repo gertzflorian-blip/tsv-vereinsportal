@@ -218,6 +218,10 @@ function tsvp_view_hilfe($u)
             ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
         ], false, '', 'vorstand');
 
+        tsvp_hilfe_abschnitt('Versendete E-Mails', [
+            ['Übersicht', 'Unter <strong>Verwaltung → „Versendete E-Mails“</strong> siehst du jede E-Mail, die das Portal verschickt hat – mit Empfänger, Betreff und ob der Versand geklappt hat. Fehlgeschlagene stehen rot da, die Zahl am Reiter zeigt Fehler der letzten 7 Tage. Gespeichert wird kein Inhalt, Einträge verschwinden nach 90 Tagen.'],
+            ['Willkommensseite', 'Abteilungs- und Übungsleitungen sehen beim ersten Login oben auf der Startseite eine kurze Einführung, bis sie „Alles klar, los geht\'s“ tippen. Unter Verwaltung → Personen kannst du dir beide Fassungen ansehen.'],
+        ], false, '', 'vorstand');
         tsvp_hilfe_abschnitt('Bescheinigungen', [
             ['Erstellen', 'Menü <strong>„Bescheinigungen“</strong>: eine oder beide Bescheinigungen ankreuzen, unter <strong>„Für“</strong> Nachnamen eintippen und Person auswählen (auch mehrere). Dann <strong>„PDF herunterladen“</strong> oder <strong>„Per E-Mail senden“</strong> – jede Person bekommt ihre eigenen Dokumente, per E-Mail alle in einer Mail. Unter <strong>„Zuletzt erstellt“</strong> lassen sich Bescheinigungen mit dem Ausstellungsdatum erneut herunterladen oder senden und Einträge löschen (auch mehrere über die Kästchen). Mit <strong>„Vorschau“</strong> siehst du alle Bescheinigungen der ausgewählten Personen in einem PDF, ohne dass etwas gespeichert wird.'],
             ['Anpassen', 'Automatisch: Abteilung aus MeinVerein und Beitrag nach Alter. Abweichungen, Anrede oder Word statt PDF unter <strong>„Angaben anpassen“</strong>.'],
