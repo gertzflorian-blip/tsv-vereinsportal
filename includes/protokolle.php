@@ -344,6 +344,54 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
         $pdf->MultiCell($B - 38, 5.2, tsvp_pdf_t($v), 0, 'L');
     };
 
+    // Anzahl Zeilen eines Textes bei gegebener Breite (für „nicht über den Seitenumbruch teilen“)
+    $zeilen = function ($t, $breite, $gr, $stil = '') use ($pdf) {
+        $pdf->SetFont('Helvetica', $stil, $gr);
+        $n = 0;
+        foreach (explode("\n", tsvp_pdf_t($t)) as $absatz) {
+            $z = '';
+            $n++;
+            foreach (preg_split('/ +/', $absatz) as $wort) {
+                $probe = $z === '' ? $wort : $z . ' ' . $wort;
+                if ($pdf->GetStringWidth($probe) > $breite - 2 && $z !== '') {
+                    $n++;
+                    $z = $wort;
+                } else {
+                    $z = $probe;
+                }
+            }
+        }
+        return $n;
+    };
+    // Farbiger Block (Beschluss grün, Aufgabe orange) mit Strich links – bleibt auf einer Seite
+    $block = function ($titel, $text, $fuss, $farbe) use ($pdf, $B, $zeilen) {
+        $hoehe = 5 + $zeilen($text, $B - 6, 10) * 5.2 + ($fuss !== '' ? $zeilen($fuss, $B - 6, 9, 'I') * 5 : 0) + 1;
+        if ($pdf->GetY() + $hoehe > 250 && $hoehe < 190) {
+            $pdf->AddPage();
+        }
+        $y0 = $pdf->GetY();
+        $seite = $pdf->PageNo();
+        $pdf->SetX(24);
+        $pdf->SetFont('Helvetica', 'B', 9.5);
+        $pdf->SetTextColor(...$farbe);
+        $pdf->Cell($B - 4, 5, tsvp_pdf_t($titel), 0, 1);
+        $pdf->SetTextColor(27, 39, 51);
+        $pdf->SetFont('Helvetica', '', 10);
+        $pdf->SetX(24);
+        $pdf->MultiCell($B - 6, 5.2, tsvp_pdf_t($text), 0, 'L');
+        if ($fuss !== '') {
+            $pdf->SetFont('Helvetica', 'I', 9);
+            $pdf->SetX(24);
+            $pdf->MultiCell($B - 6, 5, tsvp_pdf_t($fuss), 0, 'L');
+        }
+        $y1 = $pdf->GetY();
+        $pdf->SetDrawColor(...$farbe);
+        $pdf->SetLineWidth(.8);
+        $pdf->Line(21, ($pdf->PageNo() === $seite ? $y0 : 44) + .5, 21, $y1 - .5);
+        $pdf->SetLineWidth(.2);
+        $pdf->Ln(3);
+    };
+
     // Kopf
     $pdf->SetFont('Helvetica', '', 10);
     $pdf->SetXY(20, 44);
@@ -420,46 +468,16 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
         }
         foreach ($t['b'] as $b) {
             $nr++;
-            // Beschluss nicht über einen Seitenumbruch verteilen (Höhe grob nach Textlänge schätzen)
-            $hoehe = 16 + ceil(mb_strlen($b['text']) / 62) * 5.2;
-            if ($pdf->GetY() + $hoehe > 248) {
-                $pdf->AddPage();
-            }
-            $y0 = $pdf->GetY();
-            $pdf->SetX(24);
-            $pdf->SetFont('Helvetica', 'B', 9.5);
-            $pdf->SetTextColor(20, 108, 46);
-            $pdf->Cell($B - 4, 5, tsvp_pdf_t('Beschluss ' . $nr), 0, 1);
-            $pdf->SetTextColor(27, 39, 51);
-            $pdf->SetFont('Helvetica', '', 10);
-            $pdf->SetX(24);
-            $pdf->MultiCell($B - 6, 5.2, tsvp_pdf_t($b['text']), 0, 'L');
-            $pdf->SetFont('Helvetica', 'I', 9);
-            $pdf->SetX(24);
             $ergebnis = $b['einstimmig'] ? 'einstimmig angenommen'
                 : ('Ja ' . $b['ja'] . ' · Nein ' . $b['nein'] . ' · Enthaltung ' . $b['enth'] . ' – ' . ($b['ja'] > $b['nein'] ? 'angenommen' : 'abgelehnt'));
-            $pdf->MultiCell($B - 6, 5, tsvp_pdf_t('Abstimmung: ' . $ergebnis), 0, 'L');
-            $y1 = $pdf->GetY();
-            $pdf->SetDrawColor(26, 138, 58);
-            $pdf->SetLineWidth(.7);
-            if ($y1 > $y0) {
-                $pdf->Line(21, $y0 + .5, 21, $y1 - .5);
-            }
-            $pdf->SetLineWidth(.2);
-            $pdf->Ln(3);
+            $block('Beschluss ' . $nr, $b['text'], 'Abstimmung: ' . $ergebnis, [26, 138, 58]);
         }
         if (!$nur_beschluesse && $t['a']) {
-            $pdf->SetFont('Helvetica', 'B', 9.5);
-            $pdf->SetX(20);
-            $pdf->Cell($B, 5.2, tsvp_pdf_t('Aufgaben'), 0, 1);
             foreach ($t['a'] as $a) {
                 $wer = tsvp_pbau_wer_name($a['wer']);
-                $pdf->SetFont('Helvetica', '', 10);
-                $pdf->SetX(22);
-                $pdf->Cell(4, 5.2, chr(149));
-                $pdf->MultiCell($B - 6, 5.2, tsvp_pdf_t($a['text'] . ($wer ? ' – ' . $wer : '') . ($a['bis'] ? ' – bis ' . tsvp_datum($a['bis']) : '')), 0, 'L');
+                $fuss = trim(($wer ? 'Zuständig: ' . $wer : '') . ($wer && $a['bis'] ? ' · ' : '') . ($a['bis'] ? 'bis ' . tsvp_datum($a['bis']) : ''));
+                $block('Aufgabe', $a['text'], $fuss, [224, 102, 31]);
             }
-            $pdf->Ln(2);
         }
     }
 
@@ -493,13 +511,16 @@ function tsvp_protokoll_docx($s)
         return '';
     }
     $x = function ($t) { return htmlspecialchars($t, ENT_XML1 | ENT_QUOTES, 'UTF-8'); };
-    $p = function ($t, $fett = false, $gr = 21, $nach = 80, $farbe = '') use ($x) {
-        $rpr = '<w:rPr>' . ($fett ? '<w:b/>' : '') . ($farbe ? '<w:color w:val="' . $farbe . '"/>' : '') . '<w:sz w:val="' . $gr . '"/></w:rPr>';
+    $p = function ($t, $fett = false, $gr = 21, $nach = 80, $farbe = '', $strich = '', $kursiv = false) use ($x) {
+        $rpr = '<w:rPr>' . ($fett ? '<w:b/>' : '') . ($kursiv ? '<w:i/>' : '') . ($farbe ? '<w:color w:val="' . $farbe . '"/>' : '') . '<w:sz w:val="' . $gr . '"/></w:rPr>';
         $runs = [];
         foreach (explode("\n", $t) as $i => $z) {
             $runs[] = ($i ? '<w:r>' . $rpr . '<w:br/></w:r>' : '') . '<w:r>' . $rpr . '<w:t xml:space="preserve">' . $x($z) . '</w:t></w:r>';
         }
-        return '<w:p><w:pPr><w:spacing w:after="' . $nach . '"/></w:pPr>' . implode('', $runs) . '</w:p>';
+        // $strich: farbiger Strich links (Beschluss grün, Aufgabe orange)
+        $ppr = '<w:pPr>' . ($strich ? '<w:keepNext/><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="' . $strich . '"/></w:pBdr>' : '')
+            . '<w:spacing w:after="' . $nach . '"/>' . ($strich ? '<w:ind w:left="220"/>' : '') . '</w:pPr>';
+        return '<w:p>' . $ppr . implode('', $runs) . '</w:p>';
     };
     $art_l = tsvp_sitzung_arten()[$s->art][0];
     $o = $p('Much, ' . ($s->datum ? tsvp_datum($s->datum) : ''), false, 21, 200);
@@ -530,14 +551,13 @@ function tsvp_protokoll_docx($s)
         foreach ($t['b'] as $b) {
             $nr++;
             $erg = $b['einstimmig'] ? 'einstimmig angenommen' : ('Ja ' . $b['ja'] . ' · Nein ' . $b['nein'] . ' · Enthaltung ' . $b['enth'] . ' – ' . ($b['ja'] > $b['nein'] ? 'angenommen' : 'abgelehnt'));
-            $o .= $p('Beschluss ' . $nr, true, 20, 20, '146C2E') . $p($b['text'], false, 21, 20) . $p('Abstimmung: ' . $erg, false, 18, 120);
+            $o .= $p('Beschluss ' . $nr, true, 20, 0, '146C2E', '1A8A3A') . $p($b['text'], false, 21, 0, '', '1A8A3A') . str_replace('<w:keepNext/>', '', $p('Abstimmung: ' . $erg, false, 18, 0, '', '1A8A3A', true)) . $p('', false, 10, 60);
         }
-        if ($t['a']) {
-            $o .= $p('Aufgaben', true, 20, 20);
-            foreach ($t['a'] as $a) {
-                $wer = tsvp_pbau_wer_name($a['wer']);
-                $o .= $p('• ' . $a['text'] . ($wer ? ' – ' . $wer : '') . ($a['bis'] ? ' – bis ' . tsvp_datum($a['bis']) : ''), false, 21, 20);
-            }
+        foreach ($t['a'] as $a) {
+            $wer = tsvp_pbau_wer_name($a['wer']);
+            $fuss = trim(($wer ? 'Zuständig: ' . $wer : '') . ($wer && $a['bis'] ? ' · ' : '') . ($a['bis'] ? 'bis ' . tsvp_datum($a['bis']) : ''));
+            $o .= $p('Aufgabe', true, 20, 0, 'C0561A', 'E0661F') . ($fuss !== '' ? $p($a['text'], false, 21, 0, '', 'E0661F') . str_replace('<w:keepNext/>', '', $p($fuss, false, 18, 0, '', 'E0661F', true))
+                : str_replace('<w:keepNext/>', '', $p($a['text'], false, 21, 0, '', 'E0661F'))) . $p('', false, 10, 60);
         }
     }
     $o .= $p('', false, 21, 600) . $p('______________________________          ______________________________', false, 20, 20)
