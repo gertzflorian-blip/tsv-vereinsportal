@@ -247,9 +247,6 @@ function tsvp_sitzung_abschliessen($u, $s)
                 'erstellt_von' => (int) $u->id, 'erinnert' => '', 'created_at' => $jetzt, 'geaendert_am' => $jetzt,
             ]);
             $a['todo'] = (int) $wpdb->insert_id;
-            if ($a['todo'] && $zust !== (int) $u->id && function_exists('tsvp_todo_mail_zugewiesen')) {
-                tsvp_todo_mail_zugewiesen(tsvp_get_todo($a['todo']), $u);
-            }
         }
         unset($a);
     }
@@ -263,8 +260,8 @@ function tsvp_sitzung_abschliessen($u, $s)
     $s->status = 'abgeschlossen';
     tsvp_sitzung_speichern_db($u, $s);
     $wpdb->update(tsvp_t('sitzungen'), ['dokument_id' => (int) $s->dokument_id, 'abgeschlossen_am' => $jetzt], ['id' => $s->id]);
-    // 5) Protokoll an die Anwesenden (nur wenn beim Abschließen gewählt – sonst später über den Knopf)
-    $n = tsvp_post('mailen') ? tsvp_pbau_protokoll_mailen($s, $pdf) : 0;
+    // Beim Abschließen werden keine Mails verschickt – das Protokoll geht später über den Knopf raus
+    $n = 0;
     tsvp_redirect(['bereich' => 'dokumente', 'sitzung' => $s->id, 'tsvp_msg' => 'sitzung_abgeschlossen', 'n' => $n]);
 }
 
@@ -736,8 +733,7 @@ function tsvp_view_sitzung($u, $id)
 
         <div class="tsvp-card tsvp-pbau__abschluss">
             <h3 class="tsvp-sec">Abschließen</h3>
-            <label class="tsvp-check"><input type="checkbox" name="mailen" value="1"> Protokoll gleich beim Abschließen per E-Mail an alle Anwesenden schicken <small class="tsvp-muted">(geht auch später)</small></label>
-            <p class="tsvp-small tsvp-muted">Beim Abschließen werden Aufgaben für Vorstandsmitglieder als ToDo angelegt. Aufgaben für Abteilungsleitungen verschickst du danach selbst, wann du willst. Das Protokoll lässt sich nach dem Abschließen nicht mehr ändern.</p>
+            <p class="tsvp-small tsvp-muted">Beim Abschließen werden Aufgaben für Vorstandsmitglieder als ToDo angelegt. Es werden dabei keine E-Mails verschickt – Protokoll und Aufgaben für Abteilungsleitungen schickst du danach selbst, wann du willst. Das Protokoll lässt sich nach dem Abschließen nicht mehr ändern.</p>
             <div class="tsvp-pbau__knoepfe">
                 <button class="tsvp-btn" name="was" value="speichern">Entwurf speichern</button>
                 <button class="tsvp-btn" name="was" value="vorschau" formtarget="_blank">Vorschau (PDF)</button>
