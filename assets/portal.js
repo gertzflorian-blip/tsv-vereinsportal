@@ -766,6 +766,10 @@
         artZeigen();
         einhaengen(f);
         nummern();
+        // Unterschriftenfeld in „Neu unterschreiben“: Größe nach dem Aufklappen neu bestimmen
+        f.querySelectorAll('.tsvp-pbau__sigs details').forEach(function (d) {
+            d.addEventListener('toggle', function () { window.dispatchEvent(new Event('resize')); });
+        });
         // Ungespeicherte Änderungen nicht verlieren
         f.addEventListener('input', function () { geaendert = true; });
         f.addEventListener('submit', function (e) {

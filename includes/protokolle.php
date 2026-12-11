@@ -89,6 +89,11 @@ function tsvp_sitzung_aus_post($alt)
         'beschlussfaehig' => tsvp_post('beschlussfaehig') ? 1 : 0,
         'status'   => $alt->status ?? 'entwurf',
     ];
+    // Unterschriften: neu gezeichnet ersetzt, „entfernen“ löscht, sonst bleibt die gespeicherte
+    foreach (['sig_leitung', 'sig_protokoll'] as $k) {
+        $neu = tsvp_sig_aus_post($k);
+        $s->$k = $neu !== '' ? $neu : (tsvp_post($k . '_weg') ? '' : (string) ($alt->$k ?? ''));
+    }
     // Teilnehmende: Personen der Sitzungsart, Status aus dem Formular
     $status = (array) ($_POST['teil'] ?? []);
     $s->teilnehmer = [];
@@ -139,6 +144,7 @@ function tsvp_sitzung_speichern_db($u, $s)
         'mitglieder_anzahl' => $s->mitglieder_anzahl, 'beschlussfaehig' => $s->beschlussfaehig,
         'teilnehmer' => wp_json_encode($s->teilnehmer), 'tops' => wp_json_encode($s->tops),
         'status' => $s->status, 'geaendert_am' => tsvp_now(),
+        'sig_leitung' => $s->sig_leitung ?? '', 'sig_protokoll' => $s->sig_protokoll ?? '',
     ];
     if ($s->id) {
         $wpdb->update(tsvp_t('sitzungen'), $daten, ['id' => $s->id]);
@@ -483,8 +489,24 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
         if ($pdf->GetY() > 215) {
             $pdf->AddPage();
         }
-        $pdf->Ln(14);
-        $y = $pdf->GetY();
+        $pdf->Ln(4);
+        $y = $pdf->GetY() + 16;
+        // Unterschriften (falls im Portal unterschrieben) über die Linien setzen
+        foreach ([['sig_leitung', 20], ['sig_protokoll', 87]] as [$k, $x]) {
+            $sig = (string) ($s->$k ?? '');
+            if (strpos($sig, 'data:image/png;base64,') === 0) {
+                $tmp = wp_tempnam('sig.png');
+                file_put_contents($tmp, base64_decode(substr($sig, 22)));
+                $info = @getimagesize($tmp);
+                if ($info && $info[0] && $info[1]) {
+                    $h = 14;
+                    $w = min(58, $h * $info[0] / $info[1]);
+                    $h = $w * $info[1] / $info[0];
+                    $pdf->Image($tmp, $x, $y - $h - .5, $w, $h, 'PNG');
+                }
+                @unlink($tmp);
+            }
+        }
         $pdf->SetDrawColor(120, 130, 140);
         $pdf->Line(20, $y, 78, $y);
         $pdf->Line(87, $y, 145, $y);
@@ -625,7 +647,7 @@ function tsvp_view_sitzung($u, $id)
     if (!$s) {
         $art = isset($_GET['art'], tsvp_sitzung_arten()[$_GET['art']]) ? sanitize_key($_GET['art']) : 'vorstand';
         $s = (object) ['id' => 0, 'art' => $art, 'datum' => current_time('Y-m-d'), 'beginn' => '19:00', 'ende' => '', 'ort' => '', 'leitung' => '',
-            'protokoll' => $u->name, 'gaeste' => '', 'mitglieder_anzahl' => 0, 'beschlussfaehig' => 1, 'status' => 'entwurf',
+            'protokoll' => $u->name, 'gaeste' => '', 'mitglieder_anzahl' => 0, 'beschlussfaehig' => 1, 'status' => 'entwurf', 'sig_leitung' => '', 'sig_protokoll' => '',
             'teilnehmer' => [], 'tops' => [['titel' => 'Begrüßung und Feststellung der Beschlussfähigkeit', 'notiz' => '', 'b' => [], 'a' => []], ['titel' => 'Genehmigung des letzten Protokolls', 'notiz' => '', 'b' => [], 'a' => []], ['titel' => 'Verschiedenes', 'notiz' => '', 'b' => [], 'a' => []]]];
     }
     $fertig = $s->status === 'abgeschlossen';
@@ -729,6 +751,24 @@ function tsvp_view_sitzung($u, $id)
             <template data-pbau-vorlage-top><?php tsvp_pbau_top('__T__', ['titel' => '', 'notiz' => '', 'b' => [], 'a' => []], $alle_personen); ?></template>
             <template data-pbau-vorlage-b><?php tsvp_pbau_beschluss('__T__', '__B__', []); ?></template>
             <template data-pbau-vorlage-a><?php tsvp_pbau_aufgabe('__T__', '__A__', [], $alle_personen); ?></template>
+        </div>
+
+        <div class="tsvp-card">
+            <h3 class="tsvp-sec">Unterschriften</h3>
+            <p class="tsvp-small tsvp-muted">Optional – erscheinen im PDF über den Linien „Sitzungsleitung“ und „Protokoll“.</p>
+            <div class="tsvp-pbau__sigs">
+                <?php foreach (['sig_leitung' => 'Sitzungsleitung', 'sig_protokoll' => 'Protokoll'] as $k => $l) : ?>
+                    <div>
+                        <?php if (!empty($s->$k)) : ?>
+                            <?php tsvp_sig_anzeige($s->$k, $l . ' – unterschrieben'); ?>
+                            <label class="tsvp-check"><input type="checkbox" name="<?php echo $k; ?>_weg" value="1"> Unterschrift entfernen</label>
+                            <details><summary class="tsvp-small">Neu unterschreiben</summary><?php tsvp_sig_feld($l, $k); ?></details>
+                        <?php else : ?>
+                            <?php tsvp_sig_feld($l, $k); ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
         </div>
 
         <div class="tsvp-card tsvp-pbau__abschluss">

@@ -210,6 +210,8 @@ function tsvp_install()
         geaendert_am datetime NULL,
         abgeschlossen_am datetime NULL,
         protokoll_gesendet datetime NULL,
+        sig_leitung longtext NULL,
+        sig_protokoll longtext NULL,
         PRIMARY KEY  (id),
         KEY status (status)
     ) $c;");
