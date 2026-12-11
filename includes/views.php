@@ -61,6 +61,7 @@ function tsvp_notice()
         'besch_keine_vorlage'  => ['err', 'Für diese Bescheinigung ist noch keine Vorlage hochgeladen.'],
         'besch_geloescht'      => ['ok', 'Eintrag gelöscht.'],
         'besch_nicht_mehr'     => ['err', 'Diese Person ist nicht mehr in der Mitgliederliste – die Bescheinigung kann nicht neu erstellt werden.'],
+        'sitzung_versendet'    => ['ok', 'E-Mail verschickt.'],
         'sitzung_gespeichert'  => ['ok', 'Entwurf gespeichert.'],
         'sitzung_geloescht'    => ['ok', 'Entwurf gelöscht.'],
         'sitzung_fertig'       => ['warn', 'Dieses Protokoll ist bereits abgeschlossen.'],

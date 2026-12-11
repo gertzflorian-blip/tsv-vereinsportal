@@ -231,27 +231,11 @@ function tsvp_sitzung_abschliessen($u, $s)
             $titel = preg_replace('/\s+/', ' ', $titel);
             // Abteilungsleitungen haben keine ToDo-Liste: sie bekommen die Aufgabe per E-Mail,
             // die Protokollführung ein ToDo zum Nachhalten.
-            $empf = [];
-            if ($a['wer'] === 'al') {
-                $empf = $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ('" . implode("','", array_map('esc_sql', tsvp_al_rollen())) . "')");
-            } elseif (($b = tsvp_get_benutzer($a['wer'])) && $b->rolle !== 'vorstand') {
-                $empf = [$b];
-            }
+            $empf = tsvp_pbau_al_empfaenger($a['wer']);
             if ($empf) {
-                if (!$a['gemailt']) {
-                    foreach ($empf as $e) {
-                        if (is_email($e->email)) {
-                            tsvp_mail($e->email, 'Aufgabe aus der ' . $art_l . ' vom ' . tsvp_datum($s->datum), [
-                                'titel' => 'Aufgabe aus der ' . $art_l, 'name' => strtok($e->name, ' '),
-                                'text' => ['der Vorstand bittet dich um Folgendes:', $a['text']],
-                                'fakten' => array_filter(['Bis' => $a['bis'] ? tsvp_datum($a['bis']) : '', 'Bezug' => 'TOP ' . ($i + 1) . ': ' . $t['titel'], 'Rückfragen an' => $u->name]),
-                            ]);
-                        }
-                    }
-                    $a['gemailt'] = 1;
-                }
+                // Keine Mail beim Abschließen – verschickt wird später bewusst über das abgeschlossene Protokoll
                 $zust = (int) $u->id;
-                $text = $bezug . "\n\nAufgabe für " . ($a['wer'] === 'al' ? 'alle Abteilungsleitungen' : $empf[0]->name) . " (per E-Mail informiert) – bitte nachhalten:\n" . $a['text'];
+                $text = $bezug . "\n\nAufgabe für " . ($a['wer'] === 'al' ? 'alle Abteilungsleitungen' : $empf[0]->name) . ' – verschicken kannst du sie im Portal unter Protokolle → ' . tsvp_sitzung_titel($s) . " → „Aufgaben an Abteilungsleitungen“.\n\n" . $a['text'];
                 $titel = 'Nachhalten: ' . $titel;
             } else {
                 $zust = (int) $a['wer'];
@@ -279,23 +263,8 @@ function tsvp_sitzung_abschliessen($u, $s)
     $s->status = 'abgeschlossen';
     tsvp_sitzung_speichern_db($u, $s);
     $wpdb->update(tsvp_t('sitzungen'), ['dokument_id' => (int) $s->dokument_id, 'abgeschlossen_am' => $jetzt], ['id' => $s->id]);
-    // 5) Protokoll an die Anwesenden
-    $n = 0;
-    if (tsvp_post('mailen')) {
-        $pfad = trailingslashit(get_temp_dir()) . tsvp_protokoll_dateiname($s) . '.pdf';
-        file_put_contents($pfad, $pdf);
-        foreach ($s->teilnehmer as $p) {
-            $b = $p['status'] === 'anwesend' ? tsvp_get_benutzer($p['id']) : null;
-            if ($b && is_email($b->email) && tsvp_mail($b->email, tsvp_sitzung_titel($s), [
-                'titel' => tsvp_sitzung_titel($s), 'name' => strtok($b->name, ' '),
-                'text' => ['anbei das Protokoll der ' . $art_l . ' vom ' . tsvp_datum($s->datum) . ' als PDF. Es liegt außerdem im Vereinsportal unter „Protokolle“.'],
-                'anhaenge' => [$pfad],
-            ])) {
-                $n++;
-            }
-        }
-        @unlink($pfad);
-    }
+    // 5) Protokoll an die Anwesenden (nur wenn beim Abschließen gewählt – sonst später über den Knopf)
+    $n = tsvp_post('mailen') ? tsvp_pbau_protokoll_mailen($s, $pdf) : 0;
     tsvp_redirect(['bereich' => 'dokumente', 'sitzung' => $s->id, 'tsvp_msg' => 'sitzung_abgeschlossen', 'n' => $n]);
 }
 
@@ -597,7 +566,10 @@ function tsvp_protokoll_box($u)
     if (!tsvp_darf_protokoll_schreiben($u)) {
         return;
     }
-    $entwuerfe = $wpdb->get_results('SELECT id, art, datum, geaendert_am FROM ' . tsvp_t('sitzungen') . " WHERE status = 'entwurf' ORDER BY COALESCE(datum, '9999-12-31') DESC, id DESC LIMIT 20");
+    $entwuerfe = array_merge(
+        $wpdb->get_results('SELECT id, art, datum, geaendert_am, status FROM ' . tsvp_t('sitzungen') . " WHERE status = 'entwurf' ORDER BY COALESCE(datum, '9999-12-31') DESC, id DESC LIMIT 20"),
+        $wpdb->get_results('SELECT id, art, datum, geaendert_am, status FROM ' . tsvp_t('sitzungen') . " WHERE status = 'abgeschlossen' ORDER BY datum DESC, id DESC LIMIT 5")
+    );
     ?>
     <section class="tsvp-card tsvp-pbau">
         <div class="tsvp-pbau__kopf">
@@ -608,9 +580,9 @@ function tsvp_protokoll_box($u)
             <ul class="tsvp-pbau__liste">
                 <?php foreach ($entwuerfe as $e) : ?>
                     <li><a href="<?php echo tsvp_link(['bereich' => 'dokumente', 'sitzung' => $e->id]); ?>">
-                        <span class="tsvp-tag">Entwurf</span>
+                        <span class="tsvp-tag<?php echo $e->status === 'abgeschlossen' ? ' tsvp-tag--ok' : ''; ?>"><?php echo $e->status === 'abgeschlossen' ? 'Abgeschlossen' : 'Entwurf'; ?></span>
                         <strong><?php echo esc_html((tsvp_sitzung_arten()[$e->art][0] ?? 'Sitzung') . ($e->datum ? ' vom ' . tsvp_datum($e->datum) : '')); ?></strong>
-                        <small class="tsvp-muted">zuletzt bearbeitet <?php echo esc_html(tsvp_datum_utc($e->geaendert_am, 'd.m.Y, H:i')); ?></small>
+                        <small class="tsvp-muted"><?php echo $e->status === 'abgeschlossen' ? 'Versand & Word' : 'zuletzt bearbeitet ' . esc_html(tsvp_datum_utc($e->geaendert_am, 'd.m.Y, H:i')); ?></small>
                     </a></li>
                 <?php endforeach; ?>
             </ul>
@@ -650,16 +622,42 @@ function tsvp_view_sitzung($u, $id)
     <div class="tsvp-pagehead"><div><h2><?php echo esc_html($s->id ? tsvp_sitzung_titel($s) : 'Neues Protokoll'); ?></h2>
         <p class="tsvp-muted"><?php echo $fertig ? 'Abgeschlossen – liegt unter „Protokolle“.' : 'Entwurf – wird erst beim Abschließen als PDF abgelegt.'; ?></p></div></div>
 
-    <?php if ($fertig) : ?>
+    <?php if ($fertig) :
+        $al_aufgaben = [];
+        foreach ($s->tops as $ti => $t) {
+            foreach ($t['a'] as $ai => $a) {
+                if (tsvp_pbau_al_empfaenger($a['wer'])) {
+                    $al_aufgaben[] = [$ti, $ai, $t, $a];
+                }
+            }
+        } ?>
         <div class="tsvp-card">
-            <p>Das Protokoll ist abgeschlossen. Aufgaben wurden als ToDos angelegt.</p>
+            <p>Das Protokoll ist abgeschlossen und liegt unter „Protokolle“. Aufgaben für Vorstandsmitglieder sind als ToDos angelegt.</p>
             <div class="tsvp-actions">
                 <?php if (!empty($s->dokument_id)) : ?><a class="tsvp-btn tsvp-btn--primary" href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'dok', 'id' => (int) $s->dokument_id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?>
                 <?php if ($hat_vorlage) : ?>
                 <form method="post" class="tsvp-form--inline" target="_blank"><?php tsvp_form_fields('sitzung_word'); ?><input type="hidden" name="id" value="<?php echo (int) $s->id; ?>"><button class="tsvp-btn">Als Word herunterladen</button></form>
                 <?php endif; ?>
+                <form method="post" class="tsvp-form--inline"><?php tsvp_form_fields('sitzung_versenden'); ?><input type="hidden" name="id" value="<?php echo (int) $s->id; ?>"><input type="hidden" name="was" value="protokoll">
+                    <button class="tsvp-btn" data-confirm="Protokoll jetzt als PDF per E-Mail an alle Anwesenden schicken?">Protokoll an Anwesende senden<?php echo !empty($s->protokoll_gesendet) ? ' (erneut)' : ''; ?></button></form>
             </div>
+            <?php if (!empty($s->protokoll_gesendet)) : ?><p class="tsvp-small tsvp-muted">Zuletzt an die Anwesenden geschickt am <?php echo esc_html(tsvp_datum_utc($s->protokoll_gesendet, 'd.m.Y, H:i')); ?>.</p><?php endif; ?>
         </div>
+        <?php if ($al_aufgaben) : ?>
+        <div class="tsvp-card">
+            <h3 class="tsvp-sec">Aufgaben an Abteilungsleitungen</h3>
+            <p class="tsvp-small tsvp-muted">Wird erst verschickt, wenn du hier auf „Senden“ tippst.</p>
+            <ul class="tsvp-pbau__versand">
+                <?php foreach ($al_aufgaben as [$ti, $ai, $t, $a]) : ?>
+                    <li><div><strong><?php echo esc_html('TOP ' . ($ti + 1) . ' · an ' . tsvp_pbau_wer_name($a['wer'])); ?></strong>
+                        <span><?php echo nl2br(esc_html($a['text'])); ?></span>
+                        <small class="tsvp-muted"><?php echo $a['bis'] ? 'bis ' . esc_html(tsvp_datum($a['bis'])) . ' · ' : ''; ?><?php echo !empty($a['gemailt']) ? 'verschickt am ' . esc_html(tsvp_datum_utc((string) $a['gemailt'], 'd.m.Y')) : 'noch nicht verschickt'; ?></small></div>
+                        <form method="post"><?php tsvp_form_fields('sitzung_versenden'); ?><input type="hidden" name="id" value="<?php echo (int) $s->id; ?>"><input type="hidden" name="was" value="aufgabe"><input type="hidden" name="top" value="<?php echo (int) $ti; ?>"><input type="hidden" name="aufgabe" value="<?php echo (int) $ai; ?>">
+                            <button class="tsvp-btn<?php echo empty($a['gemailt']) ? ' tsvp-btn--primary' : ''; ?> tsvp-btn--sm" data-confirm="Aufgabe jetzt per E-Mail an <?php echo esc_attr(tsvp_pbau_wer_name($a['wer'])); ?> schicken?"><?php echo empty($a['gemailt']) ? 'Senden' : 'Erneut senden'; ?></button></form></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php endif; ?>
         <?php return;
     endif; ?>
 
@@ -716,8 +714,8 @@ function tsvp_view_sitzung($u, $id)
 
         <div class="tsvp-card tsvp-pbau__abschluss">
             <h3 class="tsvp-sec">Abschließen</h3>
-            <label class="tsvp-check"><input type="checkbox" name="mailen" value="1" checked> Protokoll als PDF per E-Mail an alle Anwesenden schicken</label>
-            <p class="tsvp-small tsvp-muted">Beim Abschließen werden alle Aufgaben mit zuständiger Person als ToDo angelegt. Danach lässt sich das Protokoll nicht mehr ändern.</p>
+            <label class="tsvp-check"><input type="checkbox" name="mailen" value="1"> Protokoll gleich beim Abschließen per E-Mail an alle Anwesenden schicken <small class="tsvp-muted">(geht auch später)</small></label>
+            <p class="tsvp-small tsvp-muted">Beim Abschließen werden Aufgaben für Vorstandsmitglieder als ToDo angelegt. Aufgaben für Abteilungsleitungen verschickst du danach selbst, wann du willst. Das Protokoll lässt sich nach dem Abschließen nicht mehr ändern.</p>
             <div class="tsvp-pbau__knoepfe">
                 <button class="tsvp-btn" name="was" value="speichern">Entwurf speichern</button>
                 <button class="tsvp-btn" name="was" value="vorschau" formtarget="_blank">Vorschau (PDF)</button>
@@ -847,3 +845,75 @@ function tsvp_pbau_wer_name($wer)
     }
     return $wer ? ((($bb = tsvp_get_benutzer($wer)) ? $bb->name : '')) : '';
 }
+
+/** Empfänger (Abteilungsleitungen) einer Aufgabe; leer bei Vorstand/niemand. */
+function tsvp_pbau_al_empfaenger($wer)
+{
+    global $wpdb;
+    if ($wer === 'al') {
+        return $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ('" . implode("','", array_map('esc_sql', tsvp_al_rollen())) . "')");
+    }
+    $b = $wer ? tsvp_get_benutzer($wer) : null;
+    return $b && $b->rolle !== 'vorstand' ? [$b] : [];
+}
+
+/** Protokoll-PDF an alle Anwesenden; Anzahl verschickter Mails. */
+function tsvp_pbau_protokoll_mailen($s, $pdf)
+{
+    global $wpdb;
+    $art_l = tsvp_sitzung_arten()[$s->art][0];
+    $pfad = trailingslashit(get_temp_dir()) . tsvp_protokoll_dateiname($s) . '.pdf';
+    file_put_contents($pfad, $pdf);
+    $n = 0;
+    foreach ($s->teilnehmer as $p) {
+        $b = $p['status'] === 'anwesend' ? tsvp_get_benutzer($p['id']) : null;
+        if ($b && is_email($b->email) && tsvp_mail($b->email, tsvp_sitzung_titel($s), [
+            'titel' => tsvp_sitzung_titel($s), 'name' => strtok($b->name, ' '),
+            'text' => ['anbei das Protokoll der ' . $art_l . ' vom ' . tsvp_datum($s->datum) . ' als PDF. Es liegt außerdem im Vereinsportal unter „Protokolle“.'],
+            'anhaenge' => [$pfad],
+        ])) {
+            $n++;
+        }
+    }
+    @unlink($pfad);
+    $wpdb->update(tsvp_t('sitzungen'), ['protokoll_gesendet' => current_time('mysql', true)], ['id' => $s->id]);
+    return $n;
+}
+
+/** Abgeschlossenes Protokoll: Protokoll oder einzelne Aufgabe jetzt verschicken. */
+function tsvp_action_sitzung_versenden($u)
+{
+    global $wpdb;
+    $s = tsvp_sitzung_get(absint(tsvp_post('id')));
+    if (!tsvp_darf_protokoll_schreiben($u) || !$s || $s->status !== 'abgeschlossen') {
+        tsvp_redirect(['bereich' => 'dokumente', 'tsvp_msg' => 'keine_rechte']);
+    }
+    $zurueck = ['bereich' => 'dokumente', 'sitzung' => $s->id];
+    if (tsvp_post('was') === 'protokoll') {
+        $n = tsvp_pbau_protokoll_mailen($s, tsvp_protokoll_pdf($s));
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'sitzung_versendet', 'n' => $n]);
+    }
+    $ti = absint(tsvp_post('top'));
+    $ai = absint(tsvp_post('aufgabe'));
+    $t = $s->tops[$ti] ?? null;
+    $a = $t['a'][$ai] ?? null;
+    $empf = $a ? tsvp_pbau_al_empfaenger($a['wer']) : [];
+    if (!$empf) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    }
+    $art_l = tsvp_sitzung_arten()[$s->art][0];
+    $n = 0;
+    foreach ($empf as $e) {
+        if (is_email($e->email) && tsvp_mail($e->email, 'Aufgabe aus der ' . $art_l . ' vom ' . tsvp_datum($s->datum), [
+            'titel' => 'Aufgabe aus der ' . $art_l, 'name' => strtok($e->name, ' '),
+            'text' => ['der Vorstand bittet dich um Folgendes:', $a['text']],
+            'fakten' => array_filter(['Bis' => $a['bis'] ? tsvp_datum($a['bis']) : '', 'Bezug' => 'TOP ' . ($ti + 1) . ': ' . $t['titel'], 'Rückfragen an' => $u->name]),
+        ])) {
+            $n++;
+        }
+    }
+    $s->tops[$ti]['a'][$ai]['gemailt'] = current_time('mysql', true);
+    $wpdb->update(tsvp_t('sitzungen'), ['tops' => wp_json_encode($s->tops)], ['id' => $s->id]);
+    tsvp_redirect($zurueck + ['tsvp_msg' => 'sitzung_versendet', 'n' => $n]);
+}
+

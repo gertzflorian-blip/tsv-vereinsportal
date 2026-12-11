@@ -1461,3 +1461,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 }
 /* „Textilien bestellen“ steht am PC oben in der Kopfzeile; in der Leiste nur auf dem Handy */
 @media (min-width: 701px) { .tsvp .tsvp-nav > a.tsvp-nav__nurmobil { display: none; } }
+.tsvp .tsvp-pbau__versand { list-style: none; margin: 0; padding: 0; }
+.tsvp .tsvp-pbau__versand li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--tsvp-line); margin: 0; }
+.tsvp .tsvp-pbau__versand li > div { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.tsvp .tsvp-pbau__versand form { margin: 0; flex: none; }
+@media (max-width: 560px) { .tsvp .tsvp-pbau__versand li { flex-direction: column; align-items: stretch; } }
+.tsvp-tag.tsvp-tag--ok { background: #e3f4e8; color: #146c2e; }
+.tsvp .tsvp-pbau__liste .tsvp-tag { min-width: 7.5rem; text-align: center; }

@@ -209,6 +209,7 @@ function tsvp_install()
         created_at datetime NOT NULL,
         geaendert_am datetime NULL,
         abgeschlossen_am datetime NULL,
+        protokoll_gesendet datetime NULL,
         PRIMARY KEY  (id),
         KEY status (status)
     ) $c;");
