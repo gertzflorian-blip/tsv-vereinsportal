@@ -42,7 +42,7 @@ function tsvp_sitzung_personen($art)
     $rows = $wpdb->get_results('SELECT id, name, rolle, funktion, abteilung_id FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN $rollen ORDER BY FIELD(rolle,'vorstand','abteilungsleiter'), name");
     $out = [];
     foreach ($rows as $r) {
-        $out[] = ['id' => (int) $r->id, 'name' => $r->name, 'funktion' => tsvp_sitzung_funktion($r)];
+        $out[] = ['id' => (int) $r->id, 'name' => $r->name, 'funktion' => tsvp_sitzung_funktion($r), 'vorstand' => $r->rolle === 'vorstand'];
     }
     return $out;
 }
@@ -113,12 +113,14 @@ function tsvp_sitzung_aus_post($alt)
         }
         $a = [];
         foreach ((array) ($t['a'] ?? []) as $x) {
-            $text = trim(sanitize_text_field($x['text'] ?? ''));
+            $text = trim(sanitize_textarea_field($x['text'] ?? ''));
             if ($text === '') {
                 continue;
             }
             $bis = sanitize_text_field($x['bis'] ?? '');
-            $a[] = ['text' => mb_substr($text, 0, 190), 'wer' => absint($x['wer'] ?? 0), 'bis' => tsvp_ist_datum($bis) ? $bis : '', 'todo' => absint($x['todo'] ?? 0)];
+            $wer = (string) ($x['wer'] ?? '');
+            $a[] = ['text' => mb_substr($text, 0, 2000), 'wer' => $wer === 'al' ? 'al' : absint($wer), 'bis' => tsvp_ist_datum($bis) ? $bis : '',
+                'todo' => absint($x['todo'] ?? 0), 'gemailt' => !empty($x['gemailt']) ? 1 : 0];
         }
         if ($titel === '' && $notiz === '' && !$b && !$a) {
             continue;
@@ -224,13 +226,44 @@ function tsvp_sitzung_abschliessen($u, $s)
             if (!$a['wer'] || $a['todo']) {
                 continue;
             }
+            $bezug = 'Aus der ' . $art_l . ' vom ' . tsvp_datum($s->datum) . ', TOP ' . ($i + 1) . ': ' . $t['titel'];
+            $titel = mb_strlen($a['text']) > 120 ? rtrim(mb_substr($a['text'], 0, 117)) . '…' : $a['text'];
+            $titel = preg_replace('/\s+/', ' ', $titel);
+            // Abteilungsleitungen haben keine ToDo-Liste: sie bekommen die Aufgabe per E-Mail,
+            // die Protokollführung ein ToDo zum Nachhalten.
+            $empf = [];
+            if ($a['wer'] === 'al') {
+                $empf = $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ('" . implode("','", array_map('esc_sql', tsvp_al_rollen())) . "')");
+            } elseif (($b = tsvp_get_benutzer($a['wer'])) && $b->rolle !== 'vorstand') {
+                $empf = [$b];
+            }
+            if ($empf) {
+                if (!$a['gemailt']) {
+                    foreach ($empf as $e) {
+                        if (is_email($e->email)) {
+                            tsvp_mail($e->email, 'Aufgabe aus der ' . $art_l . ' vom ' . tsvp_datum($s->datum), [
+                                'titel' => 'Aufgabe aus der ' . $art_l, 'name' => strtok($e->name, ' '),
+                                'text' => ['der Vorstand bittet dich um Folgendes:', $a['text']],
+                                'fakten' => array_filter(['Bis' => $a['bis'] ? tsvp_datum($a['bis']) : '', 'Bezug' => 'TOP ' . ($i + 1) . ': ' . $t['titel'], 'Rückfragen an' => $u->name]),
+                            ]);
+                        }
+                    }
+                    $a['gemailt'] = 1;
+                }
+                $zust = (int) $u->id;
+                $text = $bezug . "\n\nAufgabe für " . ($a['wer'] === 'al' ? 'alle Abteilungsleitungen' : $empf[0]->name) . " (per E-Mail informiert) – bitte nachhalten:\n" . $a['text'];
+                $titel = 'Nachhalten: ' . $titel;
+            } else {
+                $zust = (int) $a['wer'];
+                $text = $bezug . (mb_strlen($a['text']) > 120 ? "\n\n" . $a['text'] : '');
+            }
             $wpdb->insert(tsvp_t('todos'), [
-                'titel' => $a['text'], 'text' => 'Aus der ' . $art_l . ' vom ' . tsvp_datum($s->datum) . ', TOP ' . ($i + 1) . ': ' . $t['titel'],
-                'prio' => 'normal', 'faellig' => $a['bis'] ?: null, 'zustaendig_id' => $a['wer'], 'status' => 'offen',
+                'titel' => mb_substr($titel, 0, 190), 'text' => $text,
+                'prio' => 'normal', 'faellig' => $a['bis'] ?: null, 'zustaendig_id' => $zust, 'status' => 'offen',
                 'erstellt_von' => (int) $u->id, 'erinnert' => '', 'created_at' => $jetzt, 'geaendert_am' => $jetzt,
             ]);
             $a['todo'] = (int) $wpdb->insert_id;
-            if ($a['todo'] && function_exists('tsvp_todo_mail_zugewiesen')) {
+            if ($a['todo'] && $zust !== (int) $u->id && function_exists('tsvp_todo_mail_zugewiesen')) {
                 tsvp_todo_mail_zugewiesen(tsvp_get_todo($a['todo']), $u);
             }
         }
@@ -449,7 +482,7 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
             $pdf->SetX(20);
             $pdf->Cell($B, 5.2, tsvp_pdf_t('Aufgaben'), 0, 1);
             foreach ($t['a'] as $a) {
-                $wer = $a['wer'] ? (($bb = tsvp_get_benutzer($a['wer'])) ? $bb->name : '') : '';
+                $wer = tsvp_pbau_wer_name($a['wer']);
                 $pdf->SetFont('Helvetica', '', 10);
                 $pdf->SetX(22);
                 $pdf->Cell(4, 5.2, chr(149));
@@ -531,7 +564,7 @@ function tsvp_protokoll_docx($s)
         if ($t['a']) {
             $o .= $p('Aufgaben', true, 20, 20);
             foreach ($t['a'] as $a) {
-                $wer = $a['wer'] ? (($bb = tsvp_get_benutzer($a['wer'])) ? $bb->name : '') : '';
+                $wer = tsvp_pbau_wer_name($a['wer']);
                 $o .= $p('• ' . $a['text'] . ($wer ? ' – ' . $wer : '') . ($a['bis'] ? ' – bis ' . tsvp_datum($a['bis']) : ''), false, 21, 20);
             }
         }
@@ -737,15 +770,25 @@ function tsvp_pbau_beschluss($i, $j, $b)
 function tsvp_pbau_aufgabe($i, $k, $a, $personen)
 {
     $n = "top[$i][a][$k]";
-    $a += ['text' => '', 'wer' => 0, 'bis' => '', 'todo' => 0]; ?>
+    $a += ['text' => '', 'wer' => 0, 'bis' => '', 'todo' => 0, 'gemailt' => 0]; ?>
     <div class="tsvp-pbau__aufgabe" data-pbau-zeile>
         <div class="tsvp-pbau__zkopf"><strong>Aufgabe</strong><button type="button" class="tsvp-pbau__weg" data-pbau-weg aria-label="Aufgabe entfernen">×</button></div>
+        <textarea name="<?php echo $n; ?>[text]" rows="3" placeholder="Was ist zu tun?" maxlength="2000"><?php echo esc_textarea($a['text']); ?></textarea>
         <div class="tsvp-pbau__agrid">
-            <input type="text" name="<?php echo $n; ?>[text]" value="<?php echo esc_attr($a['text']); ?>" placeholder="Was ist zu tun?" maxlength="190">
-            <select name="<?php echo $n; ?>[wer]"><option value="0">– wer? –</option><?php foreach ($personen as $p) : ?><option value="<?php echo (int) $p['id']; ?>"<?php selected((int) $a['wer'], (int) $p['id']); ?>><?php echo esc_html($p['name']); ?></option><?php endforeach; ?></select>
-            <input type="date" name="<?php echo $n; ?>[bis]" value="<?php echo esc_attr($a['bis']); ?>" title="bis">
+            <label>Wer<select name="<?php echo $n; ?>[wer]">
+                <option value="0">– bitte wählen –</option>
+                <option value="al"<?php selected((string) $a['wer'], 'al'); ?>>Alle Abteilungsleitungen</option>
+                <optgroup label="Vorstand – bekommt ein ToDo">
+                    <?php foreach ($personen as $p) : if (empty($p['vorstand'])) { continue; } ?><option value="<?php echo (int) $p['id']; ?>"<?php selected((string) $a['wer'], (string) $p['id']); ?>><?php echo esc_html($p['name']); ?></option><?php endforeach; ?>
+                </optgroup>
+                <optgroup label="Abteilungsleitung – bekommt eine E-Mail">
+                    <?php foreach ($personen as $p) : if (!empty($p['vorstand'])) { continue; } ?><option value="<?php echo (int) $p['id']; ?>"<?php selected((string) $a['wer'], (string) $p['id']); ?>><?php echo esc_html($p['name'] . ' (' . $p['funktion'] . ')'); ?></option><?php endforeach; ?>
+                </optgroup>
+            </select></label>
+            <label>Bis<input type="date" name="<?php echo $n; ?>[bis]" value="<?php echo esc_attr($a['bis']); ?>"></label>
         </div>
         <input type="hidden" name="<?php echo $n; ?>[todo]" value="<?php echo (int) $a['todo']; ?>">
+        <input type="hidden" name="<?php echo $n; ?>[gemailt]" value="<?php echo (int) ($a['gemailt'] ?? 0); ?>">
     </div>
     <?php
 }
@@ -794,4 +837,13 @@ function tsvp_blanko_upload_box($u)
         </form>
     </details>
     <?php
+}
+
+/** Anzeige „wer“ einer Aufgabe. */
+function tsvp_pbau_wer_name($wer)
+{
+    if ($wer === 'al') {
+        return 'alle Abteilungsleitungen';
+    }
+    return $wer ? ((($bb = tsvp_get_benutzer($wer)) ? $bb->name : '')) : '';
 }

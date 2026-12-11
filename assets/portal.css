@@ -1439,7 +1439,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen][hidden] { display: none; }
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] label { display: flex; align-items: center; gap: .3rem; margin: 0; font-size: .84rem; }
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] input { width: 4.2rem; margin: 0; }
-.tsvp .tsvp-pbau__agrid { display: grid; grid-template-columns: minmax(0, 1fr) 12rem 10rem; gap: .5rem; }
+.tsvp .tsvp-pbau__agrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; }
+.tsvp .tsvp-pbau__agrid label { margin: 0; font-size: .84rem; }
+.tsvp .tsvp-pbau__aufgabe textarea { margin: 0; }
 .tsvp .tsvp-pbau__agrid > * { margin: 0; }
 .tsvp .tsvp-pbau__plus { display: flex; gap: .5rem; }
 .tsvp .tsvp-pbau__plus .tsvp-btn { margin: 0; }
@@ -1452,8 +1454,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-pbau__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tsvp .tsvp-pbau__person { flex-direction: column; align-items: stretch; gap: .4rem; }
     .tsvp .tsvp-pbau__wahl label { flex: 1; justify-content: center; }
-    .tsvp .tsvp-pbau__agrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .tsvp .tsvp-pbau__agrid > input[type=text] { grid-column: 1 / -1; }
+    .tsvp .tsvp-pbau__agrid { grid-template-columns: minmax(0, 1fr); }
     .tsvp .tsvp-pbau__knoepfe .tsvp-btn { flex: 1 1 45%; }
     .tsvp .tsvp-pbau__tkopf { flex-wrap: wrap; justify-content: space-between; }
     .tsvp .tsvp-pbau__tkopf input { order: 3; flex: 1 1 100%; }
