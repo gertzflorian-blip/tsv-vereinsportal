@@ -27,7 +27,7 @@ function tsvp_darf_todos($u)
 function tsvp_vorstand_personen()
 {
     global $wpdb;
-    return $wpdb->get_results('SELECT id, name, email, funktion FROM ' . tsvp_t('benutzer') . " WHERE rolle = 'vorstand' AND aktiv = 1 ORDER BY name");
+    return $wpdb->get_results('SELECT id, name, email, funktion FROM ' . tsvp_t('benutzer') . " WHERE rolle = 'vorstand' AND aktiv = 1 AND funktionskonto = 0 ORDER BY name");
 }
 
 function tsvp_get_todo($id)

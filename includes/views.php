@@ -1680,6 +1680,7 @@ function tsvp_view_personen($u)
                     <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
+                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
@@ -1786,7 +1787,7 @@ function tsvp_person_status($r)
     }
 
     // Persönliche Angaben (Geburtsdatum, Anschrift)
-    $fehlt = function_exists('tsvp_fz_fehlende') ? tsvp_fz_fehlende($r) : [];
+    $fehlt = function_exists('tsvp_fz_fehlende') && empty($r->funktionskonto) ? tsvp_fz_fehlende($r) : [];
     $st['angaben'] = $fehlt ? ['rot', 'fehlt', 'Fehlt: ' . implode(', ', $fehlt)] : ['gruen', '✓', 'Vollständig'];
 
     // Nutzungsbedingungen
@@ -1907,6 +1908,9 @@ function tsvp_view_person_form($u, $id)
             <p class="tsvp-muted tsvp-small">Passwort hat die Person bei der Registrierung selbst festgelegt – eine Einladung ist nicht nötig.</p>
         <?php elseif ($p) : ?>
             <label class="tsvp-check"><input type="checkbox" name="aktiv" value="1"<?php checked((int) $p->aktiv, 1); ?><?php disabled($selbst); ?>> Zugang aktiv</label>
+            <?php if (tsvp_is_vorstand($u)) : ?>
+                <label class="tsvp-check"><input type="checkbox" name="funktionskonto" value="1"<?php checked((int) ($p->funktionskonto ?? 0), 1); ?> data-funktionskonto> Funktionskonto – keine echte Person (z. B. Vereins-Zugang). Zählt nicht bei Protokollen und ToDos, persönliche Angaben sind nicht nötig.</label>
+            <?php endif; ?>
             <?php if ($selbst) : ?><input type="hidden" name="aktiv" value="1"><?php endif; ?>
             <?php if ($p->pass_hash === '' && !$selbst) : ?>
                 <label class="tsvp-check"><input type="checkbox" name="einladen" value="1"> Einladung (erneut) per E-Mail senden</label>

@@ -874,10 +874,13 @@ function tsvp_action_benutzer_speichern($u)
         'fz_bis'       => $fz_am !== '' ? tsvp_fz_bis($fz_am) : null,
         'aktiv'        => $aktiv,
     ];
-    // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis)
+    // Funktionskonto (z. B. Vereins-Zugang „TSV Much“): keine echte Person – nur der Vorstand kann das setzen
+    $funktionskonto = tsvp_is_vorstand($u) ? (tsvp_post('funktionskonto') ? 1 : 0) : (int) ($alt->funktionskonto ?? 0);
+    $daten['funktionskonto'] = $funktionskonto;
+    // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis) – Pflicht, außer bei Funktionskonten
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
-    if (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d')
-        || trim((string) tsvp_post('strasse')) === '' || trim((string) tsvp_post('plz')) === '' || trim((string) tsvp_post('ort')) === '') {
+    if (($geb !== '' && (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d'))) || (!$funktionskonto && ($geb === ''
+        || trim((string) tsvp_post('strasse')) === '' || trim((string) tsvp_post('plz')) === '' || trim((string) tsvp_post('ort')) === ''))) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'person_angaben']);
     }
     $daten += [

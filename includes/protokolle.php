@@ -39,7 +39,7 @@ function tsvp_sitzung_personen($art)
 {
     global $wpdb;
     $rollen = $art === 'vorstand' ? "('vorstand')" : "('vorstand','abteilungsleiter')";
-    $rows = $wpdb->get_results('SELECT id, name, rolle, funktion, abteilung_id FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle IN $rollen ORDER BY FIELD(rolle,'vorstand','abteilungsleiter'), name");
+    $rows = $wpdb->get_results('SELECT id, name, rolle, funktion, abteilung_id FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN $rollen ORDER BY FIELD(rolle,'vorstand','abteilungsleiter'), name");
     $out = [];
     foreach ($rows as $r) {
         $out[] = ['id' => (int) $r->id, 'name' => $r->name, 'funktion' => tsvp_sitzung_funktion($r)];

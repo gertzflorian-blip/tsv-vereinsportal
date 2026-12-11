@@ -680,6 +680,14 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
+    // Funktionskonto: persönliche Angaben nicht verpflichtend
+    root.querySelectorAll('[data-funktionskonto]').forEach(function (c) {
+        var felder = c.form ? c.form.querySelectorAll('.tsvp-person-angaben input[name=geburtsdatum], .tsvp-person-angaben input[name=strasse], .tsvp-person-angaben input[name=plz], .tsvp-person-angaben input[name=ort]') : [];
+        function setzen() { felder.forEach(function (f) { f.required = !c.checked; }); }
+        c.addEventListener('change', setzen);
+        setzen();
+    });
+
     // Protokollbauer
     (function () {
         var f = root.querySelector('[data-pbau]');

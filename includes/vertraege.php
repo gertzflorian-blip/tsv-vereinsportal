@@ -511,7 +511,7 @@ function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
         ));
     }
     if (!$leute) {
-        $leute = $wpdb->get_results($wpdb->prepare("SELECT * FROM $ben WHERE aktiv = 1 AND rolle = 'vorstand' AND id <> %d", (int) $exclude_id));
+        $leute = $wpdb->get_results($wpdb->prepare("SELECT * FROM $ben WHERE aktiv = 1 AND funktionskonto = 0 AND rolle = 'vorstand' AND id <> %d", (int) $exclude_id));
     }
     return array_values(array_filter((array) $leute, function ($p) { return is_email($p->email); }));
 }

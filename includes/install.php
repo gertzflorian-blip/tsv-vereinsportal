@@ -36,6 +36,7 @@ function tsvp_install()
         fz_gesehen tinyint(1) NOT NULL DEFAULT 0,
         fz_am date NULL,
         fz_bis date NULL,
+        funktionskonto tinyint(1) NOT NULL DEFAULT 0,
         geburtsdatum date NULL,
         anrede varchar(10) NOT NULL DEFAULT '',
         strasse varchar(190) NOT NULL DEFAULT '',
