@@ -79,6 +79,7 @@ function tsvp_kategorien()
     return [
         'jahreshauptversammlung' => 'Jahreshauptversammlung',
         'vereinsratssitzung'     => 'Vereinsratssitzung',
+        'vorstandsentscheidung'  => 'Vorstandsentscheidungen',
     ];
 }
 

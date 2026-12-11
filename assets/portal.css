@@ -396,6 +396,9 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-kachel--vereinsratssitzung { border-left-color: var(--tsvp-accent-2); }
 .tsvp-kachel--vereinsratssitzung .tsvp-kachel__icon, .tsvp-doctitel--vereinsratssitzung .tsvp-kachel__icon { background: #dcf0fb; color: #0f6496; }
 .tsvp-kachel--vereinsratssitzung .tsvp-kachel__anzahl { color: #0f6496; }
+.tsvp-kachel--vorstandsentscheidung { border-left-color: #1a8a3a; }
+.tsvp-kachel--vorstandsentscheidung .tsvp-kachel__icon, .tsvp-doctitel--vorstandsentscheidung .tsvp-kachel__icon { background: #e3f4e8; color: #146c2e; }
+.tsvp-kachel--vorstandsentscheidung .tsvp-kachel__anzahl { color: #146c2e; }
 .tsvp-doctitel { display: flex; align-items: center; gap: .8rem; margin-bottom: .9rem; }
 .tsvp-doctitel .tsvp-kachel__icon { width: 46px; height: 46px; border-radius: 12px; }
 .tsvp .tsvp-doctitel h3 { font-size: 1.25rem; }

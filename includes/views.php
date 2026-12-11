@@ -1289,7 +1289,7 @@ function tsvp_view_dokumente($u)
     $docs = $wpdb->get_results('SELECT x.* FROM ' . tsvp_t('dokumente') . " x WHERE $where ORDER BY x.sitzung_datum DESC, x.created_at DESC LIMIT 500");
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Protokolle</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen – nur für Vorstand und Abteilungsleitungen.</p></div>
+        <div><h2>Protokolle</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen sowie Vorstandsentscheidungen – nur für Vorstand und Abteilungsleitungen.</p></div>
     </div>
 
 
@@ -1378,6 +1378,8 @@ function tsvp_kategorie_icon($kat)
         // Versammlung: Rednerpult mit Publikum
         'jahreshauptversammlung' => '<path d="M9 4h6v5H9z"/><path d="M12 9v4"/><path d="M8 13h8"/><circle cx="5" cy="17" r="1.6"/><circle cx="12" cy="17.5" r="1.6"/><circle cx="19" cy="17" r="1.6"/><path d="M2.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M9.5 22c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M16.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2"/>',
         // Sitzung: runder Tisch mit Stühlen
+        // Entscheidung: Dokument mit Haken
+        'vorstandsentscheidung'  => '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 14l2 2 4-4.5"/>',
         'vereinsratssitzung'     => '<ellipse cx="12" cy="12" rx="5" ry="3.5"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="3.8" cy="12" r="1.6"/><circle cx="20.2" cy="12" r="1.6"/><circle cx="6" cy="6.5" r="1.4"/><circle cx="18" cy="6.5" r="1.4"/>',
     ];
     $svg = $icons[$kat] ?? '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>';
@@ -1401,8 +1403,8 @@ function tsvp_dokument_kacheln($u, $kats)
         <a class="tsvp-kachel tsvp-kachel--<?php echo esc_attr($k); ?>" href="<?php echo tsvp_link(['bereich' => 'dokumente', 'kategorie' => $k]); ?>">
             <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($k); ?></span>
             <span class="tsvp-kachel__text">
-                <strong><?php echo str_replace(['Jahreshauptversammlung', 'Vereinsratssitzung'], ['Jahres&shy;haupt&shy;versammlung', 'Vereins&shy;rats&shy;sitzung'], esc_html($l)); ?></strong>
-                <span class="tsvp-kachel__anzahl"><?php echo $anzahl === 1 ? '1 Protokoll' : $anzahl . ' Protokolle'; ?></span>
+                <strong><?php echo str_replace(['Jahreshauptversammlung', 'Vereinsratssitzung', 'Vorstandsentscheidungen'], ['Jahres&shy;haupt&shy;versammlung', 'Vereins&shy;rats&shy;sitzung', 'Vorstands&shy;entscheidungen'], esc_html($l)); ?></strong>
+                <span class="tsvp-kachel__anzahl"><?php echo $k === 'vorstandsentscheidung' ? ($anzahl === 1 ? '1 Entscheidung' : $anzahl . ' Entscheidungen') : ($anzahl === 1 ? '1 Protokoll' : $anzahl . ' Protokolle'); ?></span>
                 <small><?php echo $letzte ? 'Letzte Sitzung: ' . esc_html(tsvp_datum_de($letzte)) : 'Noch nichts hochgeladen'; ?></small>
             </span>
             <span class="tsvp-kachel__pfeil" aria-hidden="true">›</span>

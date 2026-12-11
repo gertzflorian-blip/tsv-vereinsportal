@@ -189,7 +189,7 @@ function tsvp_view_hilfe($u)
         tsvp_hilfe_abschnitt('Hallen, Sperrungen und Protokolle', [
             ['Hallenplan', 'Unter <strong>„Hallen“</strong> siehst du alle Belegungen und Sperrungen. Darunter stehen alle kommenden Sperrungen mit den betroffenen Gruppen.'],
             ['Erinnerung', '<strong>7 Tage vor einer Sperrung</strong> bekommst du automatisch eine E-Mail mit den betroffenen TSV-Gruppen – Gruppen deiner Abteilung sind gelb markiert – und den weiteren kommenden Sperrungen als Info. Bitte gib das an deine Übungsleitungen weiter.'],
-            ['Protokolle', 'Unter <strong>„Protokolle“</strong> findest du die Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen.'],
+            ['Protokolle', 'Unter <strong>„Protokolle“</strong> findest du die Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen sowie Vorstandsentscheidungen.'],
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Eigene Abrechnungen und Anträge', [
@@ -281,7 +281,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Protokolle', [
-            ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung oder Vereinsratssitzung) wählen und die Datei anhängen.'],
+            ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung, Vereinsratssitzung oder Vorstandsentscheidungen) wählen und die Datei anhängen.'],
             ['Abteilungsleitungen informieren', 'Mit dem Haken <strong>„Alle Abteilungsleitungen per E-Mail informieren“</strong> (vorausgewählt) bekommen alle Abteilungsleitungen eine kurze E-Mail mit Link zum neuen Protokoll. Die Datei selbst bleibt geschützt im Portal.'],
             ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
         ], false, '', 'vorstand');
