@@ -1439,7 +1439,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen][hidden] { display: none; }
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] label { display: flex; align-items: center; gap: .3rem; margin: 0; font-size: .84rem; }
 .tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] input { width: 4.2rem; margin: 0; }
-.tsvp .tsvp-pbau__agrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .6rem; }
+.tsvp .tsvp-pbau__agrid { display: grid; grid-template-columns: minmax(0, 12rem); gap: .6rem; }
 .tsvp .tsvp-pbau__agrid label { margin: 0; font-size: .84rem; }
 .tsvp .tsvp-pbau__aufgabe textarea { margin: 0; }
 .tsvp .tsvp-pbau__agrid > * { margin: 0; }

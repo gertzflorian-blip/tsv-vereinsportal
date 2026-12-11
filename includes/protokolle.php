@@ -673,7 +673,7 @@ function tsvp_view_sitzung($u, $id)
             }
         } ?>
         <div class="tsvp-card">
-            <p>Das Protokoll ist abgeschlossen und liegt unter „Protokolle“. Aufgaben für Vorstandsmitglieder sind als ToDos angelegt.</p>
+            <p>Das Protokoll ist abgeschlossen und liegt unter „Protokolle“.</p>
             <div class="tsvp-actions">
                 <?php if (!empty($s->dokument_id)) : ?><a class="tsvp-btn tsvp-btn--primary" href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'dok', 'id' => (int) $s->dokument_id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?>
                 <?php if ($hat_vorlage) : ?>
@@ -773,7 +773,7 @@ function tsvp_view_sitzung($u, $id)
 
         <div class="tsvp-card tsvp-pbau__abschluss">
             <h3 class="tsvp-sec">Abschließen</h3>
-            <p class="tsvp-small tsvp-muted">Beim Abschließen werden Aufgaben für Vorstandsmitglieder als ToDo angelegt. Es werden dabei keine E-Mails verschickt – Protokoll und Aufgaben für Abteilungsleitungen schickst du danach selbst, wann du willst. Das Protokoll lässt sich nach dem Abschließen nicht mehr ändern.</p>
+            <p class="tsvp-small tsvp-muted">Beim Abschließen werden keine E-Mails verschickt und keine ToDos angelegt – das Protokoll schickst du danach selbst, wann du willst. Es lässt sich nach dem Abschließen nicht mehr ändern.</p>
             <div class="tsvp-pbau__knoepfe">
                 <button class="tsvp-btn" name="was" value="speichern">Entwurf speichern</button>
                 <button class="tsvp-btn" name="was" value="vorschau" formtarget="_blank">Vorschau (PDF)</button>
@@ -829,18 +829,8 @@ function tsvp_pbau_aufgabe($i, $k, $a, $personen)
     $a += ['text' => '', 'wer' => 0, 'bis' => '', 'todo' => 0, 'gemailt' => 0]; ?>
     <div class="tsvp-pbau__aufgabe" data-pbau-zeile>
         <div class="tsvp-pbau__zkopf"><strong>Aufgabe</strong><button type="button" class="tsvp-pbau__weg" data-pbau-weg aria-label="Aufgabe entfernen">×</button></div>
-        <textarea name="<?php echo $n; ?>[text]" rows="3" placeholder="Was ist zu tun?" maxlength="2000"><?php echo esc_textarea($a['text']); ?></textarea>
+        <textarea name="<?php echo $n; ?>[text]" rows="3" placeholder="Was ist zu tun – und von wem?" maxlength="2000"><?php echo esc_textarea($a['text']); ?></textarea>
         <div class="tsvp-pbau__agrid">
-            <label>Wer<select name="<?php echo $n; ?>[wer]">
-                <option value="0">– bitte wählen –</option>
-                <option value="al"<?php selected((string) $a['wer'], 'al'); ?>>Alle Abteilungsleitungen</option>
-                <optgroup label="Vorstand – bekommt ein ToDo">
-                    <?php foreach ($personen as $p) : if (empty($p['vorstand'])) { continue; } ?><option value="<?php echo (int) $p['id']; ?>"<?php selected((string) $a['wer'], (string) $p['id']); ?>><?php echo esc_html($p['name']); ?></option><?php endforeach; ?>
-                </optgroup>
-                <optgroup label="Abteilungsleitung – bekommt eine E-Mail">
-                    <?php foreach ($personen as $p) : if (!empty($p['vorstand'])) { continue; } ?><option value="<?php echo (int) $p['id']; ?>"<?php selected((string) $a['wer'], (string) $p['id']); ?>><?php echo esc_html($p['name'] . ' (' . $p['funktion'] . ')'); ?></option><?php endforeach; ?>
-                </optgroup>
-            </select></label>
             <label>Bis<input type="date" name="<?php echo $n; ?>[bis]" value="<?php echo esc_attr($a['bis']); ?>"></label>
         </div>
         <input type="hidden" name="<?php echo $n; ?>[todo]" value="<?php echo (int) $a['todo']; ?>">
