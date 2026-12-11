@@ -189,7 +189,7 @@ function tsvp_view_hilfe($u)
         tsvp_hilfe_abschnitt('Hallen, Sperrungen und Protokolle', [
             ['Hallenplan', 'Unter <strong>„Hallen“</strong> siehst du alle Belegungen und Sperrungen. Darunter stehen alle kommenden Sperrungen mit den betroffenen Gruppen.'],
             ['Erinnerung', '<strong>7 Tage vor einer Sperrung</strong> bekommst du automatisch eine E-Mail mit den betroffenen TSV-Gruppen – Gruppen deiner Abteilung sind gelb markiert – und den weiteren kommenden Sperrungen als Info. Bitte gib das an deine Übungsleitungen weiter.'],
-            ['Protokolle', 'Unter <strong>„Protokolle“</strong> findest du die Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen sowie Vorstandsentscheidungen.'],
+            ['Protokolle', 'Unter <strong>„Protokolle“</strong> findest du die Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen.'],
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Eigene Abrechnungen und Anträge', [
@@ -281,9 +281,9 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Protokolle', [
-            ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung, Vereinsratssitzung, Vorstandssitzung oder Vorstandsentscheidungen) wählen und die Datei anhängen.'],
+            ['Hochladen', 'Unter <strong>„Protokolle“</strong> → <strong>„+ Protokoll hochladen“</strong>, Titel eintragen, Kategorie (Jahreshauptversammlung, Vereinsratssitzung oder Vorstandssitzung) wählen und die Datei anhängen.'],
             ['Protokoll schreiben', 'Vorstand: Unter <strong>„Protokolle“</strong> → <strong>„+ Neues Protokoll“</strong> Art, Datum und Ort eintragen, Anwesenheit abhaken, Tagesordnungspunkte mit Notizen, <strong>Beschlüssen</strong> (einstimmig oder Ja/Nein/Enthaltung) und <strong>Aufgaben</strong> (wer, bis wann) erfassen. Zwischendurch <strong>„Entwurf speichern“</strong>, mit <strong>„Vorschau“</strong> das PDF ansehen.'],
-            ['Abschließen', 'Beim <strong>„Abschließen“</strong> entsteht das PDF im Briefbogen und landet unter „Protokolle“ – Vorstandssitzungen sieht nur der Vorstand, ihre Beschlüsse auf Wunsch zusätzlich die Abteilungsleitungen unter „Vorstandsentscheidungen“. Aufgaben werden als ToDos angelegt, auf Wunsch geht das PDF an alle Anwesenden. Mit hinterlegtem Geschäftspapier gibt es das Protokoll auch als Word-Datei.'],
+            ['Abschließen', 'Beim <strong>„Abschließen“</strong> entsteht das PDF im Briefbogen und landet unter „Protokolle“ – Vorstandssitzungen sieht nur der Vorstand. Aufgaben werden als ToDos angelegt, auf Wunsch geht das PDF an alle Anwesenden. Mit hinterlegtem Geschäftspapier gibt es das Protokoll auch als Word-Datei.'],
             ['Abteilungsleitungen informieren', 'Mit dem Haken <strong>„Alle Abteilungsleitungen per E-Mail informieren“</strong> (vorausgewählt) bekommen alle Abteilungsleitungen eine kurze E-Mail mit Link zum neuen Protokoll. Die Datei selbst bleibt geschützt im Portal.'],
             ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
         ], false, '', 'vorstand');

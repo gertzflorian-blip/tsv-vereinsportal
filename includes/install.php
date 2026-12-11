@@ -230,6 +230,9 @@ function tsvp_install()
         KEY kategorie (kategorie)
     ) $c;");
 
+    // Rubrik „Vorstandsentscheidungen“ entfällt – vorhandene Einträge zur Vorstandssitzung (Sichtbarkeit bleibt)
+    $wpdb->query("UPDATE " . tsvp_t('dokumente') . " SET kategorie = 'vorstandssitzung' WHERE kategorie = 'vorstandsentscheidung'");
+
     tsvp_private_dir();
 
     // Portal-Seite anlegen (bestehende Seiten werden nicht überschrieben).

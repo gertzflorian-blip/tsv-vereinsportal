@@ -399,9 +399,6 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-kachel--vorstandssitzung { border-left-color: #6a4ce2; }
 .tsvp-kachel--vorstandssitzung .tsvp-kachel__icon, .tsvp-doctitel--vorstandssitzung .tsvp-kachel__icon { background: #ece8fc; color: #4a32b0; }
 .tsvp-kachel--vorstandssitzung .tsvp-kachel__anzahl { color: #4a32b0; }
-.tsvp-kachel--vorstandsentscheidung { border-left-color: #1a8a3a; }
-.tsvp-kachel--vorstandsentscheidung .tsvp-kachel__icon, .tsvp-doctitel--vorstandsentscheidung .tsvp-kachel__icon { background: #e3f4e8; color: #146c2e; }
-.tsvp-kachel--vorstandsentscheidung .tsvp-kachel__anzahl { color: #146c2e; }
 .tsvp-doctitel { display: flex; align-items: center; gap: .8rem; margin-bottom: .9rem; }
 .tsvp-doctitel .tsvp-kachel__icon { width: 46px; height: 46px; border-radius: 12px; }
 .tsvp .tsvp-doctitel h3 { font-size: 1.25rem; }

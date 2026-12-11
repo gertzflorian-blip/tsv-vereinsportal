@@ -2,7 +2,7 @@
 /**
  * Protokollbauer: Sitzungen (Vorstand, Vereinsrat, Jahreshauptversammlung) im Portal protokollieren.
  * Entwurf speichern → Vorschau → Abschließen (PDF im Briefbogen unter „Protokolle“, Aufgaben als ToDos,
- * Beschlüsse der Vorstandssitzung zusätzlich unter „Vorstandsentscheidungen“, Mail an die Anwesenden).
+ * Mail an die Anwesenden).
  */
 
 if (!defined('ABSPATH')) {
@@ -242,12 +242,6 @@ function tsvp_sitzung_abschliessen($u, $s)
     $kat = tsvp_sitzung_arten()[$s->art][1];
     $sicht = $s->art === 'vorstand' ? 'vorstand' : 'leitung';
     $s->dokument_id = tsvp_protokoll_ablegen($u, $pdf, tsvp_sitzung_titel($s), $kat, $sicht, $s->datum, tsvp_protokoll_dateiname($s), 'Im Portal erstellt');
-    // 3) Beschlüsse der Vorstandssitzung zusätzlich unter „Vorstandsentscheidungen“ (Vorstand + Abteilungsleitungen)
-    $anz_b = array_sum(array_map(function ($t) { return count($t['b']); }, $s->tops));
-    if ($s->art === 'vorstand' && $anz_b && tsvp_post('beschluesse_teilen')) {
-        tsvp_protokoll_ablegen($u, tsvp_protokoll_pdf($s, true), 'Beschlüsse der Vorstandssitzung vom ' . tsvp_datum($s->datum), 'vorstandsentscheidung', 'leitung', $s->datum,
-            'Beschluesse_Vorstandssitzung_' . $s->datum, $anz_b . ($anz_b === 1 ? ' Beschluss' : ' Beschlüsse'));
-    }
     // 4) Abschließen
     $s->status = 'abgeschlossen';
     tsvp_sitzung_speichern_db($u, $s);
@@ -689,7 +683,6 @@ function tsvp_view_sitzung($u, $id)
 
         <div class="tsvp-card tsvp-pbau__abschluss">
             <h3 class="tsvp-sec">Abschließen</h3>
-            <label class="tsvp-check" data-pbau-nurvorstand<?php echo $s->art === 'vorstand' ? '' : ' hidden'; ?>><input type="checkbox" name="beschluesse_teilen" value="1" checked> Beschlüsse zusätzlich unter „Vorstandsentscheidungen“ ablegen (sehen auch die Abteilungsleitungen – das Protokoll selbst nur der Vorstand)</label>
             <label class="tsvp-check"><input type="checkbox" name="mailen" value="1" checked> Protokoll als PDF per E-Mail an alle Anwesenden schicken</label>
             <p class="tsvp-small tsvp-muted">Beim Abschließen werden alle Aufgaben mit zuständiger Person als ToDo angelegt. Danach lässt sich das Protokoll nicht mehr ändern.</p>
             <div class="tsvp-pbau__knoepfe">
