@@ -61,6 +61,13 @@ function tsvp_notice()
         'besch_keine_vorlage'  => ['err', 'Für diese Bescheinigung ist noch keine Vorlage hochgeladen.'],
         'besch_geloescht'      => ['ok', 'Eintrag gelöscht.'],
         'besch_nicht_mehr'     => ['err', 'Diese Person ist nicht mehr in der Mitgliederliste – die Bescheinigung kann nicht neu erstellt werden.'],
+        'sitzung_gespeichert'  => ['ok', 'Entwurf gespeichert.'],
+        'sitzung_geloescht'    => ['ok', 'Entwurf gelöscht.'],
+        'sitzung_fertig'       => ['warn', 'Dieses Protokoll ist bereits abgeschlossen.'],
+        'sitzung_unvollstaendig' => ['err', 'Zum Abschließen brauchen Datum und mindestens ein Tagesordnungspunkt.'],
+        'sitzung_keine_vorlage' => ['err', 'Für die Word-Datei bitte zuerst unter „Protokolle“ das Geschäftspapier hochladen.'],
+        'sitzung_vorlage_ok'   => ['ok', 'Geschäftspapier gespeichert.'],
+        'sitzung_abgeschlossen' => ['ok', 'Protokoll abgeschlossen und unter „Protokolle“ abgelegt. Aufgaben sind als ToDos angelegt.'],
         'besch_keine_art'      => ['err', 'Bitte mindestens eine Bescheinigung ankreuzen.'],
         'besch_kein_mitglied'  => ['err', 'Bitte ein Mitglied aus der Vorschlagsliste auswählen.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
@@ -375,6 +382,10 @@ function tsvp_view_app($u)
                 tsvp_view_hilfe($u);
                 break;
             case 'dokumente':
+                if (isset($_GET['sitzung']) && function_exists('tsvp_view_sitzung')) {
+                    tsvp_view_sitzung($u, $_GET['sitzung'] === 'neu' ? 'neu' : absint($_GET['sitzung']));
+                    break;
+                }
                 tsvp_view_dokumente($u);
                 break;
             case 'abteilungen':
@@ -1256,7 +1267,7 @@ function tsvp_dokument_item($u, $d, $mit_loeschen = true)
         ? '<span class="tsvp-doc__datum">Sitzung am ' . esc_html(tsvp_datum_de($d->sitzung_datum)) . '</span>'
         : 'hochgeladen am ' . esc_html(tsvp_datum_utc($d->created_at));
     $ts      = !empty($d->sitzung_datum) ? strtotime($d->sitzung_datum) : 0;
-    $kuerzel = ['jahreshauptversammlung' => 'JHV', 'vereinsratssitzung' => 'VR'][$d->kategorie] ?? tsvp_datei_typ($d->dateiname);
+    $kuerzel = ['jahreshauptversammlung' => 'JHV', 'vereinsratssitzung' => 'VR', 'vorstandssitzung' => 'VS'][$d->kategorie] ?? tsvp_datei_typ($d->dateiname);
     $meta    = tsvp_datei_typ($d->dateiname) . ', ' . size_format((int) $d->groesse);
     ?>
     <li class="tsvp-doc tsvp-doc--<?php echo esc_attr($d->kategorie); ?>">
@@ -1302,16 +1313,22 @@ function tsvp_view_dokumente($u)
     $docs = $wpdb->get_results('SELECT x.* FROM ' . tsvp_t('dokumente') . " x WHERE $where ORDER BY x.sitzung_datum DESC, x.created_at DESC LIMIT 500");
     ?>
     <div class="tsvp-pagehead">
-        <div><h2>Protokolle</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung und der Vereinsratssitzungen sowie Vorstandsentscheidungen – nur für Vorstand und Abteilungsleitungen.</p></div>
+        <div><h2>Protokolle</h2><p class="tsvp-muted">Protokolle der Jahreshauptversammlung, der Vereinsrats- und Vorstandssitzungen sowie Vorstandsentscheidungen – nur für Vorstand und Abteilungsleitungen (Vorstandssitzungen nur für den Vorstand).</p></div>
     </div>
 
 
     <?php
     // Startansicht: Kategorien als Kacheln.
     if (!isset($kats[$kat]) && $suche === '') {
+        if (function_exists('tsvp_protokoll_box')) {
+            tsvp_protokoll_box($u);
+        }
         tsvp_dokument_kacheln($u, $kats);
         tsvp_dokument_suche($kat, $suche);
         tsvp_dokument_upload($u, $kats, $kat, !$docs);
+        if (function_exists('tsvp_blanko_upload_box')) {
+            tsvp_blanko_upload_box($u);
+        }
         return;
     }
 
@@ -1352,14 +1369,14 @@ function tsvp_dokument_upload($u, $kats, $kat, $offen)
                 <div class="tsvp-grid">
                     <label>Titel<input type="text" name="titel" maxlength="190" required placeholder="z. B. Protokoll Jahreshauptversammlung 2026"></label>
                     <label>Kategorie<select name="kategorie">
-                        <?php foreach ($kats as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($k, $kat ?: 'jahreshauptversammlung'); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
+                        <?php foreach ($kats as $k => $l) : if ($k === 'vorstandssitzung' && !tsvp_is_vorstand($u)) { continue; } ?><option value="<?php echo esc_attr($k); ?>"<?php selected($k, $kat ?: 'jahreshauptversammlung'); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                     </select></label>
                 </div>
                 <div class="tsvp-grid">
                     <label>Datum der Sitzung<input type="date" name="sitzung_datum" required max="<?php echo esc_attr(current_time('Y-m-d')); ?>"></label>
                     <label>Kurzbeschreibung <small>optional</small><input type="text" name="beschreibung" maxlength="300"></label>
                 </div>
-                <p class="tsvp-small tsvp-muted">Sichtbar für Vorstand und Abteilungsleitungen.</p>
+                <p class="tsvp-small tsvp-muted">Sichtbar für Vorstand und Abteilungsleitungen<?php echo tsvp_is_vorstand($u) ? ' – Protokolle der Vorstandssitzung nur für den Vorstand' : ''; ?>.</p>
                 <label>Datei <small>PDF, Bilder, Office – max. 20 MB</small><input type="file" name="datei" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt"></label>
                 <label class="tsvp-check"><input type="checkbox" name="informieren" value="alle" checked> Alle Abteilungsleitungen per E-Mail informieren, dass es ein neues Protokoll gibt</label>
                 <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Hochladen</button></div>
@@ -1391,6 +1408,8 @@ function tsvp_kategorie_icon($kat)
         // Versammlung: Rednerpult mit Publikum
         'jahreshauptversammlung' => '<path d="M9 4h6v5H9z"/><path d="M12 9v4"/><path d="M8 13h8"/><circle cx="5" cy="17" r="1.6"/><circle cx="12" cy="17.5" r="1.6"/><circle cx="19" cy="17" r="1.6"/><path d="M2.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M9.5 22c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2M16.5 21.5c.4-1.4 1.4-2.2 2.5-2.2s2.1.8 2.5 2.2"/>',
         // Sitzung: runder Tisch mit Stühlen
+        // Vorstandssitzung: Tisch mit wenigen Stühlen
+        'vorstandssitzung'       => '<rect x="6" y="9" width="12" height="6" rx="1.5"/><circle cx="9" cy="5.5" r="1.6"/><circle cx="15" cy="5.5" r="1.6"/><circle cx="9" cy="18.5" r="1.6"/><circle cx="15" cy="18.5" r="1.6"/>',
         // Entscheidung: Dokument mit Haken
         'vorstandsentscheidung'  => '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 14l2 2 4-4.5"/>',
         'vereinsratssitzung'     => '<ellipse cx="12" cy="12" rx="5" ry="3.5"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="3.8" cy="12" r="1.6"/><circle cx="20.2" cy="12" r="1.6"/><circle cx="6" cy="6.5" r="1.4"/><circle cx="18" cy="6.5" r="1.4"/>',
@@ -1416,7 +1435,7 @@ function tsvp_dokument_kacheln($u, $kats)
         <a class="tsvp-kachel tsvp-kachel--<?php echo esc_attr($k); ?>" href="<?php echo tsvp_link(['bereich' => 'dokumente', 'kategorie' => $k]); ?>">
             <span class="tsvp-kachel__icon"><?php echo tsvp_kategorie_icon($k); ?></span>
             <span class="tsvp-kachel__text">
-                <strong><?php echo str_replace(['Jahreshauptversammlung', 'Vereinsratssitzung', 'Vorstandsentscheidungen'], ['Jahres&shy;haupt&shy;versammlung', 'Vereins&shy;rats&shy;sitzung', 'Vorstands&shy;entscheidungen'], esc_html($l)); ?></strong>
+                <strong><?php echo str_replace(['Jahreshauptversammlung', 'Vereinsratssitzung', 'Vorstandsentscheidungen', 'Vorstandssitzung'], ['Jahres&shy;haupt&shy;versammlung', 'Vereins&shy;rats&shy;sitzung', 'Vorstands&shy;entscheidungen', 'Vorstands&shy;sitzung'], esc_html($l)); ?></strong>
                 <span class="tsvp-kachel__anzahl"><?php echo $k === 'vorstandsentscheidung' ? ($anzahl === 1 ? '1 Entscheidung' : $anzahl . ' Entscheidungen') : ($anzahl === 1 ? '1 Protokoll' : $anzahl . ' Protokolle'); ?></span>
                 <small><?php echo $letzte ? 'Letzte Sitzung: ' . esc_html(tsvp_datum_de($letzte)) : 'Noch nichts hochgeladen'; ?></small>
             </span>

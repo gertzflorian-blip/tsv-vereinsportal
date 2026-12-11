@@ -188,6 +188,30 @@ function tsvp_install()
         KEY status (status)
     ) $c;");
 
+    dbDelta("CREATE TABLE " . tsvp_t('sitzungen') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        art varchar(20) NOT NULL DEFAULT 'vorstand',
+        datum date NULL,
+        beginn varchar(5) NOT NULL DEFAULT '',
+        ende varchar(5) NOT NULL DEFAULT '',
+        ort varchar(190) NOT NULL DEFAULT '',
+        leitung varchar(190) NOT NULL DEFAULT '',
+        protokoll varchar(190) NOT NULL DEFAULT '',
+        gaeste text NULL,
+        mitglieder_anzahl int(10) unsigned NOT NULL DEFAULT 0,
+        beschlussfaehig tinyint(1) NOT NULL DEFAULT 1,
+        teilnehmer longtext NULL,
+        tops longtext NULL,
+        status varchar(20) NOT NULL DEFAULT 'entwurf',
+        dokument_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        erstellt_von bigint(20) unsigned NOT NULL DEFAULT 0,
+        created_at datetime NOT NULL,
+        geaendert_am datetime NULL,
+        abgeschlossen_am datetime NULL,
+        PRIMARY KEY  (id),
+        KEY status (status)
+    ) $c;");
+
     dbDelta("CREATE TABLE " . tsvp_t('dokumente') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         titel varchar(190) NOT NULL,

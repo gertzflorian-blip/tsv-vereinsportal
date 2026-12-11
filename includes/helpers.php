@@ -79,6 +79,7 @@ function tsvp_kategorien()
     return [
         'jahreshauptversammlung' => 'Jahreshauptversammlung',
         'vereinsratssitzung'     => 'Vereinsratssitzung',
+        'vorstandssitzung'       => 'Vorstandssitzung',
         'vorstandsentscheidung'  => 'Vorstandsentscheidungen',
     ];
 }
@@ -313,7 +314,11 @@ function tsvp_scope_sql($u)
 
 function tsvp_dokument_scope_sql($u)
 {
-    return tsvp_darf_dokumente($u) ? '1=1' : '1=0';
+    if (!tsvp_darf_dokumente($u)) {
+        return '1=0';
+    }
+    // Dokumente mit Sichtbarkeit „vorstand“ (z. B. Protokolle der Vorstandssitzung) nur für den Vorstand
+    return tsvp_is_vorstand($u) && !tsvp_in_ansicht($u) ? '1=1' : "x.sichtbarkeit <> 'vorstand'";
 }
 
 /* ------------------------------------------------------------------ */
@@ -334,6 +339,9 @@ function tsvp_kann_sehen($u, $row)
 function tsvp_kann_dokument_sehen($u, $row)
 {
     if (!$u || !$row) {
+        return false;
+    }
+    if (($row->sichtbarkeit ?? '') === 'vorstand' && (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u))) {
         return false;
     }
     return tsvp_darf_dokumente($u);

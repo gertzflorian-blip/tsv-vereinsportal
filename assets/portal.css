@@ -396,6 +396,9 @@ a.tsvp-stat:hover { border-color: var(--tsvp-accent); }
 .tsvp-kachel--vereinsratssitzung { border-left-color: var(--tsvp-accent-2); }
 .tsvp-kachel--vereinsratssitzung .tsvp-kachel__icon, .tsvp-doctitel--vereinsratssitzung .tsvp-kachel__icon { background: #dcf0fb; color: #0f6496; }
 .tsvp-kachel--vereinsratssitzung .tsvp-kachel__anzahl { color: #0f6496; }
+.tsvp-kachel--vorstandssitzung { border-left-color: #6a4ce2; }
+.tsvp-kachel--vorstandssitzung .tsvp-kachel__icon, .tsvp-doctitel--vorstandssitzung .tsvp-kachel__icon { background: #ece8fc; color: #4a32b0; }
+.tsvp-kachel--vorstandssitzung .tsvp-kachel__anzahl { color: #4a32b0; }
 .tsvp-kachel--vorstandsentscheidung { border-left-color: #1a8a3a; }
 .tsvp-kachel--vorstandsentscheidung .tsvp-kachel__icon, .tsvp-doctitel--vorstandsentscheidung .tsvp-kachel__icon { background: #e3f4e8; color: #146c2e; }
 .tsvp-kachel--vorstandsentscheidung .tsvp-kachel__anzahl { color: #146c2e; }
@@ -1390,3 +1393,71 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-mst .tsvp-aufst__zeile { grid-template-columns: minmax(90px, 150px) 1fr 3.6rem; }
 .tsvp .tsvp-mst .tsvp-aufst__zeile > strong { text-align: right; white-space: nowrap; }
 .tsvp .tsvp-nav a[target="_blank"] .tsvp-nav__lang::after, .tsvp .tsvp-nav__panel a[target="_blank"] span::after { content: " ↗"; font-size: .8em; color: var(--tsvp-muted); }
+
+/* Protokollbauer */
+.tsvp .tsvp-pbau { margin-bottom: 1.25rem; }
+.tsvp .tsvp-pbau__kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.tsvp .tsvp-pbau__kopf h3 { margin: 0 0 .2rem; }
+.tsvp .tsvp-pbau__kopf p { margin: 0; max-width: 40rem; }
+.tsvp .tsvp-pbau__kopf .tsvp-btn { margin: 0; }
+.tsvp .tsvp-pbau__liste { list-style: none; margin: 1rem 0 0; padding: 0; }
+.tsvp .tsvp-pbau__liste li { margin: 0; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-pbau__liste a { display: flex; align-items: center; gap: .7rem; padding: .65rem 0; color: inherit; text-decoration: none; flex-wrap: wrap; }
+.tsvp .tsvp-pbau__liste a:hover strong { color: var(--tsvp-primary, #2b5aa8); }
+.tsvp .tsvp-pbau__liste small { margin-left: auto; }
+.tsvp .tsvp-pbau-form > .tsvp-card { margin-bottom: 1rem; }
+.tsvp .tsvp-pbau__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.tsvp .tsvp-pbau__grid label { margin: 0; }
+.tsvp .tsvp-pbau__grid .is-breit { grid-column: span 2; }
+.tsvp .tsvp-pbau__personen { display: grid; gap: 0; margin-bottom: 1rem; border: 1px solid var(--tsvp-line); border-radius: 10px; overflow: hidden; }
+.tsvp .tsvp-pbau__person { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem .85rem; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-pbau__person:first-child { border-top: 0; }
+.tsvp .tsvp-pbau__person > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-pbau__person small { color: var(--tsvp-muted); font-size: .8rem; }
+.tsvp .tsvp-pbau__wahl { display: inline-flex; border: 1px solid var(--tsvp-line); border-radius: 8px; overflow: hidden; flex: none; }
+.tsvp .tsvp-pbau__wahl label { margin: 0; padding: .35rem .7rem; font-size: .84rem; cursor: pointer; border-left: 1px solid var(--tsvp-line); display: flex; align-items: center; gap: .3rem; }
+.tsvp .tsvp-pbau__wahl label:first-child { border-left: 0; }
+.tsvp .tsvp-pbau__wahl input { position: absolute; opacity: 0; pointer-events: none; }
+.tsvp .tsvp-pbau__wahl label:has(input:checked) { background: #e8f1fd; color: #143a73; font-weight: 600; }
+.tsvp .tsvp-pbau__wahl label:has(input[value=anwesend]:checked) { background: #e3f4e8; color: #146c2e; }
+.tsvp .tsvp-pbau__wahl label:has(input[value=fehlt]:checked) { background: #f3f4f6; color: #555; }
+.tsvp .tsvp-pbau__top { border: 1px solid var(--tsvp-line); border-radius: 10px; padding: .85rem; margin-bottom: .8rem; display: grid; gap: .6rem; background: #fbfcfe; }
+.tsvp .tsvp-pbau__tkopf { display: flex; align-items: center; gap: .6rem; }
+.tsvp .tsvp-pbau__tkopf input { flex: 1; margin: 0; font-weight: 600; }
+.tsvp .tsvp-pbau__nr { flex: none; font-weight: 700; color: #1d3f7c; font-size: .9rem; min-width: 3.4rem; }
+.tsvp .tsvp-pbau__top textarea { margin: 0; }
+.tsvp .tsvp-pbau__weg { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--tsvp-line); background: #fff; cursor: pointer; font-size: 16px; line-height: 1; color: #777; padding: 0; }
+.tsvp .tsvp-pbau__weg:hover { background: #fdecea; color: #b42318; border-color: #f4c7c3; }
+.tsvp .tsvp-pbau__beschluss, .tsvp .tsvp-pbau__aufgabe { display: grid; gap: .45rem; padding: .65rem .75rem; border-radius: 8px; background: #fff; border: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-pbau__beschluss { border-left: 4px solid #1a8a3a; }
+.tsvp .tsvp-pbau__aufgabe { border-left: 4px solid #e0661f; }
+.tsvp .tsvp-pbau__beschluss + .tsvp-pbau__beschluss, .tsvp .tsvp-pbau__aufgabe + .tsvp-pbau__aufgabe { margin-top: .5rem; }
+.tsvp .tsvp-pbau__zkopf { display: flex; align-items: center; justify-content: space-between; font-size: .84rem; }
+.tsvp .tsvp-pbau__beschluss .tsvp-pbau__zkopf strong { color: #146c2e; }
+.tsvp .tsvp-pbau__aufgabe .tsvp-pbau__zkopf strong { color: #a8480f; }
+.tsvp .tsvp-pbau__beschluss textarea { margin: 0; }
+.tsvp .tsvp-pbau__stimmen { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.tsvp .tsvp-pbau__stimmen .tsvp-check { margin: 0; }
+.tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] { display: inline-flex; gap: .6rem; }
+.tsvp .tsvp-pbau__stimmen [data-pbau-zahlen][hidden] { display: none; }
+.tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] label { display: flex; align-items: center; gap: .3rem; margin: 0; font-size: .84rem; }
+.tsvp .tsvp-pbau__stimmen [data-pbau-zahlen] input { width: 4.2rem; margin: 0; }
+.tsvp .tsvp-pbau__agrid { display: grid; grid-template-columns: minmax(0, 1fr) 12rem 10rem; gap: .5rem; }
+.tsvp .tsvp-pbau__agrid > * { margin: 0; }
+.tsvp .tsvp-pbau__plus { display: flex; gap: .5rem; }
+.tsvp .tsvp-pbau__plus .tsvp-btn { margin: 0; }
+.tsvp .tsvp-pbau__knoepfe { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+.tsvp .tsvp-pbau__knoepfe .tsvp-btn { margin: 0; }
+.tsvp .tsvp-pbau__abschluss .tsvp-check { margin: 0 0 .5rem; }
+.tsvp .tsvp-pbau__grid + .tsvp-check { margin-top: .8rem; }
+.tsvp .tsvp-pbau__loeschen { margin: .5rem 0 1.5rem; text-align: right; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-pbau__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tsvp .tsvp-pbau__person { flex-direction: column; align-items: stretch; gap: .4rem; }
+    .tsvp .tsvp-pbau__wahl label { flex: 1; justify-content: center; }
+    .tsvp .tsvp-pbau__agrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .tsvp .tsvp-pbau__agrid > input[type=text] { grid-column: 1 / -1; }
+    .tsvp .tsvp-pbau__knoepfe .tsvp-btn { flex: 1 1 45%; }
+    .tsvp .tsvp-pbau__tkopf { flex-wrap: wrap; justify-content: space-between; }
+    .tsvp .tsvp-pbau__tkopf input { order: 3; flex: 1 1 100%; }
+}

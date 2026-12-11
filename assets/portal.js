@@ -680,6 +680,94 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
+    // Protokollbauer
+    (function () {
+        var f = root.querySelector('[data-pbau]');
+        if (!f) return;
+        var tops = f.querySelector('[data-pbau-tops]');
+        var vorlage = function (sel) { var t = f.querySelector(sel); return t ? t.innerHTML : ''; };
+        var neuKey = function () { return 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1000); };
+        var geaendert = false;
+        function nummern() {
+            tops.querySelectorAll('[data-pbau-top]').forEach(function (t, i) {
+                var nr = t.querySelector('[data-pbau-nr]');
+                if (nr) nr.textContent = 'TOP ' + (i + 1);
+            });
+        }
+        function einhaengen(wurzel) {
+            wurzel.querySelectorAll('[data-pbau-einstimmig]').forEach(function (c) {
+                if (c.dataset.ok) return; c.dataset.ok = 1;
+                c.addEventListener('change', function () {
+                    var z = c.closest('[data-pbau-zeile]').querySelector('[data-pbau-zahlen]');
+                    if (z) z.hidden = c.checked;
+                });
+            });
+        }
+        f.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b || !f.contains(b)) return;
+            if (b.hasAttribute('data-pbau-top-neu')) {
+                var d = document.createElement('div');
+                d.innerHTML = vorlage('[data-pbau-vorlage-top]').split('__T__').join(neuKey()).trim();
+                var top = d.firstElementChild;
+                tops.appendChild(top);
+                einhaengen(top);
+                nummern();
+                var inp = top.querySelector('input[type=text]');
+                if (inp) inp.focus();
+                geaendert = true;
+            } else if (b.hasAttribute('data-pbau-b-neu') || b.hasAttribute('data-pbau-a-neu')) {
+                var t = b.closest('[data-pbau-top]');
+                var istB = b.hasAttribute('data-pbau-b-neu');
+                var html = vorlage(istB ? '[data-pbau-vorlage-b]' : '[data-pbau-vorlage-a]').split('__T__').join(t.getAttribute('data-key')).split(istB ? '__B__' : '__A__').join(neuKey());
+                var d2 = document.createElement('div');
+                d2.innerHTML = html.trim();
+                var zeile = d2.firstElementChild;
+                t.querySelector(istB ? '[data-pbau-bs]' : '[data-pbau-as]').appendChild(zeile);
+                einhaengen(zeile);
+                var ta = zeile.querySelector('textarea, input[type=text]');
+                if (ta) ta.focus();
+                geaendert = true;
+            } else if (b.hasAttribute('data-pbau-weg')) {
+                var ziel = b.closest('[data-pbau-zeile]') || b.closest('[data-pbau-top]');
+                var voll = Array.prototype.some.call(ziel.querySelectorAll('input[type=text], textarea'), function (x) { return x.value.trim() !== ''; });
+                if (voll && !window.confirm('Diesen Eintrag mit Inhalt entfernen?')) return;
+                ziel.remove();
+                nummern();
+                geaendert = true;
+            } else if (b.hasAttribute('data-pbau-abschliessen')) {
+                if (!window.confirm('Protokoll jetzt abschließen?\n\nEs wird als PDF unter „Protokolle“ abgelegt, Aufgaben werden als ToDos angelegt. Danach lässt es sich nicht mehr ändern.')) { e.preventDefault(); return; }
+            }
+        });
+        // Anwesenheit zählen
+        var zaehler = f.querySelector('[data-pbau-zaehler]');
+        function zaehlen() {
+            var alle = f.querySelectorAll('.tsvp-pbau__person').length;
+            var an = f.querySelectorAll('[data-pbau-teil][value=anwesend]:checked').length;
+            if (zaehler) zaehler.textContent = '· ' + an + ' von ' + alle + ' anwesend';
+        }
+        f.querySelectorAll('[data-pbau-teil]').forEach(function (r) { r.addEventListener('change', zaehlen); });
+        zaehlen();
+        // Art: Zusatzfelder
+        var art = f.querySelector('[data-pbau-art]');
+        function artZeigen() {
+            f.querySelectorAll('[data-pbau-jhv]').forEach(function (x) { x.hidden = art.value !== 'jhv'; });
+            f.querySelectorAll('[data-pbau-nurvorstand]').forEach(function (x) { x.hidden = art.value !== 'vorstand'; });
+        }
+        art.addEventListener('change', artZeigen);
+        artZeigen();
+        einhaengen(f);
+        nummern();
+        // Ungespeicherte Änderungen nicht verlieren
+        f.addEventListener('input', function () { geaendert = true; });
+        f.addEventListener('submit', function (e) {
+            var was = e.submitter ? e.submitter.value : '';
+            if (was !== 'vorschau' && was !== 'word') geaendert = false;
+            f.target = (was === 'vorschau' || was === 'word') ? '_blank' : '';
+        });
+        window.addEventListener('beforeunload', function (e) { if (geaendert) { e.preventDefault(); e.returnValue = ''; } });
+    })();
+
     // Startseite: Auswertungen einklappbar (Kennzahlen bleiben sichtbar, Grafiken klappen); Zustand merken
     root.querySelectorAll('.tsvp-klapp[data-klapp]').forEach(function (k) {
         var key = 'tsvp-klapp-' + k.getAttribute('data-klapp');

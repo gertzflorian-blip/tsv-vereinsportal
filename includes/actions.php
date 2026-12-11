@@ -69,7 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
-        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'fz_todo_erstellen', 'vertrag_erinnern',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'fz_todo_erstellen', 'sitzung_speichern', 'sitzung_loeschen', 'sitzung_word', 'blanko_vorlage', 'vertrag_erinnern',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -680,8 +680,11 @@ function tsvp_action_dokument_hochladen($u)
     if (!$d || $d->format('Y-m-d') !== $sitzung) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'sitzung_datum']);
     }
-    // Protokolle sehen immer Vorstand und Abteilungsleitungen.
-    $sicht     = 'leitung';
+    // Protokolle sehen Vorstand und Abteilungsleitungen – Protokolle der Vorstandssitzung nur der Vorstand.
+    if ($kategorie === 'vorstandssitzung' && !tsvp_is_vorstand($u)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
+    }
+    $sicht     = $kategorie === 'vorstandssitzung' ? 'vorstand' : 'leitung';
     $abteilung = 0;
 
     $datei = tsvp_store_upload($_FILES['datei'] ?? null);

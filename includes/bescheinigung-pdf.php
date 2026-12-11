@@ -60,7 +60,7 @@ function tsvp_besch_fusszeile()
         return $gespeichert;
     }
     $zeilen = [];
-    foreach (['fz', 'mitglied'] as $art) {
+    foreach (['blanko', 'fz', 'mitglied'] as $art) { // Blanko-Geschäftspapier zuerst
         $pfad = tsvp_besch_vorlage_pfad($art);
         if (!is_file($pfad) || !class_exists('ZipArchive')) {
             continue;
@@ -124,52 +124,7 @@ function tsvp_besch_pdf($art, $personen)
 
     foreach ($personen as $w) {
         $pdf->AddPage();
-        // --- Briefbogen ---
-        $pdf->Image($img . 'seitenleiste.png', 152, 0, 47, 238);
-        $pdf->Image($img . 'logo.png', 161, 10, 29);          // farbiges Wappen oben
-        $pdf->Image($img . 'logo-grau.png', 157, 180, 37);    // graues Wappen unten
-        $pdf->Image($img . 'sportarten.png', $L, 12, 125);
-        $pdf->SetTextColor(...$grau);
-        $pdf->SetFont('Helvetica', 'B', 16);
-        $pdf->SetXY($L, 28);
-        $pdf->Cell($B, 8, tsvp_pdf_t('Tradition seit 1913'));
-        // Kontakt in der Seitenleiste
-        $pdf->SetTextColor(...$blau);
-        $pdf->SetFont('Helvetica', 'B', 8.5);
-        $pdf->SetXY(155, 60);
-        $pdf->Cell(42, 4, tsvp_pdf_t('TSV Much 1913 e.V.'));
-        $pdf->SetFont('Helvetica', '', 7.5);
-        $pdf->SetTextColor(...$text);
-        $y = 68;
-        foreach (['Oberheiden 1D', '53804 Much', '', 'Tel.: 01577 / 0385744', '', 'info@tsv-much.de', 'https://tsv-much.de/'] as $z) {
-            $pdf->SetXY(155, $y);
-            $pdf->Cell(42, 4, tsvp_pdf_t($z));
-            $y += $z === '' ? 3 : 4.5;
-        }
-        // Fußzeile
-        if ($fuss) {
-            $pdf->SetTextColor(...$text);
-            $pdf->SetY(258);
-            foreach ($fuss as $i => $z) {
-                if (strpos($z, 'Bankverbindung:') === 0) {
-                    $pdf->SetFont('Helvetica', 'B', 7);
-                    $breite = $pdf->GetStringWidth('Bankverbindung: ');
-                    $pdf->SetFont('Helvetica', '', 7);
-                    $rest = substr($z, strlen('Bankverbindung: '));
-                    $gesamt = $breite + $pdf->GetStringWidth(tsvp_pdf_t($rest));
-                    $x = (210 - $gesamt) / 2;
-                    $pdf->SetXY($x, $pdf->GetY());
-                    $pdf->SetFont('Helvetica', 'B', 7);
-                    $pdf->Cell($breite, 3.6, 'Bankverbindung: ');
-                    $pdf->SetFont('Helvetica', '', 7);
-                    $pdf->Cell(0, 3.6, tsvp_pdf_t($rest), 0, 1);
-                } else {
-                    $pdf->SetFont('Helvetica', '', 7);
-                    $pdf->SetX(18);
-                    $pdf->MultiCell(174, 3.6, tsvp_pdf_t($z), 0, 'C');
-                }
-            }
-        }
+        tsvp_briefbogen_zeichnen($pdf, $fuss);
 
         // --- Inhalt ---
         $pdf->SetTextColor(...$text);
@@ -255,4 +210,62 @@ function tsvp_besch_pdf($art, $personen)
         $pdf->Cell($B, $zeile, tsvp_pdf_t('Geschäftsführer TSV Much 1913 e.V.'), 0, 1);
     }
     return $pdf->Output('S');
+}
+
+/** Vereins-Briefbogen (Seitenleiste, Wappen, Sportarten, Kontakt, Fußzeile) auf die aktuelle Seite zeichnen. */
+function tsvp_briefbogen_zeichnen($pdf, $fuss = null)
+{
+    $img  = TSVP_DIR . 'assets/bescheinigung/';
+    $fuss = $fuss ?? tsvp_besch_fusszeile();
+    $blau = [29, 63, 124];
+    $text = [27, 39, 51];
+    $grau = [140, 148, 158];
+    $L = 20;
+    $B = 125;
+    // --- Briefbogen ---
+    $pdf->Image($img . 'seitenleiste.png', 152, 0, 47, 238);
+    $pdf->Image($img . 'logo.png', 161, 10, 29);      // farbiges Wappen oben
+    $pdf->Image($img . 'logo-grau.png', 157, 180, 37);    // graues Wappen unten
+    $pdf->Image($img . 'sportarten.png', $L, 12, 125);
+    $pdf->SetTextColor(...$grau);
+    $pdf->SetFont('Helvetica', 'B', 16);
+    $pdf->SetXY($L, 28);
+    $pdf->Cell($B, 8, tsvp_pdf_t('Tradition seit 1913'));
+    // Kontakt in der Seitenleiste
+    $pdf->SetTextColor(...$blau);
+    $pdf->SetFont('Helvetica', 'B', 8.5);
+    $pdf->SetXY(155, 60);
+    $pdf->Cell(42, 4, tsvp_pdf_t('TSV Much 1913 e.V.'));
+    $pdf->SetFont('Helvetica', '', 7.5);
+    $pdf->SetTextColor(...$text);
+    $y = 68;
+    foreach (['Oberheiden 1D', '53804 Much', '', 'Tel.: 01577 / 0385744', '', 'info@tsv-much.de', 'https://tsv-much.de/'] as $z) {
+        $pdf->SetXY(155, $y);
+        $pdf->Cell(42, 4, tsvp_pdf_t($z));
+        $y += $z === '' ? 3 : 4.5;
+    }
+    // Fußzeile
+    if ($fuss) {
+        $pdf->SetTextColor(...$text);
+        $pdf->SetY(258);
+        foreach ($fuss as $i => $z) {
+        if (strpos($z, 'Bankverbindung:') === 0) {
+            $pdf->SetFont('Helvetica', 'B', 7);
+            $breite = $pdf->GetStringWidth('Bankverbindung: ');
+            $pdf->SetFont('Helvetica', '', 7);
+            $rest = substr($z, strlen('Bankverbindung: '));
+            $gesamt = $breite + $pdf->GetStringWidth(tsvp_pdf_t($rest));
+            $x = (210 - $gesamt) / 2;
+            $pdf->SetXY($x, $pdf->GetY());
+            $pdf->SetFont('Helvetica', 'B', 7);
+            $pdf->Cell($breite, 3.6, 'Bankverbindung: ');
+            $pdf->SetFont('Helvetica', '', 7);
+            $pdf->Cell(0, 3.6, tsvp_pdf_t($rest), 0, 1);
+        } else {
+            $pdf->SetFont('Helvetica', '', 7);
+            $pdf->SetX(18);
+            $pdf->MultiCell(174, 3.6, tsvp_pdf_t($z), 0, 'C');
+        }
+        }
+    }
 }
