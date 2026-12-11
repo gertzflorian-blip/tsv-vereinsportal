@@ -676,6 +676,8 @@ function tsvp_view_sitzung($u, $id)
             <p>Das Protokoll ist abgeschlossen und liegt unter „Protokolle“.</p>
             <div class="tsvp-actions">
                 <?php if (!empty($s->dokument_id)) : ?><a class="tsvp-btn tsvp-btn--primary" href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'dok', 'id' => (int) $s->dokument_id], tsvp_page_url())); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?>
+                <form method="post" class="tsvp-form--inline"><?php tsvp_form_fields('sitzung_pdf_neu'); ?><input type="hidden" name="id" value="<?php echo (int) $s->id; ?>">
+                    <button class="tsvp-btn" data-confirm="PDF mit der aktuellen Vorlage neu erzeugen? Die abgelegte Datei wird ersetzt.">PDF neu erzeugen</button></form>
                 <?php if ($hat_vorlage) : ?>
                 <form method="post" class="tsvp-form--inline" target="_blank"><?php tsvp_form_fields('sitzung_word'); ?><input type="hidden" name="id" value="<?php echo (int) $s->id; ?>"><button class="tsvp-btn">Als Word herunterladen</button></form>
                 <?php endif; ?>
@@ -929,6 +931,28 @@ function tsvp_pbau_protokoll_mailen($s, $pdf)
 }
 
 /** Abgeschlossenes Protokoll: Protokoll oder einzelne Aufgabe jetzt verschicken. */
+/** Abgelegtes Protokoll-PDF mit der aktuellen Vorlage neu erzeugen (gleicher Eintrag unter „Protokolle“). */
+function tsvp_action_sitzung_pdf_neu($u)
+{
+    global $wpdb;
+    $s = tsvp_sitzung_get(absint(tsvp_post('id')));
+    if (!tsvp_darf_protokoll_schreiben($u) || !$s || $s->status !== 'abgeschlossen') {
+        tsvp_redirect(['bereich' => 'dokumente', 'tsvp_msg' => 'keine_rechte']);
+    }
+    $pdf = tsvp_protokoll_pdf($s);
+    $dok = $s->dokument_id ? $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . tsvp_t('dokumente') . ' WHERE id = %d', (int) $s->dokument_id)) : null;
+    if ($dok && $dok->datei && strpos($dok->datei, '/') === false) {
+        file_put_contents(trailingslashit(tsvp_private_dir()) . $dok->datei, $pdf);
+        $wpdb->update(tsvp_t('dokumente'), ['groesse' => strlen($pdf), 'dateiname' => sanitize_file_name(tsvp_protokoll_dateiname($s) . '.pdf')], ['id' => (int) $dok->id]);
+    } else {
+        $kat = tsvp_sitzung_arten()[$s->art][1];
+        $sicht = $s->art === 'vorstand' ? 'vorstand' : 'leitung';
+        $id = tsvp_protokoll_ablegen($u, $pdf, tsvp_sitzung_titel($s), $kat, $sicht, $s->datum, tsvp_protokoll_dateiname($s), 'Im Portal erstellt');
+        $wpdb->update(tsvp_t('sitzungen'), ['dokument_id' => $id], ['id' => $s->id]);
+    }
+    tsvp_redirect(['bereich' => 'dokumente', 'sitzung' => $s->id, 'tsvp_msg' => 'sitzung_pdf_neu']);
+}
+
 function tsvp_action_sitzung_versenden($u)
 {
     global $wpdb;
