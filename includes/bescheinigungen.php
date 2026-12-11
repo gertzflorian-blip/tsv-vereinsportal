@@ -145,7 +145,7 @@ function tsvp_action_mitglieder_import($u)
         'nr' => $sp(['nr.', 'mitgliedsnr.', 'mitgliedsnummer']), 'nachname' => $sp('nachname'), 'vorname' => $sp('vorname'),
         'geb' => $sp(['geburtstag', 'geburtsdatum']), 'strasse' => $sp(['straße', 'strasse', 'strasse & hausnr.']),
         'plz' => $sp('plz'), 'ort' => $sp('ort'), 'ebene' => $sp('ebene 1'), 'bis' => $sp('mitglied bis'),
-        'email' => $sp(['e-mail', 'email']),
+        'email' => $sp(['e-mail', 'email']), 'erstellt' => $sp(['erstellt am', 'eintritt', 'eintrittsdatum', 'mitglied seit']),
     ];
     if ($c['nachname'] === null || $c['vorname'] === null) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_import_spalten']);
@@ -173,6 +173,9 @@ function tsvp_action_mitglieder_import($u)
         $n++;
     }
     update_option('tsvp_mitglieder_stand', ['am' => current_time('mysql'), 'anzahl' => $n, 'von' => $u->name], false);
+    if (function_exists('tsvp_mst_speichern')) {
+        tsvp_mst_speichern(tsvp_mst_berechnen($zeilen, $c)); // nur Zahlen, für die Startseite
+    }
     tsvp_mitglieder_todo_erledigen($u);
     tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_import_ok', 'n' => $n]);
 }

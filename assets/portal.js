@@ -680,6 +680,31 @@
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
     }
 
+    // Startseite: Auswertungen einklappbar (Kennzahlen bleiben sichtbar, Grafiken klappen); Zustand merken
+    root.querySelectorAll('.tsvp-klapp[data-klapp]').forEach(function (k) {
+        var key = 'tsvp-klapp-' + k.getAttribute('data-klapp');
+        var kopf = k.querySelector('.tsvp-section__head');
+        if (!kopf) return;
+        var offen = false;
+        try { offen = window.localStorage.getItem(key) === '1'; } catch (e) {}
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tsvp-klapp__knopf';
+        kopf.insertBefore(b, kopf.children[1] || null);
+        function setzen() {
+            k.classList.toggle('is-offen', offen);
+            b.setAttribute('aria-expanded', offen ? 'true' : 'false');
+            b.textContent = offen ? 'Grafiken ausblenden ▴' : 'Grafiken anzeigen ▾';
+        }
+        b.addEventListener('click', function () {
+            offen = !offen;
+            try { window.localStorage.setItem(key, offen ? '1' : '0'); } catch (e) {}
+            setzen();
+        });
+        k.classList.add('tsvp-klapp--js');
+        setzen();
+    });
+
     // ToDo „Bestätigung über die ehrenamtliche Tätigkeit“: Rückfrage vor dem Versand
     root.querySelectorAll('[data-fz-mail]').forEach(function (b) {
         b.addEventListener('click', function (e) {

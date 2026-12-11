@@ -1363,3 +1363,26 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 /* IBAN immer in einer Zeile (bekommt dafür zwei Spalten Platz) */
 .tsvp .tsvp-meta > .tsvp-meta__iban { grid-column: span 2; }
 .tsvp .tsvp-meta__iban dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Startseite: einklappbare Auswertungen */
+.tsvp .tsvp-klapp--js:not(.is-offen) .tsvp-aufst__grafik,
+.tsvp .tsvp-klapp--js:not(.is-offen) .tsvp-aufst__sport,
+.tsvp .tsvp-klapp--js:not(.is-offen) [data-klapp-teil] { display: none; }
+.tsvp .tsvp-klapp .tsvp-section__head { gap: .8rem; }
+.tsvp .tsvp-klapp .tsvp-section__head h3 { margin-right: auto; }
+.tsvp .tsvp-klapp__knopf { border: 1px solid var(--tsvp-line); background: #fff; border-radius: 999px; padding: .3rem .8rem; font-size: .82rem; font-weight: 600; color: var(--tsvp-ink); cursor: pointer; white-space: nowrap; }
+.tsvp .tsvp-klapp__knopf:hover { background: #f2f6fb; }
+.tsvp .tsvp-mst h3 small { font-size: .78rem; font-weight: 500; margin-left: .4rem; }
+.tsvp .tsvp-mst__zahlen { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tsvp .tsvp-aufst__zahlen > div.is-lila { --f: #6a4ce2; }
+.tsvp .tsvp-mst__raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-mst__zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tsvp .tsvp-mst__zahlen > div:last-child { display: flex; }
+    .tsvp .tsvp-klapp .tsvp-section__head { flex-wrap: wrap; align-items: center; row-gap: .45rem; }
+    .tsvp .tsvp-klapp .tsvp-section__head h3 { flex: 1 1 100%; }
+    .tsvp .tsvp-mst__raster { grid-template-columns: minmax(0, 1fr); }
+    .tsvp .tsvp-mst h3 small { display: block; margin: .1rem 0 0; }
+}
+.tsvp .tsvp-mst .tsvp-aufst__zeile { grid-template-columns: minmax(90px, 150px) 1fr 3.6rem; }
+.tsvp .tsvp-mst .tsvp-aufst__zeile > strong { text-align: right; white-space: nowrap; }

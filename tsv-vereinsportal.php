@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TSV Vereinsportal
  * Description:       Interner Bereich für Vorstand, Abteilungsleitungen und Übungsleiter: Abrechnungen, Auszahlungsanträge und Dokumente – mit eigenen Zugängen.
- * Version:           0.59.9
+ * Version:           0.60.0
  * Author:            Florian
  * Requires at least: 6.0
  * Requires PHP:      7.4
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('TSVP_VERSION', '0.59.9');
+define('TSVP_VERSION', '0.60.0');
 define('TSVP_FILE', __FILE__);
 define('TSVP_DIR', plugin_dir_path(__FILE__));
 define('TSVP_URL', plugin_dir_url(__FILE__));
@@ -28,6 +28,7 @@ require_once TSVP_DIR . 'includes/aufnahmen.php';
 require_once TSVP_DIR . 'includes/meinverein-export.php';
 require_once TSVP_DIR . 'includes/bescheinigungen.php';
 require_once TSVP_DIR . 'includes/bescheinigung-pdf.php';
+require_once TSVP_DIR . 'includes/mitglieder-statistik.php';
 require_once TSVP_DIR . 'includes/formulare.php';
 require_once TSVP_DIR . 'includes/hilfe.php';
 require_once TSVP_DIR . 'includes/vertraege.php';

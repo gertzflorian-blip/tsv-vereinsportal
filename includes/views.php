@@ -702,7 +702,8 @@ function tsvp_view_start($u)
     <?php endif; ?>
 
     <?php if (function_exists('tsvp_aufnahme_statistik') && tsvp_darf_aufnahmen($u)) : ?>
-        <?php tsvp_aufnahme_statistik($u); ?>
+        <div class="tsvp-klapp" data-klapp="aufnahmen"><?php tsvp_aufnahme_statistik($u); ?></div>
+        <?php if (function_exists('tsvp_mitglieder_statistik_start')) { tsvp_mitglieder_statistik_start($u); } ?>
     <?php elseif (tsvp_darf_dokumente($u)) : ?>
     <section class="tsvp-section">
         <div class="tsvp-section__head"><h3>Neue Protokolle</h3><a href="<?php echo tsvp_link(['bereich' => 'dokumente']); ?>">Alle anzeigen</a></div>
