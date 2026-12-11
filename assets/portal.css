@@ -1458,3 +1458,5 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-pbau__tkopf { flex-wrap: wrap; justify-content: space-between; }
     .tsvp .tsvp-pbau__tkopf input { order: 3; flex: 1 1 100%; }
 }
+/* „Textilien bestellen“ steht am PC oben in der Kopfzeile; in der Leiste nur auf dem Handy */
+@media (min-width: 701px) { .tsvp .tsvp-nav > a.tsvp-nav__nurmobil { display: none; } }
