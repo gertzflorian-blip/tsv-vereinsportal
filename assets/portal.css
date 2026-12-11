@@ -1389,3 +1389,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 }
 .tsvp .tsvp-mst .tsvp-aufst__zeile { grid-template-columns: minmax(90px, 150px) 1fr 3.6rem; }
 .tsvp .tsvp-mst .tsvp-aufst__zeile > strong { text-align: right; white-space: nowrap; }
+.tsvp .tsvp-nav a[target="_blank"] .tsvp-nav__lang::after, .tsvp .tsvp-nav__panel a[target="_blank"] span::after { content: " ↗"; font-size: .8em; color: var(--tsvp-muted); }

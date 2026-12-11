@@ -276,7 +276,19 @@ function tsvp_menu($u)
         // Abteilungsleitungen verwalten hier nur ihre Übungsleitungen – daher dort „Übungsleiter“
         $m['verwaltung'] = tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter';
     }
+    if (tsvp_is_vorstand($u) || tsvp_is_al($u)) {
+        $m['textilien'] = 'Textilien bestellen'; // externe Anfrageseite (neuer Tab)
+    }
     return $m;
+}
+
+/** Ziel eines Menüpunkts (externe Seiten öffnen in neuem Tab). */
+function tsvp_menu_href($key)
+{
+    if ($key === 'textilien') {
+        return esc_url(apply_filters('tsvp_textilien_url', 'https://werbebeschriftungen-gertz.de/Angebot-Anfrage')) . '" target="_blank" rel="noopener';
+    }
+    return tsvp_link(['bereich' => $key]);
 }
 
 function tsvp_view_app($u)
@@ -327,7 +339,7 @@ function tsvp_view_app($u)
             return $n ? '<span class="tsvp-nav__zahl">' . (int) $n . '</span>' : '';
         };
         foreach ($menu as $key => $label) : ?>
-            <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo trim(($key === $nav_aktiv ? 'is-active' : '') . (in_array($key, $neben, true) ? ' tsvp-nav__neben' : '')); ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><?php echo $key === 'todos' && $todo_dringend ? '<span class="tsvp-nav__zahl" title="' . (int) $todo_dringend . ' zu erledigen">' . (int) $todo_dringend . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
+            <a href="<?php echo tsvp_menu_href($key); ?>" class="<?php echo trim(($key === $nav_aktiv ? 'is-active' : '') . (in_array($key, $neben, true) ? ' tsvp-nav__neben' : '')); ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><?php echo $key === 'todos' && $todo_dringend ? '<span class="tsvp-nav__zahl" title="' . (int) $todo_dringend . ' zu erledigen">' . (int) $todo_dringend . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
         <?php endforeach; ?>
         <?php if ($neben) : $neben_aktiv = in_array($nav_aktiv, $neben, true); $neben_zahl = array_sum(array_map(function ($k) use ($anl_neu, $todo_dringend) { return $k === 'anliegen' ? $anl_neu : ($k === 'todos' ? $todo_dringend : 0); }, $neben)); ?>
             <button type="button" class="tsvp-nav__mehr<?php echo $neben_aktiv ? ' is-active' : ''; ?>" aria-expanded="false" aria-controls="tsvp-mehr" data-nav-mehr>
@@ -335,7 +347,7 @@ function tsvp_view_app($u)
             </button>
             <div class="tsvp-nav__panel" id="tsvp-mehr" hidden>
                 <?php foreach ($neben as $key) : ?>
-                    <a href="<?php echo tsvp_link(['bereich' => $key]); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"><?php echo tsvp_nav_icon($key); ?><span><?php echo esc_html($menu[$key]); ?></span><?php echo $zahl($key); ?></a>
+                    <a href="<?php echo tsvp_menu_href($key); ?>" class="<?php echo $key === $nav_aktiv ? 'is-active' : ''; ?>"><?php echo tsvp_nav_icon($key); ?><span><?php echo esc_html($menu[$key]); ?></span><?php echo $zahl($key); ?></a>
                 <?php endforeach; ?>
                 <a href="<?php echo tsvp_link(['bereich' => 'hilfe']); ?>"><?php echo tsvp_nav_icon('hilfe'); ?><span>Anleitung</span></a>
             </div>
@@ -410,6 +422,7 @@ function tsvp_nav_icon($key)
         'hallen'       => '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/>',
         'dokumente'    => '<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
         'bescheinigungen' => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
+        'textilien'       => '<path d="M8 3l-5 3 2 4 3-1.5V21h8V8.5L19 10l2-4-5-3c-.6 1.5-2.1 2.5-4 2.5S8.6 4.5 8 3z"/>',
         'todos'        => '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.2l2.6 2.6L16 9.4"/>',
         'anliegen'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8h7M8.5 11.5h4.5"/>',
         'hilfe'        => '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',
