@@ -139,6 +139,15 @@ function tsvp_mitglieder_statistik_start($u)
     }
     $s = get_option('tsvp_mitglieder_statistik');
     if (!$s || empty($s['gesamt'])) {
+        // Liste wurde vor diesem Update hochgeladen: einmalig aus der gespeicherten Liste rechnen (ohne Eintritte)
+        $s = tsvp_mst_aus_tabelle();
+    }
+    if (!$s || empty($s['gesamt'])) { ?>
+        <section class="tsvp-section tsvp-mst">
+            <div class="tsvp-section__head"><h3>Mitgliederbestand</h3></div>
+            <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Für die Auswertung bitte unter <a href="<?php echo tsvp_link(['bereich' => 'bescheinigungen']); ?>">Bescheinigungen → Einstellungen</a> die Mitgliederliste aus MeinVerein hochladen.</p></div>
+        </section>
+        <?php
         return;
     }
     $tz = wp_timezone();
@@ -232,3 +241,21 @@ function tsvp_mitglieder_statistik_start($u)
     </div>
     <?php
 }
+
+/** Fallback: Zahlen aus der gespeicherten Mitgliederliste (ohne „Erstellt am“) berechnen und speichern. */
+function tsvp_mst_aus_tabelle()
+{
+    global $wpdb;
+    $rows = $wpdb->get_results('SELECT nachname, vorname, geburtstag, abteilung, mitglied_bis FROM ' . tsvp_t('mitglieder'), ARRAY_N);
+    if (!$rows) {
+        return null;
+    }
+    $s = tsvp_mst_berechnen($rows, ['nachname' => 0, 'vorname' => 1, 'geb' => 2, 'ebene' => 3, 'bis' => 4, 'erstellt' => null]);
+    $stand = get_option('tsvp_mitglieder_stand');
+    if ($stand) {
+        $s['stand'] = $stand['am'];
+    }
+    tsvp_mst_speichern($s);
+    return $s;
+}
+
