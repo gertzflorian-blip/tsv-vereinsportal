@@ -244,28 +244,32 @@ function tsvp_briefbogen_zeichnen($pdf, $fuss = null)
         $pdf->Cell(42, 4, tsvp_pdf_t($z));
         $y += $z === '' ? 3 : 4.5;
     }
-    // Fußzeile
+    // Fußzeile – wie im Blanko-Geschäftspapier: Textfeld 20–192 mm (Innenabstand 2,5 mm), 9 pt, zentriert,
+    // „Bankverbindung:“ fett, Abstand nach jedem Absatz
     if ($fuss) {
-        $pdf->SetTextColor(...$text);
-        $pdf->SetY(258);
-        foreach ($fuss as $i => $z) {
-        if (strpos($z, 'Bankverbindung:') === 0) {
-            $pdf->SetFont('Helvetica', 'B', 7);
-            $breite = $pdf->GetStringWidth('Bankverbindung: ');
-            $pdf->SetFont('Helvetica', '', 7);
-            $rest = substr($z, strlen('Bankverbindung: '));
-            $gesamt = $breite + $pdf->GetStringWidth(tsvp_pdf_t($rest));
-            $x = (210 - $gesamt) / 2;
-            $pdf->SetXY($x, $pdf->GetY());
-            $pdf->SetFont('Helvetica', 'B', 7);
-            $pdf->Cell($breite, 3.6, 'Bankverbindung: ');
-            $pdf->SetFont('Helvetica', '', 7);
-            $pdf->Cell(0, 3.6, tsvp_pdf_t($rest), 0, 1);
-        } else {
-            $pdf->SetFont('Helvetica', '', 7);
-            $pdf->SetX(18);
-            $pdf->MultiCell(174, 3.6, tsvp_pdf_t($z), 0, 'C');
-        }
+        $pdf->SetTextColor(0, 0, 0);
+        $fx = 22.5;
+        $fb = 167;
+        $lh = 4.1;
+        $pdf->SetY(260.5);
+        foreach ($fuss as $z) {
+            $pdf->SetFont('Helvetica', '', 9);
+            if (strpos($z, 'Bankverbindung:') === 0) {
+                $rest = tsvp_pdf_t(substr($z, strlen('Bankverbindung: ')));
+                $pdf->SetFont('Helvetica', 'B', 9);
+                $breite = $pdf->GetStringWidth('Bankverbindung: ');
+                $pdf->SetFont('Helvetica', '', 9);
+                $x = $fx + ($fb - $breite - $pdf->GetStringWidth($rest)) / 2;
+                $pdf->SetXY($x, $pdf->GetY());
+                $pdf->SetFont('Helvetica', 'B', 9);
+                $pdf->Cell($breite, $lh, 'Bankverbindung: ');
+                $pdf->SetFont('Helvetica', '', 9);
+                $pdf->Cell(0, $lh, $rest, 0, 1);
+            } else {
+                $pdf->SetX($fx);
+                $pdf->MultiCell($fb, $lh, tsvp_pdf_t($z), 0, 'C');
+            }
+            $pdf->SetY($pdf->GetY() + 1.6);
         }
     }
 }
