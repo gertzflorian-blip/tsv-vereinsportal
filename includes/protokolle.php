@@ -285,10 +285,11 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
         public $fuss = [];
         public function Header()
         {
-            $ab = $this->AutoPageBreak;
+            // Briefbogen ohne automatischen Umbruch zeichnen (Fußzeile liegt unterhalb der Umbruchgrenze),
+            // danach Umbruch für den Inhalt immer wieder einschalten
             $this->SetAutoPageBreak(false);
             tsvp_briefbogen_zeichnen($this, $this->fuss);
-            $this->SetAutoPageBreak($ab, 47);
+            $this->SetAutoPageBreak(true, 47);
             $this->SetTextColor(27, 39, 51);
             $this->SetXY(20, 44);
         }
@@ -297,8 +298,9 @@ function tsvp_protokoll_pdf($s, $nur_beschluesse = false)
             $this->SetAutoPageBreak(false);
             $this->SetFont('Helvetica', '', 7.5);
             $this->SetTextColor(140, 148, 158);
-            $this->SetXY(20, 249);
+            $this->SetXY(20, 251);
             $this->Cell(125, 4, 'Seite ' . $this->PageNo() . ' von {nb}', 0, 0, 'R');
+            $this->SetAutoPageBreak(true, 47);
         }
     };
     $pdf->fuss = $fuss;
