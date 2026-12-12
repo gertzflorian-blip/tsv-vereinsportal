@@ -380,6 +380,13 @@ function tsvp_install()
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
     tsvp_migration_al_antraege();
+
+    // Bis 0.64.5 wurde „Erstellt am“ (Anlagedatum in MeinVerein) als Eintritt gespeichert – verwerfen
+    $alt = (string) get_option('tsvp_db_version', '0');
+    if ($alt !== '0' && version_compare($alt, '0.64.7', '<')) {
+        $wpdb->query('UPDATE ' . tsvp_t('mitglieder') . ' SET eintritt = NULL');
+        delete_option('tsvp_mitglieder_statistik');
+    }
     update_option('tsvp_db_version', TSVP_VERSION);
 }
 
