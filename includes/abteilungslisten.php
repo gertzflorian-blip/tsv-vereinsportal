@@ -80,7 +80,19 @@ function tsvp_abtl_daten()
     }
     $alle = wp_list_pluck($abteilungen, 'name', 'id');
     $abt = array_filter($abt, function ($a) { return $a['mitglieder'] || $a['al']; });
-    return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle, 'ohne' => $ohne];
+    $proPerson = [];
+    foreach ($abt as $a) {
+        foreach ($a['mitglieder'] as $mid => $m) {
+            $proPerson[$mid] = ($proPerson[$mid] ?? 0) + 1;
+        }
+    }
+    $zahlen = [
+        'gesamt'   => count($rows),
+        'listen'   => array_sum($proPerson),
+        'mehrfach' => count(array_filter($proPerson, function ($n) { return $n > 1; })),
+        'nicht'    => count($rows) - count($ohne) - count($proPerson),
+    ];
+    return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle, 'ohne' => $ohne, 'zahlen' => $zahlen];
 }
 
 /** Alter am heutigen Tag. */
@@ -306,7 +318,15 @@ function tsvp_abtl_box($u)
                 </tr>
             <?php endforeach; ?>
             </tbody>
+            <tfoot><tr class="tsvp-abtl__summe"><td class="tsvp-abtl__wahl"></td><td data-label="Summe"><strong>Summe</strong></td><td data-label="Summe"><strong><?php echo (int) $daten['zahlen']['listen']; ?></strong></td><td colspan="3" class="tsvp-muted">Einträge in allen Listen zusammen</td></tr></tfoot>
         </table>
+        </div>
+        <?php $z = $daten['zahlen']; ?>
+        <div class="tsvp-abtl__zahlen">
+            <div><span>Mitglieder insgesamt</span><strong><?php echo (int) $z['gesamt']; ?></strong></div>
+            <div><span>In mehreren Abteilungen</span><strong><?php echo (int) $z['mehrfach']; ?></strong></div>
+            <div><span>Ohne Abteilung</span><strong><?php echo (int) count($daten['ohne']); ?></strong></div>
+            <?php if ($z['nicht']) : ?><div><span>Nicht zugeordnet</span><strong><?php echo (int) $z['nicht']; ?></strong></div><?php endif; ?>
         </div>
         <?php
         $namen = $daten['fehlt'] + array_fill_keys(array_keys($daten['zugeordnet']), 0);

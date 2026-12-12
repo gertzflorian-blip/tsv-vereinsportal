@@ -1522,6 +1522,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abtl__dl { text-align: right; white-space: nowrap; }
 .tsvp .tsvp-abtl__dl form { margin: 0; }
 .tsvp .tsvp-abtl .tsvp-actions { justify-content: flex-end; margin-top: .8rem; }
+.tsvp .tsvp-abtl__summe td { border-top: 2px solid var(--tsvp-line); background: #f6f8fb; }
+.tsvp .tsvp-abtl__zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin-top: .9rem; }
+.tsvp .tsvp-abtl__zahlen div { display: flex; flex-direction: column; padding: .6rem .8rem; border-radius: 10px; background: #eef4fd; }
+.tsvp .tsvp-abtl__zahlen span { font-size: .8rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-abtl__zahlen strong { font-size: 1.25rem; }
 .tsvp .tsvp-abtl__zu { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--tsvp-line); }
 .tsvp .tsvp-abtl__zu > p { margin: 0 0 .6rem; }
 .tsvp .tsvp-abtl__zuzeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: .8rem; align-items: center; margin: 0 0 .5rem; font-weight: 400; }
@@ -1534,7 +1539,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtl__tab thead th:not(.tsvp-abtl__wahl) { display: none; }
     .tsvp .tsvp-abtl__tab thead th.tsvp-abtl__wahl::after { content: "Alle auswählen"; margin-left: .5rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
     .tsvp .tsvp-abtl__tab thead th.tsvp-abtl__wahl { width: auto; display: flex; align-items: center; }
-    .tsvp .tsvp-abtl__tab, .tsvp .tsvp-abtl__tab tbody { display: block; }
+    .tsvp .tsvp-abtl__tab, .tsvp .tsvp-abtl__tab tbody, .tsvp .tsvp-abtl__tab tfoot { display: block; }
+    .tsvp .tsvp-abtl__tab tfoot tr { display: flex; gap: .5rem; padding: .6rem .5rem; background: #f6f8fb; border-top: 2px solid var(--tsvp-line); }
+    .tsvp .tsvp-abtl__tab tfoot td { border: 0; padding: 0; background: none; }
+    .tsvp .tsvp-abtl__tab tfoot td.tsvp-abtl__wahl { display: none; }
+    .tsvp .tsvp-abtl__tab tfoot td[colspan] { margin-left: auto; font-size: .8rem; }
     .tsvp .tsvp-abtl__tab tbody tr { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; column-gap: .4rem; padding: .7rem 0; border-top: 1px solid var(--tsvp-line); }
     .tsvp .tsvp-abtl__tab tbody td { display: block; padding: 0; border: 0; grid-column: 2; }
     .tsvp .tsvp-abtl__tab tbody td.tsvp-abtl__wahl { grid-column: 1; grid-row: 1 / span 4; width: auto; padding-top: .1rem; }
