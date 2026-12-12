@@ -1,7 +1,7 @@
 <?php
 /**
  * Mitgliederlisten für die Abteilungsleitungen – aus der hochgeladenen MeinVerein-Liste
- * („Ebene 1“), je Abteilung als Excel-Datei, per E-Mail an die Abteilungsleitung.
+ * („Ebene 1“), je Abteilung als PDF, per E-Mail an die Abteilungsleitung.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -49,9 +49,14 @@ function tsvp_abtl_daten()
     }
     $fehlt = [];
     $zugeordnet = [];
-    $rows = $wpdb->get_results('SELECT * FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname');
+    $ohne = [];
+    $rows = $wpdb->get_results('SELECT * FROM ' . tsvp_t('mitglieder') . ' ORDER BY vorname, nachname');
     foreach ($rows as $m) {
         $namen = array_unique(array_map('trim', explode(',', (string) $m->abteilung)));
+        if (!array_filter($namen, function ($n) { return !tsvp_abtl_keine_abteilung($n); })) {
+            $ohne[$m->id] = $m;
+            continue;
+        }
         foreach ($namen as $n) {
             if (tsvp_abtl_keine_abteilung($n)) {
                 continue;
@@ -75,68 +80,114 @@ function tsvp_abtl_daten()
     }
     $alle = wp_list_pluck($abteilungen, 'name', 'id');
     $abt = array_filter($abt, function ($a) { return $a['mitglieder'] || $a['al']; });
-    return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle];
+    return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle, 'ohne' => $ohne];
 }
 
-/** Excel-Datei der Mitglieder einer Abteilung; liefert den Pfad (Dateiname = Anzeigename). */
-function tsvp_abtl_xlsx($name, $mitglieder)
+/** Alter am heutigen Tag. */
+function tsvp_abtl_alter($geb)
 {
-    $kopf = ['Nr.', 'Nachname', 'Vorname', 'Geburtstag', 'Alter', 'E-Mail', 'Straße', 'PLZ', 'Ort', 'Mitglied seit', 'Mitglied bis', 'Abteilungen'];
-    $datum = [3, 9, 10];
-    $x = function ($v) {
-        return htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-    };
+    if (!$geb) {
+        return '';
+    }
     $heute = wp_date('Y-m-d', time());
-    $zeilen = [];
-    foreach ($mitglieder as $m) {
-        $alter = '';
-        if ($m->geburtstag) {
-            $alter = (int) substr($heute, 0, 4) - (int) substr($m->geburtstag, 0, 4) - (substr($heute, 5) < substr($m->geburtstag, 5) ? 1 : 0);
+    return (string) ((int) substr($heute, 0, 4) - (int) substr($geb, 0, 4) - (substr($heute, 5) < substr($geb, 5) ? 1 : 0));
+}
+
+/** PDF der Mitglieder einer Abteilung (Querformat), Mitglieder ohne Abteilung am Ende zur Klärung; liefert den Pfad. */
+function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
+{
+    require_once TSVP_DIR . 'lib/fpdf/fpdf.php';
+    $stand = get_option('tsvp_mitglieder_stand');
+    $standtxt = wp_date('d.m.Y', $stand ? strtotime($stand['am']) : time());
+    $pdf = new class('L', 'mm', 'A4') extends FPDF {
+        public $kopf = '';
+        function Footer()
+        {
+            $this->SetY(-11);
+            $this->SetFont('Helvetica', '', 7.5);
+            $this->SetTextColor(110, 110, 110);
+            $this->Cell(0, 4, $this->kopf, 0, 0, 'L');
+            $this->SetX(10);
+            $this->Cell(0, 4, tsvp_pdf_t('Seite ' . $this->PageNo() . ' von {nb}'), 0, 0, 'R');
         }
-        $abts = implode(', ', array_filter(array_unique(array_map('trim', explode(',', (string) $m->abteilung))), function ($n) { return !tsvp_abtl_keine_abteilung($n); }));
-        $zeilen[] = [$m->nr ?: '', $m->nachname, $m->vorname, (string) $m->geburtstag, $alter, $m->email, $m->strasse, $m->plz, $m->ort, (string) ($m->eintritt ?? ''), (string) $m->mitglied_bis, $abts];
-    }
-    $rows = '';
-    foreach (array_merge([$kopf], $zeilen) as $r => $z) {
-        $rows .= '<row r="' . ($r + 1) . '">';
-        foreach ($z as $i => $v) {
-            if ($v === '' || $v === null) {
-                continue;
-            }
-            $ref = tsvp_mv_spalte($i) . ($r + 1);
-            if ($r > 0 && in_array($i, $datum, true) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $mm)) {
-                $serial = (int) round((gmmktime(0, 0, 0, (int) $mm[2], (int) $mm[3], (int) $mm[1]) - gmmktime(0, 0, 0, 12, 30, 1899)) / 86400);
-                $rows .= '<c r="' . $ref . '" s="1"><v>' . $serial . '</v></c>';
-            } elseif ($r > 0 && is_int($v)) {
-                $rows .= '<c r="' . $ref . '"><v>' . $v . '</v></c>';
-            } else {
-                $rows .= '<c r="' . $ref . '" t="inlineStr"' . ($r === 0 ? ' s="2"' : '') . '><is><t xml:space="preserve">' . $x($v) . '</t></is></c>';
-            }
+    };
+    $pdf->kopf = tsvp_pdf_t('TSV Much 1913 e.V. · Mitgliederliste ' . $name . ' · Stand ' . $standtxt . ' · Vertraulich – nur für die Abteilungsarbeit');
+    $pdf->AliasNbPages();
+    $pdf->SetMargins(10, 10, 10);
+    $pdf->SetAutoPageBreak(true, 15);
+    $pdf->AddPage();
+    $pdf->Image(TSVP_DIR . 'assets/bescheinigung/logo.png', 268, 8, 19);
+    $pdf->SetFont('Helvetica', 'B', 16);
+    $pdf->SetTextColor(29, 63, 124);
+    $pdf->Cell(0, 8, tsvp_pdf_t('Mitgliederliste ' . $name), 0, 1);
+    $pdf->SetFont('Helvetica', '', 9.5);
+    $pdf->SetTextColor(90, 90, 90);
+    $pdf->Cell(0, 5, tsvp_pdf_t('Stand ' . $standtxt . ' · ' . count($mitglieder) . ' Mitglieder' . ($ohne ? ' · zusätzlich ' . count($ohne) . ' ohne Abteilung zur Klärung' : '') . ' · sortiert nach Vorname'), 0, 1);
+    $pdf->SetY(36);
+
+    $sp = [['Nr.', 13], ['Vorname', 30], ['Nachname', 32], ['Geburtstag', 20], ['Alter', 11], ['E-Mail', 56], ['Straße', 42], ['PLZ / Ort', 35], ['Mitglied seit', 19], ['Mitglied bis', 19]];
+    $kopfzeile = function () use ($pdf, $sp) {
+        $pdf->SetFont('Helvetica', 'B', 8);
+        $pdf->SetFillColor(29, 63, 124);
+        $pdf->SetTextColor(255, 255, 255);
+        foreach ($sp as $s) {
+            $pdf->Cell($s[1], 6.5, tsvp_pdf_t($s[0]), 0, 0, 'L', true);
         }
-        $rows .= '</row>';
+        $pdf->Ln();
+        $pdf->SetTextColor(0, 0, 0);
+    };
+    $d = function ($v) {
+        return $v ? wp_date('d.m.Y', strtotime($v . ' 12:00:00')) : '';
+    };
+    $zeilen = function ($liste, $fuellung) use ($pdf, $sp, $kopfzeile, $d) {
+        $kopfzeile();
+        $i = 0;
+        foreach ($liste as $m) {
+            if ($pdf->GetY() > 190) {
+                $pdf->AddPage();
+                $kopfzeile();
+            }
+            $pdf->SetFont('Helvetica', '', 8);
+            $pdf->SetFillColor($fuellung[0], $fuellung[1], $fuellung[2]);
+            $werte = [$m->nr ?: '', $m->vorname, $m->nachname, $d($m->geburtstag), tsvp_abtl_alter($m->geburtstag), $m->email, $m->strasse, trim($m->plz . ' ' . $m->ort), $d($m->eintritt ?? ''), $d($m->mitglied_bis)];
+            foreach ($sp as $k => $s) {
+                $t = tsvp_pdf_t((string) $werte[$k]);
+                while ($t !== '' && $pdf->GetStringWidth($t) > $s[1] - 2) {
+                    $t = substr($t, 0, -1);
+                }
+                $pdf->Cell($s[1], 5.6, $t, 0, 0, 'L', $i % 2 === 1);
+            }
+            $pdf->Ln();
+            $i++;
+        }
+    };
+    $zeilen($mitglieder, [238, 243, 250]);
+
+    if ($ohne) {
+        if ($pdf->GetY() > 160) {
+            $pdf->AddPage();
+        } else {
+            $pdf->Ln(8);
+        }
+        $pdf->SetFillColor(255, 244, 229);
+        $pdf->SetDrawColor(232, 140, 30);
+        $pdf->SetLineWidth(1.2);
+        $y = $pdf->GetY();
+        $pdf->SetX(12);
+        $pdf->SetFont('Helvetica', 'B', 10.5);
+        $pdf->SetTextColor(150, 80, 0);
+        $pdf->Cell(0, 6, tsvp_pdf_t('Ohne Abteilung – bitte klären (' . count($ohne) . ')'), 0, 1, 'L', true);
+        $pdf->SetX(12);
+        $pdf->SetFont('Helvetica', '', 8.5);
+        $pdf->SetTextColor(60, 60, 60);
+        $pdf->MultiCell(0, 4.4, tsvp_pdf_t('Diese Mitglieder sind in MeinVerein keiner Abteilung zugeordnet. Sie stehen in der Liste jeder Abteilung. Wenn jemand zu deiner Abteilung gehört, gib bitte der Geschäftsstelle Bescheid, damit die Abteilung in MeinVerein nachgetragen wird.'), 0, 'L', true);
+        $pdf->Line(10.6, $y, 10.6, $pdf->GetY());
+        $pdf->SetLineWidth(0.2);
+        $pdf->Ln(2);
+        $zeilen($ohne, [255, 248, 238]);
     }
-    $breiten = [7, 18, 16, 12, 7, 30, 26, 8, 16, 13, 13, 30];
-    $cols = '';
-    foreach ($breiten as $i => $b) {
-        $cols .= '<col min="' . ($i + 1) . '" max="' . ($i + 1) . '" width="' . $b . '" customWidth="1"/>';
-    }
-    $letzte = tsvp_mv_spalte(count($kopf) - 1) . (count($zeilen) + 1);
-    $blatt = mb_substr(preg_replace('#[\\\\/?*\[\]:]#', '', $name), 0, 31) ?: 'Mitglieder';
-    $dateien = [
-        '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
-        '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-        'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' . $x($blatt) . '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' . $x(str_replace("'", "''", $blatt)) . '\'!$A$1:$' . preg_replace('/\d+$/', '', $letzte) . '$' . (count($zeilen) + 1) . '</definedName></definedNames></workbook>',
-        'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
-        'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>',
-        'xl/worksheets/sheet1.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' . $cols . '</cols><sheetData>' . $rows . '</sheetData><autoFilter ref="A1:' . $letzte . '"/></worksheet>',
-    ];
     $pfad = trailingslashit(get_temp_dir()) . tsvp_abtl_dateiname($name);
-    $zip = new ZipArchive();
-    $zip->open($pfad, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    foreach ($dateien as $n => $inhalt) {
-        $zip->addFromString($n, $inhalt);
-    }
-    $zip->close();
+    file_put_contents($pfad, $pdf->Output('S'));
     return $pfad;
 }
 
@@ -144,7 +195,7 @@ function tsvp_abtl_dateiname($name)
 {
     $stand = get_option('tsvp_mitglieder_stand');
     $datum = $stand ? wp_date('Y-m-d', strtotime($stand['am'])) : wp_date('Y-m-d', time());
-    return sanitize_file_name('Mitglieder_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], $name)) . '_' . $datum . '.xlsx');
+    return sanitize_file_name('Mitglieder_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], $name)) . '_' . $datum . '.pdf');
 }
 
 /** Herunterladen (eine Abteilung) bzw. an die Abteilungsleitungen senden (ausgewählte). */
@@ -167,16 +218,17 @@ function tsvp_action_abtl_listen($u)
         update_option('tsvp_abtl_zuordnung', $z, false);
         tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
     }
-    $d = tsvp_abtl_daten()['abt'];
+    $alles = tsvp_abtl_daten();
+    $d = $alles['abt'];
     if (tsvp_post('was') === 'download') {
         $id = absint(tsvp_post('abt'));
         if (empty($d[$id]['mitglieder'])) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'abtl_leer']);
         }
-        $pfad = tsvp_abtl_xlsx($d[$id]['name'], $d[$id]['mitglieder']);
+        $pfad = tsvp_abtl_pdf($d[$id]['name'], $d[$id]['mitglieder'], $alles['ohne']);
         $inhalt = file_get_contents($pfad);
         @unlink($pfad);
-        tsvp_besch_senden($inhalt, tsvp_abtl_dateiname($d[$id]['name']), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        tsvp_besch_senden($inhalt, tsvp_abtl_dateiname($d[$id]['name']), 'application/pdf', false, true);
     }
     $ids = array_map('absint', (array) ($_POST['abt'] ?? []));
     $stand = get_option('tsvp_mitglieder_stand');
@@ -188,7 +240,7 @@ function tsvp_action_abtl_listen($u)
             continue;
         }
         $a = $d[$id];
-        $pfad = tsvp_abtl_xlsx($a['name'], $a['mitglieder']);
+        $pfad = tsvp_abtl_pdf($a['name'], $a['mitglieder'], $alles['ohne']);
         $an = [];
         foreach ($a['al'] as $al) {
             if (!is_email($al->email)) {
@@ -197,10 +249,11 @@ function tsvp_action_abtl_listen($u)
             $ok = tsvp_mail($al->email, 'Mitgliederliste ' . $a['name'], [
                 'titel'    => 'Mitgliederliste ' . $a['name'],
                 'name'     => strtok($al->name, ' '),
-                'text'     => [
-                    'anbei bekommst du die aktuelle Mitgliederliste deiner Abteilung als Excel-Datei.',
+                'text'     => array_filter([
+                    'anbei bekommst du die aktuelle Mitgliederliste deiner Abteilung als PDF.',
+                    $alles['ohne'] ? 'Am Ende der Liste stehen ' . count($alles['ohne']) . ' Mitglieder, die in MeinVerein noch keiner Abteilung zugeordnet sind. Wenn jemand davon zu deiner Abteilung gehört, gib bitte kurz Bescheid.' : '',
                     'Bitte behandle die Liste vertraulich: nur für die Arbeit in der Abteilung verwenden, nicht weitergeben und alte Fassungen löschen, sobald eine neue kommt.',
-                ],
+                ]),
                 'fakten'   => ['Abteilung' => $a['name'], 'Mitglieder' => (string) count($a['mitglieder']), 'Stand' => wp_date('d.m.Y', strtotime($stand['am'])), 'Rückfragen an' => $u->name],
                 'anhaenge' => [$pfad],
             ]);
@@ -232,7 +285,7 @@ function tsvp_abtl_box($u)
     ?>
     <details class="tsvp-card tsvp-abtl"<?php echo isset($_GET['listen']) ? ' open' : ''; ?>>
         <summary><strong>Mitgliederlisten für die Abteilungen</strong></summary>
-        <p class="tsvp-small tsvp-muted">Aus der Mitgliederliste vom <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?>, aufgeteilt nach „Ebene 1“. Wer in mehreren Abteilungen ist, steht in jeder Liste. Jede Abteilungsleitung bekommt nur die Liste ihrer Abteilung als Excel-Datei.</p>
+        <p class="tsvp-small tsvp-muted">Aus der Mitgliederliste vom <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?>, aufgeteilt nach „Ebene 1“. Wer in mehreren Abteilungen ist, steht in jeder Liste. Jede Abteilungsleitung bekommt nur die Liste ihrer Abteilung als PDF, sortiert nach Vorname. Mitglieder ohne Abteilung stehen am Ende jeder Liste zur Klärung<?php echo $daten['ohne'] ? ' (zurzeit ' . (int) count($daten['ohne']) . ')' : ''; ?>.</p>
         <form method="post" id="tsvp-abtl-senden">
             <?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="senden">
         </form>
@@ -249,7 +302,7 @@ function tsvp_abtl_box($u)
                     <td data-label="Mitglieder"><?php echo (int) count($a['mitglieder']); ?></td>
                     <td data-label="Abteilungsleitung"><?php echo $a['al'] ? esc_html(implode(', ', wp_list_pluck($a['al'], 'name'))) : '<span class="tsvp-muted">keine hinterlegt</span>'; ?></td>
                     <td data-label="Zuletzt geschickt"><?php echo $g ? esc_html(tsvp_datum_utc($g['am'], 'd.m.Y')) . ($g['stand'] !== $stand['am'] ? ' <span class="tsvp-muted">(ältere Liste)</span>' : '') : '<span class="tsvp-muted">–</span>'; ?></td>
-                    <td class="tsvp-abtl__dl"><?php if ($a['mitglieder']) : ?><form method="post" target="_blank"><?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="download"><input type="hidden" name="abt" value="<?php echo (int) $id; ?>"><button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">Excel</button></form><?php endif; ?></td>
+                    <td class="tsvp-abtl__dl"><?php if ($a['mitglieder']) : ?><form method="post" target="_blank"><?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="download"><input type="hidden" name="abt" value="<?php echo (int) $id; ?>"><button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">PDF</button></form><?php endif; ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

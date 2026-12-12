@@ -220,7 +220,7 @@ function tsvp_view_hilfe($u)
 
         tsvp_hilfe_abschnitt('Versendete E-Mails', [
             ['Übersicht', 'Unter <strong>Verwaltung → „Versendete E-Mails“</strong> siehst du jede E-Mail, die das Portal verschickt hat – mit Empfänger, Betreff und ob der Versand geklappt hat. Fehlgeschlagene stehen rot da, die Zahl am Reiter zeigt Fehler der letzten 7 Tage. Gespeichert wird kein Inhalt, Einträge verschwinden nach 90 Tagen.'],
-            ['Mitgliederlisten für Abteilungen', 'Unter <strong>Bescheinigungen → „Mitgliederlisten für die Abteilungen“</strong> wird die hochgeladene MeinVerein-Liste nach „Ebene 1“ aufgeteilt. Jede Abteilungsleitung bekommt per E-Mail nur die Excel-Liste ihrer Abteilung; einzelne Listen kannst du auch selbst herunterladen.'],
+            ['Mitgliederlisten für Abteilungen', 'Unter <strong>Bescheinigungen → „Mitgliederlisten für die Abteilungen“</strong> wird die hochgeladene MeinVerein-Liste nach „Ebene 1“ aufgeteilt. Jede Abteilungsleitung bekommt per E-Mail nur die Liste ihrer Abteilung als PDF (nach Vorname sortiert, Mitglieder ohne Abteilung am Ende zur Klärung); einzelne Listen kannst du auch selbst herunterladen.'],
             ['Willkommensseite', 'Abteilungs- und Übungsleitungen sehen beim ersten Login oben auf der Startseite eine kurze Einführung, bis sie „Alles klar, los geht\'s“ tippen. Unter Verwaltung → Personen kannst du dir beide Fassungen ansehen.'],
         ], false, '', 'vorstand');
         tsvp_hilfe_abschnitt('Bescheinigungen', [
