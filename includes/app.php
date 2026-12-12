@@ -58,9 +58,9 @@ function tsvp_send_manifest()
         'background_color' => '#f5f7f5',
         'theme_color'      => '#2b5ba5',
         'icons'            => [
-            ['src' => $icons . 'icon-192.png?v=2', 'sizes' => '192x192', 'type' => 'image/png'],
-            ['src' => $icons . 'icon-512.png?v=2', 'sizes' => '512x512', 'type' => 'image/png'],
-            ['src' => $icons . 'icon-maskable-512.png?v=2', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ['src' => $icons . 'icon-192.png?v=3', 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => $icons . 'icon-512.png?v=3', 'sizes' => '512x512', 'type' => 'image/png'],
+            ['src' => $icons . 'icon-maskable-512.png?v=3', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
         ],
     ];
     nocache_headers();
