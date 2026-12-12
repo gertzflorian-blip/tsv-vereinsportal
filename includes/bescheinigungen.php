@@ -145,7 +145,8 @@ function tsvp_action_mitglieder_import($u)
         'nr' => $sp(['nr.', 'mitgliedsnr.', 'mitgliedsnummer']), 'nachname' => $sp('nachname'), 'vorname' => $sp('vorname'),
         'geb' => $sp(['geburtstag', 'geburtsdatum']), 'strasse' => $sp(['straße', 'strasse', 'strasse & hausnr.']),
         'plz' => $sp('plz'), 'ort' => $sp('ort'), 'ebene' => $sp('ebene 1'), 'bis' => $sp('mitglied bis'),
-        'email' => $sp(['e-mail', 'email']), 'erstellt' => $sp(['erstellt am', 'eintritt', 'eintrittsdatum', 'mitglied seit']),
+        'email' => $sp(['e-mail', 'email']), // „Erstellt am“ ist in MeinVerein nur das Anlagedatum des Datensatzes, nicht der Eintritt
+        'erstellt' => $sp(['eintritt', 'eintrittsdatum', 'eintritt am', 'mitglied seit', 'mitglied ab']),
     ];
     if ($c['nachname'] === null || $c['vorname'] === null) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'besch_import_spalten']);

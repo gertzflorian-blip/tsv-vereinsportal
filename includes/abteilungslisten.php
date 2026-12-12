@@ -138,7 +138,10 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
     $pdf->Cell(0, 5, tsvp_pdf_t('Stand ' . $standtxt . ' · ' . count($mitglieder) . ' Mitglieder' . ($ohne ? ' · zusätzlich ' . count($ohne) . ' ohne Abteilung zur Klärung' : '') . ' · sortiert nach Vorname'), 0, 1);
     $pdf->SetY(36);
 
-    $sp = [['Nr.', 13], ['Vorname', 30], ['Nachname', 32], ['Geburtstag', 20], ['Alter', 11], ['E-Mail', 56], ['Straße', 42], ['PLZ / Ort', 35], ['Mitglied seit', 19], ['Mitglied bis', 19]];
+    $mitSeit = (bool) array_filter(array_merge($mitglieder, $ohne), function ($m) { return !empty($m->eintritt); });
+    $sp = $mitSeit
+        ? [['Nr.', 13], ['Vorname', 30], ['Nachname', 32], ['Geburtstag', 20], ['Alter', 11], ['E-Mail', 56], ['Straße', 42], ['PLZ / Ort', 35], ['Mitglied seit', 19], ['Mitglied bis', 19]]
+        : [['Nr.', 14], ['Vorname', 33], ['Nachname', 35], ['Geburtstag', 21], ['Alter', 12], ['E-Mail', 62], ['Straße', 46], ['PLZ / Ort', 35], ['Mitglied bis', 19]];
     $kopfzeile = function () use ($pdf, $sp) {
         $pdf->SetFont('Helvetica', 'B', 8);
         $pdf->SetFillColor(29, 63, 124);
@@ -152,7 +155,7 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
     $d = function ($v) {
         return $v ? wp_date('d.m.Y', strtotime($v . ' 12:00:00')) : '';
     };
-    $zeilen = function ($liste, $fuellung) use ($pdf, $sp, $kopfzeile, $d) {
+    $zeilen = function ($liste, $fuellung) use ($pdf, $sp, $kopfzeile, $d, $mitSeit) {
         $kopfzeile();
         $i = 0;
         foreach ($liste as $m) {
@@ -162,7 +165,11 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
             }
             $pdf->SetFont('Helvetica', '', 8);
             $pdf->SetFillColor($fuellung[0], $fuellung[1], $fuellung[2]);
-            $werte = [$m->nr ?: '', $m->vorname, $m->nachname, $d($m->geburtstag), tsvp_abtl_alter($m->geburtstag), $m->email, $m->strasse, trim($m->plz . ' ' . $m->ort), $d($m->eintritt ?? ''), $d($m->mitglied_bis)];
+            $werte = [$m->nr ?: '', $m->vorname, $m->nachname, $d($m->geburtstag), tsvp_abtl_alter($m->geburtstag), $m->email, $m->strasse, trim($m->plz . ' ' . $m->ort)];
+            if ($mitSeit) {
+                $werte[] = $d($m->eintritt ?? '');
+            }
+            $werte[] = $d($m->mitglied_bis);
             foreach ($sp as $k => $s) {
                 $t = tsvp_pdf_t((string) $werte[$k]);
                 while ($t !== '' && $pdf->GetStringWidth($t) > $s[1] - 2) {
