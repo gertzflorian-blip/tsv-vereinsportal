@@ -20,8 +20,8 @@ $tsvp_sw    = add_query_arg('tsvp_sw', 1, tsvp_page_url());
     <meta name="apple-mobile-web-app-title" content="Vereinsportal">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="<?php echo esc_url(add_query_arg('tsvp_manifest', 1, tsvp_page_url())); ?>">
-    <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url($tsvp_icons . 'favicon-32.png'); ?>">
-    <link rel="apple-touch-icon" href="<?php echo esc_url($tsvp_icons . 'apple-touch-icon.png'); ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url($tsvp_icons . 'favicon-32.png?v=2'); ?>">
+    <link rel="apple-touch-icon" href="<?php echo esc_url($tsvp_icons . 'apple-touch-icon.png?v=2'); ?>">
     <link rel="stylesheet" href="<?php echo esc_url(TSVP_URL . 'assets/portal.css?ver=' . TSVP_VERSION); ?>">
     <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.tsvpInstallEvt = e; document.documentElement.classList.add('tsvp-kann-installieren'); });</script>
 </head>
