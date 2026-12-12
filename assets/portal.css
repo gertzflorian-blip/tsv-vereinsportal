@@ -1553,3 +1553,17 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtl__tab tbody td[data-label]:not([data-label="Abteilung"]) { font-size: .9rem; }
     .tsvp .tsvp-abtl .tsvp-actions .tsvp-btn { flex: 1 1 100%; }
 }
+
+.tsvp .tsvp-abtl__rechnung { margin-top: 1rem; }
+.tsvp .tsvp-abtl__rechnung .tsvp-zahl { text-align: right; white-space: nowrap; }
+.tsvp .tsvp-abtl__rechnung tfoot td { border-top: 2px solid var(--tsvp-line); background: #f6f8fb; }
+.tsvp .tsvp-abtl__rechnung + p { margin: .5rem 0 0; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-abtl__rechnung th, .tsvp .tsvp-abtl__rechnung td { padding: .5rem .4rem; font-size: .85rem; }
+    .tsvp .tsvp-abtl__rechnung small { display: block; }
+}
+@media (max-width: 760px) {
+    .tsvp .tsvp-abtl__rechnung table { width: 100%; table-layout: auto; }
+    .tsvp .tsvp-abtl__rechnung th { letter-spacing: 0; }
+    .tsvp .tsvp-abtl__rechnung .tsvp-zahl .tsvp-muted { display: block; font-size: .75rem; }
+}

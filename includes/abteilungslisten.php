@@ -323,20 +323,26 @@ function tsvp_abtl_box($u)
         </table>
         </div>
         <?php $z = $daten['zahlen']; ?>
-        <div class="tsvp-abtl__zahlen">
-            <div><span>Mitglieder insgesamt</span><strong><?php echo (int) $z['gesamt']; ?></strong></div>
-            <?php $vt = $z['verteilung'];
-            ksort($vt);
-            foreach ($vt as $anz => $pers) :
-                if ($anz < 2) {
-                    continue;
-                } ?>
-                <div><span>In <?php echo (int) $anz; ?> Abteilungen</span><strong><?php echo (int) $pers; ?></strong></div>
+        <?php $vt = $z['verteilung'];
+        ksort($vt); ?>
+        <div class="tsvp-tablewrap tsvp-abtl__rechnung">
+        <table class="tsvp-table">
+            <thead><tr><th>Zusammensetzung</th><th class="tsvp-zahl">Personen</th><th class="tsvp-zahl">Einträge</th></tr></thead>
+            <tbody>
+            <?php foreach ($vt as $anz => $pers) : ?>
+                <tr><td>In <?php echo (int) $anz; ?> Abteilung<?php echo $anz > 1 ? 'en' : ''; ?></td><td class="tsvp-zahl"><?php echo (int) $pers; ?></td><td class="tsvp-zahl"><?php echo $anz > 1 ? '<span class="tsvp-muted">' . (int) $pers . ' × ' . (int) $anz . ' =</span> ' : ''; ?><?php echo (int) ($pers * $anz); ?></td></tr>
             <?php endforeach; ?>
-            <div><span>Zusätzliche Einträge</span><strong><?php echo (int) ($z['listen'] - array_sum($vt)); ?></strong><small>durch mehrere Abteilungen</small></div>
-            <div><span>Ohne Abteilung</span><strong><?php echo (int) count($daten['ohne']); ?></strong></div>
-            <?php if ($z['nicht']) : ?><div><span>Nicht zugeordnet</span><strong><?php echo (int) $z['nicht']; ?></strong></div><?php endif; ?>
+            <?php if ($daten['ohne']) : ?>
+                <tr><td>Ohne Abteilung <small class="tsvp-muted">(stehen zur Klärung in jeder Liste, zählen nicht mit)</small></td><td class="tsvp-zahl"><?php echo (int) count($daten['ohne']); ?></td><td class="tsvp-zahl">0</td></tr>
+            <?php endif; ?>
+            <?php if ($z['nicht']) : ?>
+                <tr><td>Nicht zugeordnet <small class="tsvp-muted">(Abteilung gibt es im Portal nicht)</small></td><td class="tsvp-zahl"><?php echo (int) $z['nicht']; ?></td><td class="tsvp-zahl">0</td></tr>
+            <?php endif; ?>
+            </tbody>
+            <tfoot><tr><td><strong>Gesamt</strong></td><td class="tsvp-zahl"><strong><?php echo (int) $z['gesamt']; ?></strong></td><td class="tsvp-zahl"><strong><?php echo (int) $z['listen']; ?></strong></td></tr></tfoot>
+        </table>
         </div>
+        <p class="tsvp-small tsvp-muted">„Personen“ ergibt die Zahl der Mitglieder, „Einträge“ die Summe aller Listen. Der Unterschied kommt daher, dass jemand in zwei oder drei Abteilungen auch in zwei oder drei Listen steht.</p>
         <?php
         $namen = $daten['fehlt'] + array_fill_keys(array_keys($daten['zugeordnet']), 0);
         if ($namen) :
