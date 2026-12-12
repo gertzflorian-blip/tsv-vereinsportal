@@ -356,8 +356,9 @@ function tsvp_install()
         strasse varchar(190) NOT NULL DEFAULT '',
         plz varchar(10) NOT NULL DEFAULT '',
         ort varchar(120) NOT NULL DEFAULT '',
-        abteilung varchar(120) NOT NULL DEFAULT '',
+        abteilung varchar(255) NOT NULL DEFAULT '',
         email varchar(190) NOT NULL DEFAULT '',
+        eintritt date NULL,
         mitglied_bis date NULL,
         PRIMARY KEY  (id),
         KEY nachname (nachname)

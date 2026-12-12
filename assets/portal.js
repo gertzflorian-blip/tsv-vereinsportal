@@ -932,4 +932,16 @@
     }
     setHeaderHoehe();
     window.addEventListener('resize', setHeaderHoehe);
+
+    // Mitgliederlisten: alle an-/abwählen, Senden nur mit Auswahl
+    document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.matches && t.matches('[data-abtl-alle]')) {
+            document.querySelectorAll('[data-abtl-wahl]').forEach(function (c) { c.checked = t.checked; });
+        }
+        if (t.matches && (t.matches('[data-abtl-alle]') || t.matches('[data-abtl-wahl]'))) {
+            var b = document.querySelector('[data-abtl-senden]');
+            if (b) { b.disabled = !document.querySelector('[data-abtl-wahl]:checked'); }
+        }
+    });
 })();

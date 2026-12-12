@@ -168,6 +168,7 @@ function tsvp_action_mitglieder_import($u)
             'ort'         => $g('ort'),
             'abteilung'   => $g('ebene'),
             'email'       => is_email($g('email')) ? $g('email') : '',
+            'eintritt'    => tsvp_besch_datum($g('erstellt')),
             'mitglied_bis'=> tsvp_besch_datum($g('bis')),
         ]);
         $n++;
@@ -927,6 +928,8 @@ function tsvp_view_bescheinigungen($u)
         </ul>
     </details>
     <?php endif; ?>
+
+    <?php if (function_exists('tsvp_abtl_box')) { tsvp_abtl_box($u); } ?>
 
     <details class="tsvp-card tsvp-besch__einst" id="tsvp-besch-einst"<?php echo !$bereit ? ' open' : ''; ?>>
         <summary><strong>Einstellungen</strong></summary>

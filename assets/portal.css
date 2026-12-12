@@ -1511,3 +1511,29 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-willkommen__fuss { justify-content: stretch; }
     .tsvp .tsvp-willkommen__fuss form, .tsvp .tsvp-willkommen__fuss .tsvp-btn { flex: 1 1 100%; }
 }
+
+/* Mitgliederlisten für die Abteilungen */
+.tsvp .tsvp-abtl { margin-top: 1rem; max-width: 720px; }
+.tsvp .tsvp-abtl summary { cursor: pointer; }
+.tsvp .tsvp-abtl > p { margin: .7rem 0; }
+.tsvp .tsvp-abtl__tab td, .tsvp .tsvp-abtl__tab th { vertical-align: middle; }
+.tsvp .tsvp-abtl__wahl { width: 2.4rem; text-align: center; }
+.tsvp .tsvp-abtl__wahl input { margin: 0; }
+.tsvp .tsvp-abtl__dl { text-align: right; white-space: nowrap; }
+.tsvp .tsvp-abtl__dl form { margin: 0; }
+.tsvp .tsvp-abtl .tsvp-actions { justify-content: flex-end; margin-top: .8rem; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-abtl .tsvp-tablewrap { overflow: visible; border: 0; }
+    .tsvp .tsvp-abtl__tab thead tr { display: flex; align-items: center; }
+    .tsvp .tsvp-abtl__tab thead th:not(.tsvp-abtl__wahl) { display: none; }
+    .tsvp .tsvp-abtl__tab thead th.tsvp-abtl__wahl::after { content: "Alle auswählen"; margin-left: .5rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+    .tsvp .tsvp-abtl__tab thead th.tsvp-abtl__wahl { width: auto; display: flex; align-items: center; }
+    .tsvp .tsvp-abtl__tab, .tsvp .tsvp-abtl__tab tbody { display: block; }
+    .tsvp .tsvp-abtl__tab tbody tr { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; column-gap: .4rem; padding: .7rem 0; border-top: 1px solid var(--tsvp-line); }
+    .tsvp .tsvp-abtl__tab tbody td { display: block; padding: 0; border: 0; grid-column: 2; }
+    .tsvp .tsvp-abtl__tab tbody td.tsvp-abtl__wahl { grid-column: 1; grid-row: 1 / span 4; width: auto; padding-top: .1rem; }
+    .tsvp .tsvp-abtl__tab tbody td.tsvp-abtl__dl { grid-column: 3; grid-row: 1 / span 4; align-self: center; }
+    .tsvp .tsvp-abtl__tab tbody td[data-label]:not([data-label="Abteilung"])::before { content: attr(data-label) ": "; color: var(--tsvp-muted); font-size: .85rem; }
+    .tsvp .tsvp-abtl__tab tbody td[data-label]:not([data-label="Abteilung"]) { font-size: .9rem; }
+    .tsvp .tsvp-abtl .tsvp-actions .tsvp-btn { flex: 1 1 100%; }
+}
