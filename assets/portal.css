@@ -1527,6 +1527,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abtl__zahlen div { display: flex; flex-direction: column; padding: .6rem .8rem; border-radius: 10px; background: #eef4fd; }
 .tsvp .tsvp-abtl__zahlen span { font-size: .8rem; color: var(--tsvp-muted); }
 .tsvp .tsvp-abtl__zahlen strong { font-size: 1.25rem; }
+.tsvp .tsvp-abtl__zahlen small { font-size: .75rem; color: var(--tsvp-muted); }
 .tsvp .tsvp-abtl__zu { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--tsvp-line); }
 .tsvp .tsvp-abtl__zu > p { margin: 0 0 .6rem; }
 .tsvp .tsvp-abtl__zuzeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: .8rem; align-items: center; margin: 0 0 .5rem; font-weight: 400; }

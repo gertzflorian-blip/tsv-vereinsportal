@@ -90,6 +90,7 @@ function tsvp_abtl_daten()
         'gesamt'   => count($rows),
         'listen'   => array_sum($proPerson),
         'mehrfach' => count(array_filter($proPerson, function ($n) { return $n > 1; })),
+        'verteilung' => array_count_values($proPerson),
         'nicht'    => count($rows) - count($ohne) - count($proPerson),
     ];
     return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle, 'ohne' => $ohne, 'zahlen' => $zahlen];
@@ -324,7 +325,15 @@ function tsvp_abtl_box($u)
         <?php $z = $daten['zahlen']; ?>
         <div class="tsvp-abtl__zahlen">
             <div><span>Mitglieder insgesamt</span><strong><?php echo (int) $z['gesamt']; ?></strong></div>
-            <div><span>In mehreren Abteilungen</span><strong><?php echo (int) $z['mehrfach']; ?></strong></div>
+            <?php $vt = $z['verteilung'];
+            ksort($vt);
+            foreach ($vt as $anz => $pers) :
+                if ($anz < 2) {
+                    continue;
+                } ?>
+                <div><span>In <?php echo (int) $anz; ?> Abteilungen</span><strong><?php echo (int) $pers; ?></strong></div>
+            <?php endforeach; ?>
+            <div><span>Zusätzliche Einträge</span><strong><?php echo (int) ($z['listen'] - array_sum($vt)); ?></strong><small>durch mehrere Abteilungen</small></div>
             <div><span>Ohne Abteilung</span><strong><?php echo (int) count($daten['ohne']); ?></strong></div>
             <?php if ($z['nicht']) : ?><div><span>Nicht zugeordnet</span><strong><?php echo (int) $z['nicht']; ?></strong></div><?php endif; ?>
         </div>
