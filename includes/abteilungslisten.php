@@ -24,7 +24,21 @@ function tsvp_abtl_norm($s)
  * Mitglieder je Portal-Abteilung.
  * Liefert ['abt' => [id => ['name', 'mitglieder' => [...], 'al' => [benutzer]]], 'fehlt' => [name => anzahl]].
  */
-function tsvp_abtl_daten()
+/** Listenarten: aktive Mitglieder (ohne „Mitglied bis“) und gekündigte (mit „Mitglied bis“). */
+function tsvp_abtl_arten()
+{
+    return [
+        'aktiv'      => ['label' => 'Aktive Mitglieder', 'titel' => 'Mitgliederliste', 'datei' => 'Mitglieder'],
+        'gekuendigt' => ['label' => 'Gekündigte (mit „Mitglied bis“)', 'titel' => 'Gekündigte Mitglieder', 'datei' => 'Gekuendigte'],
+    ];
+}
+
+function tsvp_abtl_art($v)
+{
+    return $v === 'gekuendigt' ? 'gekuendigt' : 'aktiv';
+}
+
+function tsvp_abtl_daten($art = 'aktiv')
 {
     global $wpdb;
     $abteilungen = $wpdb->get_results('SELECT id, name FROM ' . tsvp_t('abteilungen') . ' ORDER BY name');
@@ -51,6 +65,9 @@ function tsvp_abtl_daten()
     $zugeordnet = [];
     $ohne = [];
     $rows = $wpdb->get_results('SELECT * FROM ' . tsvp_t('mitglieder') . ' ORDER BY vorname, nachname');
+    $rows = array_values(array_filter($rows, function ($m) use ($art) {
+        return $art === 'gekuendigt' ? !empty($m->mitglied_bis) : empty($m->mitglied_bis);
+    }));
     foreach ($rows as $m) {
         $namen = array_unique(array_map('trim', explode(',', (string) $m->abteilung)));
         if (!array_filter($namen, function ($n) { return !tsvp_abtl_keine_abteilung($n); })) {
@@ -107,8 +124,10 @@ function tsvp_abtl_alter($geb)
 }
 
 /** PDF der Mitglieder einer Abteilung (Querformat), Mitglieder ohne Abteilung am Ende zur Klärung; liefert den Pfad. */
-function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
+function tsvp_abtl_pdf($name, $mitglieder, $ohne = [], $art = 'aktiv')
 {
+    $titel = tsvp_abtl_arten()[$art]['titel'] . ' ' . $name;
+    $gek = $art === 'gekuendigt';
     require_once TSVP_DIR . 'lib/fpdf/fpdf.php';
     $stand = get_option('tsvp_mitglieder_stand');
     $standtxt = wp_date('d.m.Y', $stand ? strtotime($stand['am']) : time());
@@ -124,7 +143,7 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
             $this->Cell(0, 4, tsvp_pdf_t('Seite ' . $this->PageNo() . ' von {nb}'), 0, 0, 'R');
         }
     };
-    $pdf->kopf = tsvp_pdf_t('TSV Much 1913 e.V. · Mitgliederliste ' . $name . ' · Stand ' . $standtxt . ' · Vertraulich – nur für die Abteilungsarbeit');
+    $pdf->kopf = tsvp_pdf_t('TSV Much 1913 e.V. · ' . $titel . ' · Stand ' . $standtxt . ' · Vertraulich – nur für die Abteilungsarbeit');
     $pdf->AliasNbPages();
     $pdf->SetMargins(10, 10, 10);
     $pdf->SetAutoPageBreak(true, 15);
@@ -132,16 +151,24 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
     $pdf->Image(TSVP_DIR . 'assets/bescheinigung/logo.png', 268, 8, 19);
     $pdf->SetFont('Helvetica', 'B', 16);
     $pdf->SetTextColor(29, 63, 124);
-    $pdf->Cell(0, 8, tsvp_pdf_t('Mitgliederliste ' . $name), 0, 1);
+    $pdf->Cell(0, 8, tsvp_pdf_t($titel), 0, 1);
     $pdf->SetFont('Helvetica', '', 9.5);
     $pdf->SetTextColor(90, 90, 90);
-    $pdf->Cell(0, 5, tsvp_pdf_t('Stand ' . $standtxt . ' · ' . count($mitglieder) . ' Mitglieder' . ($ohne ? ' · zusätzlich ' . count($ohne) . ' ohne Abteilung zur Klärung' : '') . ' · sortiert nach Vorname'), 0, 1);
+    $pdf->Cell(0, 5, tsvp_pdf_t('Stand ' . $standtxt . ' · ' . count($mitglieder) . ($gek ? ' gekündigte' : '') . ' Mitglieder' . ($ohne ? ' · zusätzlich ' . count($ohne) . ' ohne Abteilung zur Klärung' : '') . ' · sortiert nach Vorname'), 0, 1);
     $pdf->SetY(36);
 
     $mitSeit = (bool) array_filter(array_merge($mitglieder, $ohne), function ($m) { return !empty($m->eintritt); });
-    $sp = $mitSeit
-        ? [['Nr.', 13], ['Vorname', 30], ['Nachname', 32], ['Geburtstag', 20], ['Alter', 11], ['E-Mail', 56], ['Straße', 42], ['PLZ / Ort', 35], ['Mitglied seit', 19], ['Mitglied bis', 19]]
-        : [['Nr.', 14], ['Vorname', 33], ['Nachname', 35], ['Geburtstag', 21], ['Alter', 12], ['E-Mail', 62], ['Straße', 46], ['PLZ / Ort', 35], ['Mitglied bis', 19]];
+    $sp = [['Nr.', 13], ['Vorname', 30], ['Nachname', 32], ['Geburtstag', 20], ['Alter', 11], ['E-Mail', 56], ['Straße', 42], ['PLZ / Ort', 35]];
+    if ($mitSeit) {
+        $sp[] = ['Mitglied seit', 19];
+    }
+    if ($gek) {
+        $sp[] = ['Mitglied bis', 19];
+    }
+    // Restbreite (277 mm) auf E-Mail und Straße verteilen
+    $rest = 277 - array_sum(array_column($sp, 1));
+    $sp[5][1] += $rest / 2;
+    $sp[6][1] += $rest / 2;
     $kopfzeile = function () use ($pdf, $sp) {
         $pdf->SetFont('Helvetica', 'B', 8);
         $pdf->SetFillColor(29, 63, 124);
@@ -155,7 +182,7 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
     $d = function ($v) {
         return $v ? wp_date('d.m.Y', strtotime($v . ' 12:00:00')) : '';
     };
-    $zeilen = function ($liste, $fuellung) use ($pdf, $sp, $kopfzeile, $d, $mitSeit) {
+    $zeilen = function ($liste, $fuellung) use ($pdf, $sp, $kopfzeile, $d, $mitSeit, $gek) {
         $kopfzeile();
         $i = 0;
         foreach ($liste as $m) {
@@ -169,7 +196,9 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
             if ($mitSeit) {
                 $werte[] = $d($m->eintritt ?? '');
             }
-            $werte[] = $d($m->mitglied_bis);
+            if ($gek) {
+                $werte[] = $d($m->mitglied_bis);
+            }
             foreach ($sp as $k => $s) {
                 $t = tsvp_pdf_t((string) $werte[$k]);
                 while ($t !== '' && $pdf->GetStringWidth($t) > $s[1] - 2) {
@@ -206,22 +235,23 @@ function tsvp_abtl_pdf($name, $mitglieder, $ohne = [])
         $pdf->Ln(2);
         $zeilen($ohne, [255, 248, 238]);
     }
-    $pfad = trailingslashit(get_temp_dir()) . tsvp_abtl_dateiname($name);
+    $pfad = trailingslashit(get_temp_dir()) . tsvp_abtl_dateiname($name, $art);
     file_put_contents($pfad, $pdf->Output('S'));
     return $pfad;
 }
 
-function tsvp_abtl_dateiname($name)
+function tsvp_abtl_dateiname($name, $art = 'aktiv')
 {
     $stand = get_option('tsvp_mitglieder_stand');
     $datum = $stand ? wp_date('Y-m-d', strtotime($stand['am'])) : wp_date('Y-m-d', time());
-    return sanitize_file_name('Mitglieder_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], $name)) . '_' . $datum . '.pdf');
+    return sanitize_file_name(tsvp_abtl_arten()[$art]['datei'] . '_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], $name)) . '_' . $datum . '.pdf');
 }
 
 /** Herunterladen (eine Abteilung) bzw. an die Abteilungsleitungen senden (ausgewählte). */
 function tsvp_action_abtl_listen($u)
 {
-    $zurueck = ['bereich' => 'bescheinigungen', 'listen' => 1];
+    $art = tsvp_abtl_art(tsvp_post('art'));
+    $zurueck = ['bereich' => 'bescheinigungen', 'listen' => 1, 'art' => $art];
     if (!tsvp_darf_bescheinigungen($u) || !get_option('tsvp_mitglieder_stand')) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
@@ -238,17 +268,18 @@ function tsvp_action_abtl_listen($u)
         update_option('tsvp_abtl_zuordnung', $z, false);
         tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
     }
-    $alles = tsvp_abtl_daten();
+    $alles = tsvp_abtl_daten($art);
+    $titel = tsvp_abtl_arten()[$art]['titel'];
     $d = $alles['abt'];
     if (tsvp_post('was') === 'download') {
         $id = absint(tsvp_post('abt'));
         if (empty($d[$id]['mitglieder'])) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'abtl_leer']);
         }
-        $pfad = tsvp_abtl_pdf($d[$id]['name'], $d[$id]['mitglieder'], $alles['ohne']);
+        $pfad = tsvp_abtl_pdf($d[$id]['name'], $d[$id]['mitglieder'], $alles['ohne'], $art);
         $inhalt = file_get_contents($pfad);
         @unlink($pfad);
-        tsvp_besch_senden($inhalt, tsvp_abtl_dateiname($d[$id]['name']), 'application/pdf', false, true);
+        tsvp_besch_senden($inhalt, tsvp_abtl_dateiname($d[$id]['name'], $art), 'application/pdf', false, true);
     }
     $ids = array_map('absint', (array) ($_POST['abt'] ?? []));
     $stand = get_option('tsvp_mitglieder_stand');
@@ -260,17 +291,19 @@ function tsvp_action_abtl_listen($u)
             continue;
         }
         $a = $d[$id];
-        $pfad = tsvp_abtl_pdf($a['name'], $a['mitglieder'], $alles['ohne']);
+        $pfad = tsvp_abtl_pdf($a['name'], $a['mitglieder'], $alles['ohne'], $art);
         $an = [];
         foreach ($a['al'] as $al) {
             if (!is_email($al->email)) {
                 continue;
             }
-            $ok = tsvp_mail($al->email, 'Mitgliederliste ' . $a['name'], [
-                'titel'    => 'Mitgliederliste ' . $a['name'],
+            $ok = tsvp_mail($al->email, $titel . ' ' . $a['name'], [
+                'titel'    => $titel . ' ' . $a['name'],
                 'name'     => strtok($al->name, ' '),
                 'text'     => array_filter([
-                    'anbei bekommst du die aktuelle Mitgliederliste deiner Abteilung als PDF.',
+                    $art === 'gekuendigt'
+                        ? 'anbei bekommst du die Liste der Mitglieder deiner Abteilung, die gekündigt haben (mit dem Datum „Mitglied bis“), als PDF.'
+                        : 'anbei bekommst du die aktuelle Liste der aktiven Mitglieder deiner Abteilung als PDF.',
                     $alles['ohne'] ? 'Am Ende der Liste stehen ' . count($alles['ohne']) . ' Mitglieder, die in MeinVerein noch keiner Abteilung zugeordnet sind. Wenn jemand davon zu deiner Abteilung gehört, gib bitte kurz Bescheid.' : '',
                     'Bitte behandle die Liste vertraulich: nur für die Arbeit in der Abteilung verwenden, nicht weitergeben und alte Fassungen löschen, sobald eine neue kommt.',
                 ]),
@@ -286,7 +319,7 @@ function tsvp_action_abtl_listen($u)
         }
         @unlink($pfad);
         if ($an) {
-            $gesendet[$id] = ['am' => current_time('mysql', true), 'an' => implode(', ', $an), 'stand' => $stand['am']];
+            $gesendet[($art === 'gekuendigt' ? 'g' : '') . $id] = ['am' => current_time('mysql', true), 'an' => implode(', ', $an), 'stand' => $stand['am']];
         }
     }
     update_option('tsvp_abtl_gesendet', $gesendet, false);
@@ -300,29 +333,39 @@ function tsvp_abtl_box($u)
     if (!$stand) {
         return;
     }
-    $daten = tsvp_abtl_daten();
+    $art = tsvp_abtl_art(sanitize_key($_GET['art'] ?? ''));
+    $daten = tsvp_abtl_daten($art);
     $gesendet = (array) get_option('tsvp_abtl_gesendet', []);
+    $gkey = $art === 'gekuendigt' ? 'g' : '';
     ?>
     <details class="tsvp-card tsvp-abtl"<?php echo isset($_GET['listen']) ? ' open' : ''; ?>>
         <summary><strong>Mitgliederlisten für die Abteilungen</strong></summary>
         <p class="tsvp-small tsvp-muted">Aus der Mitgliederliste vom <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?>, aufgeteilt nach „Ebene 1“. Wer in mehreren Abteilungen ist, steht in jeder Liste. Jede Abteilungsleitung bekommt nur die Liste ihrer Abteilung als PDF, sortiert nach Vorname. Mitglieder ohne Abteilung stehen am Ende jeder Liste zur Klärung<?php echo $daten['ohne'] ? ' (zurzeit ' . (int) count($daten['ohne']) . ')' : ''; ?>.</p>
+        <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-abtl__art">
+            <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+            <input type="hidden" name="bereich" value="bescheinigungen"><input type="hidden" name="listen" value="1">
+            <label>Welche Mitglieder?<select name="art" onchange="this.form.submit()">
+                <?php foreach (tsvp_abtl_arten() as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a['label']); ?></option><?php endforeach; ?>
+            </select></label>
+            <noscript><button class="tsvp-btn tsvp-btn--sm">Anzeigen</button></noscript>
+        </form>
         <form method="post" id="tsvp-abtl-senden">
-            <?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="senden">
+            <?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="senden"><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>">
         </form>
         <div class="tsvp-tablewrap">
         <table class="tsvp-table tsvp-abtl__tab">
-            <thead><tr><th class="tsvp-abtl__wahl"><input type="checkbox" data-abtl-alle aria-label="Alle auswählen" checked></th><th>Abteilung</th><th>Mitglieder</th><th>Abteilungsleitung</th><th>Zuletzt geschickt</th><th></th></tr></thead>
+            <thead><tr><th class="tsvp-abtl__wahl"><input type="checkbox" data-abtl-alle aria-label="Alle auswählen" checked></th><th>Abteilung</th><th><?php echo $art === 'gekuendigt' ? 'Gekündigt' : 'Mitglieder'; ?></th><th>Abteilungsleitung</th><th>Zuletzt geschickt</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($daten['abt'] as $id => $a) :
                 $kann = $a['mitglieder'] && $a['al'];
-                $g = $gesendet[$id] ?? null; ?>
+                $g = $gesendet[$gkey . $id] ?? null; ?>
                 <tr>
                     <td class="tsvp-abtl__wahl"><?php if ($kann) : ?><input type="checkbox" name="abt[]" value="<?php echo (int) $id; ?>" form="tsvp-abtl-senden" data-abtl-wahl checked aria-label="<?php echo esc_attr($a['name']); ?> auswählen"><?php endif; ?></td>
                     <td data-label="Abteilung"><strong><?php echo esc_html($a['name']); ?></strong></td>
-                    <td data-label="Mitglieder"><?php echo (int) count($a['mitglieder']); ?></td>
+                    <td data-label="<?php echo $art === 'gekuendigt' ? 'Gekündigt' : 'Mitglieder'; ?>"><?php echo (int) count($a['mitglieder']); ?></td>
                     <td data-label="Abteilungsleitung"><?php echo $a['al'] ? esc_html(implode(', ', wp_list_pluck($a['al'], 'name'))) : '<span class="tsvp-muted">keine hinterlegt</span>'; ?></td>
                     <td data-label="Zuletzt geschickt"><?php echo $g ? esc_html(tsvp_datum_utc($g['am'], 'd.m.Y')) . ($g['stand'] !== $stand['am'] ? ' <span class="tsvp-muted">(ältere Liste)</span>' : '') : '<span class="tsvp-muted">–</span>'; ?></td>
-                    <td class="tsvp-abtl__dl"><?php if ($a['mitglieder']) : ?><form method="post" target="_blank"><?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="download"><input type="hidden" name="abt" value="<?php echo (int) $id; ?>"><button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">PDF</button></form><?php endif; ?></td>
+                    <td class="tsvp-abtl__dl"><?php if ($a['mitglieder']) : ?><form method="post" target="_blank"><?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="download"><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="abt" value="<?php echo (int) $id; ?>"><button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">PDF</button></form><?php endif; ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -369,7 +412,7 @@ function tsvp_abtl_box($u)
             </form>
         <?php endif; ?>
         <div class="tsvp-actions">
-            <button class="tsvp-btn tsvp-btn--primary" form="tsvp-abtl-senden" data-abtl-senden data-confirm="Mitgliederlisten jetzt an die Abteilungsleitungen der ausgewählten Abteilungen schicken?">An Abteilungsleitungen senden</button>
+            <button class="tsvp-btn tsvp-btn--primary" form="tsvp-abtl-senden" data-abtl-senden data-confirm="<?php echo esc_attr(($art === 'gekuendigt' ? 'Listen der gekündigten Mitglieder' : 'Listen der aktiven Mitglieder') . ' jetzt an die Abteilungsleitungen der ausgewählten Abteilungen schicken?'); ?>">An Abteilungsleitungen senden</button>
         </div>
     </details>
     <?php

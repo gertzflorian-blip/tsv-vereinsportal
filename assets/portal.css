@@ -1567,3 +1567,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtl__rechnung th { letter-spacing: 0; }
     .tsvp .tsvp-abtl__rechnung .tsvp-zahl .tsvp-muted { display: block; font-size: .75rem; }
 }
+
+.tsvp .tsvp-abtl__art { margin: .4rem 0 .9rem; }
+.tsvp .tsvp-abtl__art label { display: flex; gap: .8rem; align-items: center; margin: 0; font-weight: 600; }
+.tsvp .tsvp-abtl__art label select { flex: 0 1 22rem; }
+.tsvp .tsvp-abtl__art select { margin: 0; }
+@media (max-width: 760px) { .tsvp .tsvp-abtl__art label { flex-direction: column; align-items: stretch; gap: .3rem; } .tsvp .tsvp-abtl__art label select { flex: none; } }
