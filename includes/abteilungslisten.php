@@ -34,7 +34,21 @@ function tsvp_abtl_daten()
         $zu[tsvp_abtl_norm($a->name)] = (int) $a->id;
         $abt[(int) $a->id] = ['name' => $a->name, 'mitglieder' => [], 'al' => []];
     }
+    // Abweichende Namen aus MeinVerein: gespeicherte Zuordnung, sonst bekannte Gleichsetzungen
+    foreach (['koronarsport' => 'rehasport'] as $mv => $portal) {
+        if (!isset($zu[$mv]) && isset($zu[$portal])) {
+            $zu[$mv] = $zu[$portal];
+        }
+    }
+    foreach ((array) get_option('tsvp_abtl_zuordnung', []) as $mv => $id) {
+        if (isset($abt[(int) $id])) {
+            $zu[$mv] = (int) $id;
+        } elseif ((int) $id === -1) {
+            unset($zu[$mv]);
+        }
+    }
     $fehlt = [];
+    $zugeordnet = [];
     $rows = $wpdb->get_results('SELECT * FROM ' . tsvp_t('mitglieder') . ' ORDER BY nachname, vorname');
     foreach ($rows as $m) {
         $namen = array_unique(array_map('trim', explode(',', (string) $m->abteilung)));
@@ -43,6 +57,9 @@ function tsvp_abtl_daten()
                 continue;
             }
             $id = $zu[tsvp_abtl_norm($n)] ?? 0;
+            if ($id && tsvp_abtl_norm($n) !== tsvp_abtl_norm($abt[$id]['name'])) {
+                $zugeordnet[$n] = $id;
+            }
             if ($id) {
                 $abt[$id]['mitglieder'][$m->id] = $m;
             } else {
@@ -56,8 +73,9 @@ function tsvp_abtl_daten()
             $abt[(int) $b->abteilung_id]['al'][] = $b;
         }
     }
+    $alle = wp_list_pluck($abteilungen, 'name', 'id');
     $abt = array_filter($abt, function ($a) { return $a['mitglieder'] || $a['al']; });
-    return ['abt' => $abt, 'fehlt' => $fehlt];
+    return ['abt' => $abt, 'fehlt' => $fehlt, 'zugeordnet' => $zugeordnet, 'alle' => $alle];
 }
 
 /** Excel-Datei der Mitglieder einer Abteilung; liefert den Pfad (Dateiname = Anzeigename). */
@@ -135,6 +153,19 @@ function tsvp_action_abtl_listen($u)
     $zurueck = ['bereich' => 'bescheinigungen', 'listen' => 1];
     if (!tsvp_darf_bescheinigungen($u) || !get_option('tsvp_mitglieder_stand')) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    if (tsvp_post('was') === 'zuordnung') {
+        $z = (array) get_option('tsvp_abtl_zuordnung', []);
+        foreach ((array) ($_POST['zu'] ?? []) as $mv => $id) {
+            $mv = tsvp_abtl_norm(sanitize_text_field(wp_unslash($mv)));
+            $id = (int) $id;
+            if ($mv === '') {
+                continue;
+            }
+            $z[$mv] = $id === 0 ? -1 : $id;
+        }
+        update_option('tsvp_abtl_zuordnung', $z, false);
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'gespeichert']);
     }
     $d = tsvp_abtl_daten()['abt'];
     if (tsvp_post('was') === 'download') {
@@ -224,9 +255,23 @@ function tsvp_abtl_box($u)
             </tbody>
         </table>
         </div>
-        <?php if ($daten['fehlt']) :
-            arsort($daten['fehlt']); ?>
-            <p class="tsvp-small tsvp-muted">Nicht zugeordnet, weil es im Portal keine Abteilung mit diesem Namen gibt: <?php echo esc_html(implode(', ', array_map(function ($n, $z) { return $n . ' (' . $z . ')'; }, array_keys($daten['fehlt']), $daten['fehlt']))); ?>.</p>
+        <?php
+        $namen = $daten['fehlt'] + array_fill_keys(array_keys($daten['zugeordnet']), 0);
+        if ($namen) :
+            ksort($namen); ?>
+            <form method="post" class="tsvp-abtl__zu">
+                <?php tsvp_form_fields('abtl_listen'); ?><input type="hidden" name="was" value="zuordnung">
+                <p class="tsvp-small"><strong>Namen aus MeinVerein zuordnen</strong><br><span class="tsvp-muted">Heißt eine Abteilung in MeinVerein anders als im Portal, wähle hier die passende Abteilung aus.</span></p>
+                <?php foreach ($namen as $n => $anz) :
+                    $ist = $daten['zugeordnet'][$n] ?? 0; ?>
+                    <label class="tsvp-abtl__zuzeile"><span><?php echo esc_html($n); ?><?php echo $anz ? ' <small class="tsvp-muted">(' . (int) $anz . ' nicht zugeordnet)</small>' : ''; ?></span>
+                        <select name="zu[<?php echo esc_attr($n); ?>]">
+                            <option value="0"<?php selected($ist, 0); ?>>– nicht zuordnen –</option>
+                            <?php foreach ($daten['alle'] as $id => $name) : ?><option value="<?php echo (int) $id; ?>"<?php selected($ist, (int) $id); ?>><?php echo esc_html($name); ?></option><?php endforeach; ?>
+                        </select></label>
+                <?php endforeach; ?>
+                <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm">Zuordnung speichern</button></div>
+            </form>
         <?php endif; ?>
         <div class="tsvp-actions">
             <button class="tsvp-btn tsvp-btn--primary" form="tsvp-abtl-senden" data-abtl-senden data-confirm="Mitgliederlisten jetzt an die Abteilungsleitungen der ausgewählten Abteilungen schicken?">An Abteilungsleitungen senden</button>
