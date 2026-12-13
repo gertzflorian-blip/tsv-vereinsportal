@@ -54,8 +54,8 @@ function tsvp_notice()
         'aufn_sammel_geloescht'=> ['ok', 'Die ausgewählten Anträge wurden gelöscht.'],
         'besch_import_ok'      => ['ok', 'Mitgliederliste aktualisiert.'],
         'abtl_gesendet'        => ['ok', 'Mitgliederlisten verschickt.'],
-        'abr_sammel'           => ['ok', 'Die ausgewählten Abrechnungen sind als ausgezahlt markiert.'],
-        'abr_sammel_keine'     => ['error', 'Keine der ausgewählten Abrechnungen war freigegeben – nur freigegebene können als ausgezahlt markiert werden.'],
+        'abr_sammel'           => ['ok', 'Die ausgewählten Einträge sind als erledigt markiert.'],
+        'abr_sammel_keine'     => ['error', 'Keiner der ausgewählten Einträge war freigegeben – nur freigegebene lassen sich als ausgezahlt bzw. verbucht markieren.'],
         'abtl_fehler'          => ['error', 'Nicht alle Listen konnten verschickt werden – siehe Verwaltung → Versendete E-Mails.'],
         'abtl_leer'            => ['error', 'Für diese Abteilung stehen keine Mitglieder in der Liste.'],
         'besch_import_datei'   => ['err', 'Bitte den Excel-Export (.xlsx) aus MeinVerein auswählen.'],
@@ -766,9 +766,6 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
         'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
         'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
     ];
-    if (tsvp_darf_altsystem($u)) {
-        $teile['alt'] = '<span class="tsvp-seg__lang">Archiv (altes System)</span><span class="tsvp-seg__kurz">Archiv</span>';
-    }
     echo '<div class="tsvp-seg" role="tablist">';
     foreach ($teile as $k => $l) {
         printf(
@@ -784,15 +781,20 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
 
 function tsvp_view_abrechnungen($u)
 {
-    if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u)) {
-        ?>
-        <?php if (empty($_GET['druck'])) : ?>
-        <div class="tsvp-pagehead"><div><h2>Abrechnungen</h2><p class="tsvp-muted">Archiv aus den bisherigen Online-Formularen.</p></div></div>
-        <?php endif;
-        if (empty($_GET['alt']) && empty($_GET['druck'])) {
-            tsvp_abrechnung_umschalter($u, 'alt');
+    if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u) && empty($_GET['alt']) && empty($_GET['druck'])) {
+        // Das Archiv ist in die drei Bereiche eingegliedert
+        $art = sanitize_key($_GET['art'] ?? 'abrechnung');
+        if ($art === 'auszahlung') {
+            tsvp_view_auszahlungen($u);
+            return;
         }
-        tsvp_view_altsystem($u);
+        if ($art === 'kurs') {
+            tsvp_view_kurse($u);
+            return;
+        }
+    } elseif (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u)) {
+        ?>
+        <?php tsvp_view_altsystem($u);
         return;
     }
     if (!empty($_GET['neu'])) {
@@ -807,13 +809,13 @@ function tsvp_view_abrechnungen($u)
         tsvp_abr_druck($u);
         return;
     }
-    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_uebersicht')) : ?>
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
         <div class="tsvp-pagehead">
             <div><h2>Abrechnungen</h2><p class="tsvp-muted">Übungsleiterabrechnungen einreichen, prüfen und freigeben.</p></div>
             <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
         </div>
         <?php tsvp_abrechnung_umschalter($u, 'abrechnungen');
-        tsvp_abr_uebersicht($u);
+        tsvp_abr_liste($u, 'abrechnung');
         return;
     endif;
 
@@ -1115,6 +1117,15 @@ function tsvp_view_auszahlungen($u)
         tsvp_view_antrag_detail($u, absint($_GET['id']));
         return;
     }
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Auszahlungsanträge für Auslagen, Anschaffungen, Startgelder & Co.</p></div>
+            <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'auszahlungen', 'neu' => 1]); ?>">+ Neuer Antrag</a></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, 'auszahlungen');
+        tsvp_abr_liste($u, 'auszahlung');
+        return;
+    endif;
 
     global $wpdb;
     $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';

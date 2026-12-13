@@ -56,124 +56,207 @@ function tsvp_abr_balken($titel, $werte, $hinweis = '')
     <?php
 }
 
-/** Übersicht für Vorstand und Abteilungsleitungen. */
-function tsvp_abr_uebersicht($u)
+/** Die drei Abrechnungsarten: Portal-Tabelle, Bereich, Art im alten System, Texte. */
+function tsvp_abr_typen()
+{
+    return [
+        'abrechnung' => ['tabelle' => 'abrechnungen', 'bereich' => 'abrechnungen', 'alt' => 'abrechnung', 'neu_text' => '+ Neue Abrechnung',
+            'titel' => 'Übungsleiter-Abrechnungen', 'was' => 'Zeitraum', 'chart' => 'Vergütung pro Abteilung', 'erledigt' => 'Ausgezahlt', 'erledigen' => 'Als ausgezahlt markieren'],
+        'auszahlung' => ['tabelle' => 'antraege', 'bereich' => 'auszahlungen', 'alt' => 'auszahlung', 'neu_text' => '+ Neuer Antrag',
+            'titel' => 'Auszahlungsanträge', 'was' => 'Zweck', 'chart' => 'Auszahlungen pro Abteilung', 'erledigt' => 'Ausgezahlt', 'erledigen' => 'Als ausgezahlt markieren'],
+        'kurs'       => ['tabelle' => 'kurse', 'bereich' => 'kurse', 'alt' => 'kurs', 'neu_text' => '+ Neue Kursabrechnung',
+            'titel' => 'Kursabrechnungen', 'was' => 'Kurs', 'chart' => 'Einnahmen pro Abteilung', 'erledigt' => 'Verbucht', 'erledigen' => 'Als verbucht markieren'],
+    ];
+}
+
+/** Statusgruppe für Filter und Kennzahlen: freigabe | offen | erledigt | abgelehnt */
+function tsvp_abr_gruppe($status)
+{
+    if (in_array($status, ['eingereicht', 'pruefung_al', 'wartet_auf_al'], true)) {
+        return 'freigabe';
+    }
+    if (in_array($status, ['freigegeben', 'genehmigt', 'offen'], true)) {
+        return 'offen';
+    }
+    if (in_array($status, ['ausgezahlt', 'verbucht', 'ueberwiesen'], true)) {
+        return 'erledigt';
+    }
+    return 'abgelehnt';
+}
+
+/** Alle sichtbaren Einträge einer Art – aus dem Portal und aus dem alten System – in einheitlicher Form. */
+function tsvp_abr_eintraege($u, $typ)
 {
     global $wpdb;
-    $labels = tsvp_status_abrechnung();
-    $alle = $wpdb->get_results(
-        'SELECT x.id, x.benutzer_id, x.abteilung_id, x.monat, x.stunden, x.betrag, x.status, x.created_at, b.name AS person FROM ' . tsvp_t('abrechnungen') . ' x
+    $t = tsvp_abr_typen()[$typ];
+    $out = [];
+    $labels = $typ === 'abrechnung' ? tsvp_status_abrechnung() : ($typ === 'auszahlung' ? tsvp_status_antrag() : tsvp_status_kurs());
+    $rows = $wpdb->get_results(
+        'SELECT x.*, b.name AS person FROM ' . tsvp_t($t['tabelle']) . ' x
          LEFT JOIN ' . tsvp_t('benutzer') . ' b ON b.id = x.benutzer_id
          WHERE ' . tsvp_scope_sql($u) . ' ORDER BY x.created_at DESC LIMIT 2000'
     );
-    foreach ($alle as $r) {
-        list($r->q, $r->jahr) = tsvp_abr_quartal($r->monat);
-        $r->abt = tsvp_abteilung_name($r->abteilung_id) ?: '–';
+    foreach ($rows as $r) {
+        $q = 0;
+        $jahr = substr((string) $r->created_at, 0, 4);
+        if ($typ === 'abrechnung') {
+            list($q, $jahr) = tsvp_abr_quartal($r->monat);
+            $was = tsvp_ist_quartal($r->monat) ? tsvp_quartal_label($r->monat) : tsvp_monat($r->monat);
+            $betrag = (float) $r->betrag;
+            $name = $r->person;
+        } elseif ($typ === 'auszahlung') {
+            $was = (string) $r->zweck;
+            $betrag = (float) $r->betrag;
+            $name = $r->person;
+        } else {
+            $was = (string) $r->bezeichnung;
+            $betrag = (float) $r->gesamt;
+            $name = $r->kursleiter ?: $r->person;
+        }
+        $out[] = (object) [
+            'key' => 'n' . $r->id, 'quelle' => 'neu', 'name' => (string) $name, 'benutzer_id' => (int) $r->benutzer_id,
+            'abt' => tsvp_abteilung_name($r->abteilung_id) ?: '–', 'was' => $was, 'q' => $q, 'jahr' => (string) $jahr,
+            'datum' => (string) $r->created_at, 'betrag' => $betrag, 'status' => $r->status,
+            'badge' => tsvp_badge($r->status, $labels), 'link' => tsvp_link(['bereich' => $t['bereich'], 'id' => $r->id]),
+        ];
     }
+    if (tsvp_darf_altsystem($u)) {
+        foreach ((array) tsvp_alt_liste($t['alt'], !empty($_GET['neu_laden'])) as $e) {
+            if (!tsvp_alt_sichtbar($u, $e)) {
+                continue;
+            }
+            $q = preg_match('/Q([1-4])/', $e['was'], $m) ? (int) $m[1] : 0;
+            $out[] = (object) [
+                'key' => 'a' . $e['id'], 'quelle' => 'alt', 'name' => $e['name'], 'benutzer_id' => 0,
+                'abt' => $e['abteilung'] ?: '–', 'was' => $e['was'], 'q' => $q, 'jahr' => (string) $e['jahr'],
+                'datum' => $e['datum'] ? gmdate('Y-m-d H:i:s', strtotime($e['datum'])) : '', 'betrag' => (float) $e['betrag'], 'status' => $e['status'],
+                'badge' => tsvp_alt_status_badge($t['alt'], $e['status']),
+                'link' => tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $t['alt'], 'alt' => $e['id']]),
+            ];
+        }
+    }
+    usort($out, function ($a, $b) { return strcmp($b->datum, $a->datum); });
+    return $out;
+}
+
+/** Gemeinsame Übersicht einer Art für Vorstand und Abteilungsleitungen (Portal + altes System). */
+function tsvp_abr_liste($u, $typ)
+{
+    $t = tsvp_abr_typen()[$typ];
+    $alle = tsvp_abr_eintraege($u, $typ);
     $f = [
         'suche'   => isset($_GET['suche']) ? mb_strtolower(sanitize_text_field(wp_unslash($_GET['suche']))) : '',
         'jahr'    => isset($_GET['jahr']) ? preg_replace('/\D/', '', $_GET['jahr']) : '',
-        'abt'     => isset($_GET['abt']) ? absint($_GET['abt']) : 0,
+        'abt'     => isset($_GET['abt']) ? sanitize_text_field(wp_unslash($_GET['abt'])) : '',
         'quartal' => isset($_GET['quartal']) ? absint($_GET['quartal']) : 0,
-        'status'  => isset($_GET['status']) ? sanitize_key($_GET['status']) : (isset($_GET['filter']) ? sanitize_key($_GET['filter']) : ''),
+        'status'  => isset($_GET['status']) ? sanitize_key($_GET['status']) : '',
+        'quelle'  => isset($_GET['quelle']) ? sanitize_key($_GET['quelle']) : '',
     ];
     $rows = array_values(array_filter($alle, function ($r) use ($f, $u) {
         if ($f['jahr'] && $r->jahr !== $f['jahr']) return false;
-        if ($f['abt'] && (int) $r->abteilung_id !== $f['abt']) return false;
+        if ($f['abt'] && $r->abt !== $f['abt']) return false;
         if ($f['quartal'] && $r->q !== $f['quartal']) return false;
-        if ($f['status'] === 'meine' && (int) $r->benutzer_id !== (int) $u->id) return false;
-        if ($f['status'] && $f['status'] !== 'meine' && $r->status !== $f['status']) return false;
-        if ($f['suche'] && strpos(mb_strtolower($r->person . ' ' . $r->abt), $f['suche']) === false) return false;
+        if ($f['quelle'] && $r->quelle !== $f['quelle']) return false;
+        if ($f['status'] === 'meine' && $r->benutzer_id !== (int) $u->id) return false;
+        if ($f['status'] && $f['status'] !== 'meine' && tsvp_abr_gruppe($r->status) !== $f['status']) return false;
+        if ($f['suche'] && strpos(mb_strtolower($r->name . ' ' . $r->abt . ' ' . $r->was), $f['suche']) === false) return false;
         return true;
     }));
     $jahre = array_values(array_unique(array_filter(array_column($alle, 'jahr'))));
     rsort($jahre);
-    $abts = [];
-    foreach ($alle as $r) {
-        $abts[(int) $r->abteilung_id] = $r->abt;
-    }
-    asort($abts);
+    $abts = array_values(array_unique(array_filter(array_column($alle, 'abt'), function ($a) { return $a !== '–'; })));
+    sort($abts);
+    $hatAlt = (bool) array_filter($alle, function ($r) { return $r->quelle === 'alt'; });
 
-    // Kennzahlen (für die gefilterte Auswahl)
-    $diesesJahr = wp_date('Y', time());
+    $dj = wp_date('Y', time());
     $letzte = $rows[0] ?? null;
-    $zurFreigabe = array_filter($rows, function ($r) { return $r->status === 'eingereicht'; });
-    $offen = array_filter($rows, function ($r) { return $r->status === 'freigegeben'; });
-    $offenSumme = array_sum(array_map(function ($r) { return (float) $r->betrag; }, $offen));
-    $proAbt = [];
-    foreach ($rows as $r) {
-        if ($r->status !== 'abgelehnt') {
-            $proAbt[$r->abt] = ($proAbt[$r->abt] ?? 0) + (float) $r->betrag;
-        }
-    }
-    $vorstand = tsvp_is_vorstand($u) && !tsvp_in_ansicht($u);
-    $hidden = function () {
+    $fg = array_filter($rows, function ($r) { return tsvp_abr_gruppe($r->status) === 'freigabe'; });
+    $offen = array_filter($rows, function ($r) { return tsvp_abr_gruppe($r->status) === 'offen'; });
+    $offenSumme = array_sum(array_map(function ($r) { return $r->betrag; }, $offen));
+    tsvp_abr_kacheln([
+        ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
+        ['Dieses Jahr', (string) count(array_filter($rows, function ($r) use ($dj) { return $r->jahr === $dj; })), $dj, 'gelb'],
+        ['Abteilungen', (string) count(array_unique(array_column($rows, 'abt'))), 'mit Einträgen', 'gruen'],
+        ['Letzter Eintrag', $letzte && $letzte->datum ? wp_date('d.m.', strtotime($letzte->datum . ' UTC')) : '–', $letzte ? $letzte->abt : '', 'lila'],
+        ['Zur Freigabe', (string) count($fg), 'warten auf Freigabe', 'orange'],
+        ['Nicht ' . mb_strtolower($t['erledigt']), (string) count($offen), $offen ? tsvp_money($offenSumme) . ' offen' : 'alles erledigt', 'rot'],
+    ]);
+    $hidden = function () use ($t) {
         if (!get_option('permalink_structure')) {
             echo '<input type="hidden" name="page_id" value="' . (int) get_option('tsvp_page_id') . '">';
         }
-        echo '<input type="hidden" name="bereich" value="abrechnungen">';
+        echo '<input type="hidden" name="bereich" value="' . esc_attr($t['bereich']) . '">';
     };
-
-    tsvp_abr_kacheln([
-        ['Abrechnungen', (string) count($rows), 'in der Auswahl', 'blau'],
-        ['Dieses Jahr', (string) count(array_filter($rows, function ($r) use ($diesesJahr) { return $r->jahr === $diesesJahr; })), $diesesJahr, 'gelb'],
-        ['Abteilungen', (string) count(array_unique(array_column($rows, 'abteilung_id'))), 'mit Abrechnungen', 'gruen'],
-        ['Letzter Eintrag', $letzte ? wp_date('d.m.', strtotime($letzte->created_at)) : '–', $letzte ? $letzte->abt : '', 'lila'],
-        ['Zur Freigabe', (string) count($zurFreigabe), 'warten auf Freigabe', 'orange'],
-        ['Nicht ausgezahlt', (string) count($offen), $offen ? tsvp_money($offenSumme) . ' offen' : 'alles ausgezahlt', 'rot'],
-    ]);
     ?>
     <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-card tsvp-abr-filter">
         <?php $hidden(); ?>
-        <input type="search" name="suche" value="<?php echo esc_attr($f['suche']); ?>" placeholder="Suchen (Name, Abteilung …)" aria-label="Suchen">
+        <input type="search" name="suche" value="<?php echo esc_attr($f['suche']); ?>" placeholder="Suchen …" aria-label="Suchen">
         <select name="jahr" onchange="this.form.submit()" aria-label="Jahr"><option value="">Alle Jahre</option>
             <?php foreach ($jahre as $j) : ?><option<?php selected($f['jahr'], $j); ?>><?php echo esc_html($j); ?></option><?php endforeach; ?></select>
         <?php if (tsvp_is_vorstand($u) && count($abts) > 1) : ?>
             <select name="abt" onchange="this.form.submit()" aria-label="Abteilung"><option value="">Alle Abteilungen</option>
-                <?php foreach ($abts as $id => $n) : ?><option value="<?php echo (int) $id; ?>"<?php selected($f['abt'], $id); ?>><?php echo esc_html($n); ?></option><?php endforeach; ?></select>
+                <?php foreach ($abts as $a) : ?><option<?php selected($f['abt'], $a); ?>><?php echo esc_html($a); ?></option><?php endforeach; ?></select>
         <?php endif; ?>
-        <select name="quartal" onchange="this.form.submit()" aria-label="Quartal"><option value="">Alle Quartale</option>
-            <?php for ($q = 1; $q <= 4; $q++) : ?><option value="<?php echo $q; ?>"<?php selected($f['quartal'], $q); ?>>Q<?php echo $q; ?></option><?php endfor; ?></select>
+        <?php if ($typ === 'abrechnung') : ?>
+            <select name="quartal" onchange="this.form.submit()" aria-label="Quartal"><option value="">Alle Quartale</option>
+                <?php for ($q = 1; $q <= 4; $q++) : ?><option value="<?php echo $q; ?>"<?php selected($f['quartal'], $q); ?>>Q<?php echo $q; ?></option><?php endfor; ?></select>
+        <?php endif; ?>
         <select name="status" onchange="this.form.submit()" aria-label="Status"><option value="">Alle Status</option>
             <option value="meine"<?php selected($f['status'], 'meine'); ?>>Meine</option>
-            <?php foreach ($labels as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($f['status'], $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select>
+            <option value="freigabe"<?php selected($f['status'], 'freigabe'); ?>>Zur Freigabe</option>
+            <option value="offen"<?php selected($f['status'], 'offen'); ?>>Nicht <?php echo esc_html(mb_strtolower($t['erledigt'])); ?></option>
+            <option value="erledigt"<?php selected($f['status'], 'erledigt'); ?>><?php echo esc_html($t['erledigt']); ?></option>
+            <option value="abgelehnt"<?php selected($f['status'], 'abgelehnt'); ?>>Abgelehnt</option></select>
+        <?php if ($hatAlt) : ?>
+            <select name="quelle" onchange="this.form.submit()" aria-label="Herkunft"><option value="">Alle Quellen</option>
+                <option value="neu"<?php selected($f['quelle'], 'neu'); ?>>Nur Portal</option>
+                <option value="alt"<?php selected($f['quelle'], 'alt'); ?>>Nur altes System</option></select>
+        <?php endif; ?>
         <noscript><button class="tsvp-btn tsvp-btn--sm">Filtern</button></noscript>
-        <?php if (array_filter($f)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'abrechnungen']); ?>">Zurücksetzen</a><?php endif; ?>
+        <?php if (array_filter($f)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => $t['bereich']]); ?>">Zurücksetzen</a><?php endif; ?>
     </form>
 
-    <?php tsvp_abr_balken('Vergütung pro Abteilung', $proAbt, 'ohne abgelehnte Abrechnungen');
+    <?php
+    $proAbt = [];
+    foreach ($rows as $r) {
+        if (tsvp_abr_gruppe($r->status) !== 'abgelehnt') {
+            $proAbt[$r->abt] = ($proAbt[$r->abt] ?? 0) + $r->betrag;
+        }
+    }
+    tsvp_abr_balken($t['chart'], $proAbt, 'Portal und altes System zusammen, ohne abgelehnte');
 
     if (!$rows) {
-        tsvp_empty('Keine Abrechnungen', $alle ? 'Keine Abrechnungen für diese Filter.' : 'Hier ist noch nichts – leg mit „Neue Abrechnung“ los.');
+        tsvp_empty('Keine Einträge', $alle ? 'Keine Einträge für diese Filter.' : 'Hier ist noch nichts.');
         return;
     }
-    $summe = array_sum(array_map(function ($r) { return (float) $r->betrag; }, $rows)); ?>
+    $summe = array_sum(array_map(function ($r) { return $r->betrag; }, $rows)); ?>
     <div class="tsvp-alt-auswahl" data-alt-auswahl>
         <span class="tsvp-small" data-alt-zahl>Keine ausgewählt</span>
         <span class="tsvp-small tsvp-muted tsvp-abr-anzahl"><?php echo count($rows); ?> Einträge · <?php echo esc_html(tsvp_money($summe)); ?></span>
         <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" target="_blank" class="tsvp-form tsvp-form--inline" data-alt-sammel>
-            <?php $hidden(); ?><input type="hidden" name="druck" value="1">
+            <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+            <input type="hidden" name="bereich" value="abrechnungen"><input type="hidden" name="druck" value="1"><input type="hidden" name="typ" value="<?php echo esc_attr($typ); ?>">
             <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled>Auswahl als PDF</button>
         </form>
-        <?php if ($vorstand) : ?>
+        <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
             <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
-                <?php tsvp_form_fields('abrechnung_sammel'); ?>
-                <button class="tsvp-btn tsvp-btn--sm" type="submit" disabled data-confirm="Die ausgewählten freigegebenen Abrechnungen als ausgezahlt markieren? Die Übungsleitungen bekommen dazu eine E-Mail.">Als ausgezahlt markieren</button>
+                <?php tsvp_form_fields('abrechnung_sammel'); ?><input type="hidden" name="typ" value="<?php echo esc_attr($typ); ?>">
+                <button class="tsvp-btn tsvp-btn--sm" type="submit" disabled data-confirm="<?php echo esc_attr('Die ausgewählten freigegebenen Einträge ' . mb_strtolower(str_replace('Als ', 'als ', $t['erledigen'])) . '? Die Antragsteller bekommen dazu eine E-Mail.'); ?>"><?php echo esc_html($t['erledigen']); ?></button>
             </form>
         <?php endif; ?>
     </div>
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-abr-tab">
-        <thead><tr><th class="tsvp-alt-cb"><input type="checkbox" data-alt-alle aria-label="Alle auswählen"></th><th>Name</th><th>Abteilung</th><th>Quartal</th><th class="tsvp-hide-sm">Eingereicht</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+        <thead><tr><th class="tsvp-alt-cb"><input type="checkbox" data-alt-alle aria-label="Alle auswählen"></th><th>Name</th><th>Abteilung</th><th><?php echo esc_html($t['was']); ?></th><th class="tsvp-hide-sm">Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
         <tbody>
-        <?php foreach ($rows as $r) : $l = tsvp_link(['bereich' => 'abrechnungen', 'id' => $r->id]); ?>
-            <tr class="is-klickbar" data-href="<?php echo $l; ?>">
-                <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo (int) $r->id; ?>" data-alt-id aria-label="<?php echo esc_attr($r->person . ' auswählen'); ?>"></td>
-                <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($r->person ?: '–'); ?></strong></a></td>
+        <?php foreach ($rows as $r) : ?>
+            <tr class="is-klickbar<?php echo $r->quelle === 'alt' ? ' is-alt' : ''; ?>" data-href="<?php echo $r->link; ?>">
+                <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($r->key); ?>" data-alt-id aria-label="<?php echo esc_attr(($r->name ?: 'Eintrag') . ' auswählen'); ?>"></td>
+                <td><a href="<?php echo $r->link; ?>"><strong><?php echo esc_html($r->name ?: '–'); ?></strong></a><?php if ($r->quelle === 'alt') : ?> <span class="tsvp-abr-alt" title="Aus dem alten Online-Formular">altes System</span><?php endif; ?></td>
                 <td><span class="tsvp-abr-pill"><?php echo esc_html($r->abt); ?></span></td>
-                <td><span class="tsvp-abr-pill tsvp-abr-pill--q"><?php echo esc_html(($r->q ? 'Q' . (int) $r->q . ' / ' : '') . $r->jahr); ?></span></td>
-                <td class="tsvp-hide-sm"><?php echo esc_html(wp_date('d.m.Y', strtotime($r->created_at))); ?></td>
+                <td><?php echo $typ === 'abrechnung' && $r->q ? '<span class="tsvp-abr-pill tsvp-abr-pill--q">' . esc_html('Q' . $r->q . ' / ' . $r->jahr) . '</span>' : esc_html($r->was ?: '–'); ?></td>
+                <td class="tsvp-hide-sm"><?php echo $r->datum ? esc_html(wp_date('d.m.Y', strtotime($r->datum . ' UTC'))) : '–'; ?></td>
                 <td class="num"><?php echo esc_html(tsvp_money($r->betrag)); ?></td>
-                <td><?php echo tsvp_badge($r->status, $labels); ?></td>
+                <td><?php echo $r->badge; ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
@@ -181,41 +264,74 @@ function tsvp_abr_uebersicht($u)
     <?php
 }
 
-/** Mehrere Abrechnungen hintereinander zum Drucken / als PDF. */
+/** Mehrere Einträge (Portal und altes System) hintereinander zum Drucken / als PDF. */
 function tsvp_abr_druck($u)
 {
-    $ids = array_slice(array_unique(array_filter(array_map('absint', (array) ($_GET['ids'] ?? [])))), 0, 200);
+    $typ = sanitize_key($_GET['typ'] ?? 'abrechnung');
+    $t = tsvp_abr_typen()[$typ] ?? tsvp_abr_typen()['abrechnung'];
+    $keys = array_slice(array_unique(array_map(function ($k) { return preg_replace('/[^a-z0-9]/', '', strtolower((string) $k)); }, (array) ($_GET['ids'] ?? []))), 0, 200);
     ?>
-    <div class="tsvp-alt-druckleiste tsvp-noprint"><span><?php echo count($ids); ?> Abrechnungen</span>
+    <div class="tsvp-alt-druckleiste tsvp-noprint"><span><?php echo count($keys); ?> Einträge</span>
         <button type="button" class="tsvp-btn tsvp-btn--sm" data-print>PDF / Drucken</button></div>
-    <?php foreach ($ids as $id) :
-        $row = tsvp_get_abrechnung($id);
-        if (!tsvp_kann_sehen($u, $row)) {
-            continue;
-        } ?>
-        <div class="tsvp-alt-seite tsvp-abr-seite"><?php tsvp_view_abrechnung_detail($u, $id); ?></div>
-    <?php endforeach; ?>
+    <?php foreach ($keys as $k) :
+        echo '<div class="tsvp-alt-seite tsvp-abr-seite">';
+        if ($k[0] === 'a' && strlen($k) === 9) {
+            tsvp_view_altsystem_detail($u, $t['alt'], substr($k, 1), true);
+        } elseif ($k[0] === 'n') {
+            $id = absint(substr($k, 1));
+            if ($typ === 'abrechnung') {
+                tsvp_view_abrechnung_detail($u, $id);
+            } elseif ($typ === 'auszahlung') {
+                tsvp_view_antrag_detail($u, $id);
+            } else {
+                tsvp_view_kurs_detail($u, $id);
+            }
+        }
+        echo '</div>';
+    endforeach; ?>
     <span data-autodruck hidden></span>
     <?php
 }
 
-/** Vorstand: ausgewählte freigegebene Abrechnungen als ausgezahlt markieren. */
+/** Vorstand: ausgewählte freigegebene Einträge als ausgezahlt/verbucht/überwiesen markieren. */
 function tsvp_action_abrechnung_sammel($u)
 {
     global $wpdb;
+    $typ = sanitize_key(tsvp_post('typ'));
+    $typen = tsvp_abr_typen();
+    $t = $typen[$typ] ?? $typen['abrechnung'];
     if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u)) {
-        tsvp_redirect(['bereich' => 'abrechnungen', 'tsvp_msg' => 'keine_rechte']);
+        tsvp_redirect(['bereich' => $t['bereich'], 'tsvp_msg' => 'keine_rechte']);
     }
     $n = 0;
-    foreach (array_slice(array_unique(array_map('absint', (array) ($_POST['ids'] ?? []))), 0, 300) as $id) {
-        $row = tsvp_get_abrechnung($id);
-        if (!tsvp_kann_abrechnung_status($u, $row, 'ausgezahlt')) {
+    foreach (array_slice(array_unique((array) ($_POST['ids'] ?? [])), 0, 300) as $k) {
+        $k = preg_replace('/[^a-z0-9]/', '', strtolower((string) $k));
+        if ($k === '') {
             continue;
         }
-        $wpdb->update(tsvp_t('abrechnungen'), ['status' => 'ausgezahlt', 'bearbeitet_von' => $u->id, 'bearbeitet_am' => tsvp_now()], ['id' => $id]);
-        $link = tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id]);
-        tsvp_mail_status('abrechnung', $row, 'ausgezahlt', $u, '', $link, ['Zeitraum' => tsvp_monat($row->monat), 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)]);
+        if ($k[0] === 'a') {
+            $n += tsvp_alt_status_setzen($u, $t['alt'], substr($k, 1), 'ueberwiesen') ? 1 : 0;
+            continue;
+        }
+        $id = absint(substr($k, 1));
+        $link = tsvp_page_url(['bereich' => $t['bereich'], 'id' => $id]);
+        if ($typ === 'abrechnung') {
+            $row = tsvp_get_abrechnung($id);
+            if (!tsvp_kann_abrechnung_status($u, $row, 'ausgezahlt')) continue;
+            $wpdb->update(tsvp_t('abrechnungen'), ['status' => 'ausgezahlt', 'bearbeitet_von' => $u->id, 'bearbeitet_am' => tsvp_now()], ['id' => $id]);
+            tsvp_mail_status('abrechnung', $row, 'ausgezahlt', $u, '', $link, ['Zeitraum' => tsvp_monat($row->monat), 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)]);
+        } elseif ($typ === 'auszahlung') {
+            $row = tsvp_get_antrag($id);
+            if (!$row || $row->status !== 'genehmigt' || !tsvp_kann_antrag_status($u, $row, 'ausgezahlt')) continue;
+            $wpdb->update(tsvp_t('antraege'), ['status' => 'ausgezahlt', 'bearbeitet_von' => $u->id, 'bearbeitet_am' => tsvp_now()], ['id' => $id]);
+            tsvp_mail_status('antrag', $row, 'ausgezahlt', $u, '', $link, ['Zweck' => $row->zweck, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)]);
+        } else {
+            $row = tsvp_get_kurs($id);
+            if (!tsvp_kann_kurs_status($u, $row, 'verbucht')) continue;
+            $wpdb->update(tsvp_t('kurse'), ['status' => 'verbucht', 'bearbeitet_von' => $u->id, 'bearbeitet_am' => tsvp_now()], ['id' => $id]);
+            tsvp_mail_status('kurs', $row, 'verbucht', $u, '', $link, ['Kurs' => $row->bezeichnung, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Einnahmen' => tsvp_money($row->gesamt)]);
+        }
         $n++;
     }
-    tsvp_redirect(['bereich' => 'abrechnungen', 'tsvp_msg' => $n ? 'abr_sammel' : 'abr_sammel_keine', 'n' => $n]);
+    tsvp_redirect(['bereich' => $t['bereich'], 'tsvp_msg' => $n ? 'abr_sammel' : 'abr_sammel_keine']);
 }

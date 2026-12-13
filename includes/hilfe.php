@@ -132,7 +132,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Archiv „altes System“', [
-            ['Wo?', 'Unter <strong>Abrechnungen → Archiv</strong> siehst du die Einreichungen deiner Abteilung aus den bisherigen Online-Formularen, mit Status und Unterschriften.'],
+            ['Wo?', 'Die Einreichungen deiner Abteilung aus den bisherigen Online-Formularen stehen direkt mit in <strong>Übungsleiter-Abrechnungen</strong>, <strong>Auszahlungsanträge</strong> und <strong>Kursabrechnungen</strong> – erkennbar am grauen Schild <strong>„altes System“</strong>. Mit dem Filter „Herkunft“ zeigst du nur Portal oder nur altes System.'],
         ], false, '', 'al');
 
         tsvp_hilfe_abschnitt('Auszahlungsanträge befürworten', [
@@ -231,9 +231,9 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Archiv „altes System“', [
-            ['Wo?', 'Unter <strong>Abrechnungen → Archiv</strong> stehen die Abrechnungen, Auszahlungsanträge und Kursabrechnungen aus den bisherigen Online-Formularen.'],
-            ['Überweisen', 'Im Eintrag <strong>„Als überwiesen markieren“</strong> (Kurse: „Als verbucht markieren“). Die Person bekommt wie bisher eine E-Mail. Das alte Dashboard zeigt den neuen Status ebenfalls.'],
-            ['Wartet auf AL', 'Diese Einreichungen hat die Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail.'],
+            ['Wo?', 'Die Einträge aus den bisherigen Online-Formularen stehen direkt in <strong>Übungsleiter-Abrechnungen</strong>, <strong>Auszahlungsanträge</strong> und <strong>Kursabrechnungen</strong>, markiert mit „altes System“. Kennzahlen und Grafik zählen Portal und altes System zusammen.'],
+            ['Überweisen', 'Einzeln im Eintrag oder mehrere auf einmal: Häkchen setzen und <strong>„Als ausgezahlt markieren“</strong> (Kurse: „Als verbucht markieren“). Die Person bekommt wie bisher eine E-Mail.'],
+            ['Wartet auf AL', 'Diese Einreichungen hat die Abteilungsleitung noch nicht freigegeben. Im Eintrag führt <strong>„Prüfen & unterschreiben“</strong> zur Freigabe-Seite.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt("ToDo's des Vorstands", [

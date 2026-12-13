@@ -556,6 +556,15 @@ function tsvp_view_kurse($u)
         tsvp_view_kurs_detail($u, absint($_GET['id']));
         return;
     }
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Kursabrechnungen: Einnahmen aus Kursen – die Abteilungsleitung prüft, der Vorstand verbucht.</p></div>
+            <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'kurse', 'neu' => 1]); ?>">+ Neue Kursabrechnung</a></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, 'kurse');
+        tsvp_abr_liste($u, 'kurs');
+        return;
+    endif;
     global $wpdb;
     $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';
     $labels = tsvp_status_kurs();

@@ -22,6 +22,12 @@ function tsvp_alt_arten()
     ];
 }
 
+/** Bereich im Portal, in dem eine Art des alten Systems mit angezeigt wird. */
+function tsvp_alt_bereich($art)
+{
+    return ['abrechnung' => 'abrechnungen', 'auszahlung' => 'auszahlungen', 'kurs' => 'kurse'][$art] ?? 'abrechnungen';
+}
+
 function tsvp_darf_altsystem($u)
 {
     return $u && (tsvp_is_vorstand($u) || tsvp_is_al($u));
@@ -292,29 +298,26 @@ function tsvp_alt_anhang_ausliefern($u)
 }
 
 /** Vorstand setzt „überwiesen“ / „offen“ – schreibt in dieselbe Datei wie das alte Dashboard. */
-function tsvp_action_alt_status($u)
+/** Status eines Eintrags im alten System setzen (überwiesen/offen) – true bei Erfolg. */
+function tsvp_alt_status_setzen($u, $art, $id, $neu)
 {
-    $art = sanitize_key(tsvp_post('art'));
-    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
-    $neu = tsvp_post('status') === 'ueberwiesen' ? 'ueberwiesen' : 'offen';
-    $zurueck = ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'alt' => $id];
     if (!tsvp_is_vorstand($u) || !tsvp_alt_ordner($art)) {
-        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+        return false;
     }
     $f = tsvp_alt_finden($art, $id);
     if (!$f || $f[0]['status'] === 'wartet_auf_al') {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+        return false;
     }
     $pfad = $f[2];
     $h = fopen($pfad, 'c+');
     if (!$h || !flock($h, LOCK_EX)) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+        return false;
     }
     $json = json_decode(stream_get_contents($h), true);
     if (!is_array($json) || ($json['id'] ?? '') !== $id) {
         flock($h, LOCK_UN);
         fclose($h);
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+        return false;
     }
     $alt = $json['status'] ?? 'offen';
     $json['status'] = $neu;
@@ -363,6 +366,21 @@ function tsvp_action_alt_status($u)
     flock($h, LOCK_UN);
     fclose($h);
     delete_transient('tsvp_alt_liste_' . $art);
+    return true;
+}
+
+function tsvp_action_alt_status($u)
+{
+    $art = sanitize_key(tsvp_post('art'));
+    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
+    $neu = tsvp_post('status') === 'ueberwiesen' ? 'ueberwiesen' : 'offen';
+    $zurueck = ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'alt' => $id];
+    if (!tsvp_is_vorstand($u) || !tsvp_alt_ordner($art)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    if (!tsvp_alt_status_setzen($u, $art, $id, $neu)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'alt_fehler']);
+    }
     tsvp_redirect($zurueck + ['tsvp_msg' => $neu === 'ueberwiesen' ? ($art === 'kurs' ? 'alt_verbucht' : 'alt_ueberwiesen') : 'alt_offen']);
 }
 
@@ -396,7 +414,7 @@ function tsvp_action_alt_loeschen($u)
         delete_transient('tsvp_alt_liste_' . $art);
     }
     $msg = !$geloescht ? 'alt_fehler' : ($geloescht === 1 ? 'alt_geloescht' : 'alt_geloescht_mehr');
-    tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art, 'tsvp_msg' => $msg]);
+    tsvp_redirect(['bereich' => tsvp_alt_bereich($art), 'tsvp_msg' => $msg]);
 }
 
 /** Bereinigte, eindeutige IDs (8 Zeichen) aus einem Array oder einer Kommaliste. */
@@ -575,7 +593,7 @@ function tsvp_view_altsystem_druck($u, $art, $ids)
 function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
 {
     if (!$druck) {
-        tsvp_back(tsvp_alt_arten()[$art][0] . ' (altes System)', ['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art]);
+        tsvp_back(tsvp_alt_arten()[$art][0], ['bereich' => tsvp_alt_bereich($art)]);
     }
     $f = tsvp_alt_finden($art, $id);
     if ($f && !tsvp_alt_sichtbar($u, $f[0])) {
