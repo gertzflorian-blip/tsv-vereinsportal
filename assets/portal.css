@@ -1625,35 +1625,60 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 
 .tsvp .tsvp-abr-alt { display: inline-block; margin-left: .35rem; padding: 0 7px; border-radius: 999px; background: #eef1f5; color: #5b6b7f; font-size: .7rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
 
-/* Druck / PDF: kompakt, ohne Bedienelemente, Monate nebeneinander */
+/* Druck / PDF: Briefkopf in Vereinsfarben, kompakt, ohne Bedienelemente */
+.tsvp-druckkopf, .tsvp-druckfuss { display: none; }
+.tsvp .tsvp-alt-rechnung { display: grid; gap: .3rem; max-width: 26rem; margin: 1rem 0 0 auto; }
+.tsvp .tsvp-alt-rechnung div { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
+.tsvp .tsvp-alt-rechnung__summe { padding-top: .4rem; border-top: 2px solid var(--tsvp-ink); font-weight: 700; font-size: 1.1rem; }
+.tsvp .tsvp-alt-monat tfoot td { font-weight: 700; border-top: 2px solid var(--tsvp-line); }
 @media print {
-    @page { size: A4; margin: 12mm 12mm 14mm; }
-    html, body, .tsvp-body, .tsvp-body .tsvp, .tsvp-app { min-height: 0 !important; height: auto !important; background: #fff !important; }
-    .tsvp-body .tsvp { display: block !important; padding: 0 !important; }
-    .tsvp .tsvp-alt-status, .tsvp .tsvp-alt-freigabe, .tsvp .tsvp-decide, .tsvp .tsvp-noprint, .tsvp form.tsvp-form, .tsvp .tsvp-pagehead__actions form,
-    .tsvp nav, .tsvp .tsvp-bottomnav, .tsvp .tsvp-tabbar, .tsvp .tsvp-menu { display: none !important; }
-    .tsvp { font-size: 10pt; }
-    .tsvp .tsvp-pagehead { margin: 0 0 3mm; }
-    .tsvp .tsvp-pagehead h2 { font-size: 15pt; margin: 0; }
-    .tsvp .tsvp-pagehead p { margin: 0; font-size: 9pt; }
-    .tsvp .tsvp-card { margin: 0 0 3mm !important; box-shadow: none !important; }
-    .tsvp .tsvp-meta { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 2mm 4mm !important; }
-    .tsvp .tsvp-meta dt { font-size: 7pt; }
-    .tsvp .tsvp-meta dd { font-size: 9.5pt; margin: 0; }
+    @page { size: A4; margin: 10mm 0 28mm; }
+    html, body, .tsvp-body { min-height: 0 !important; height: auto !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tsvp-body { padding: 0 14mm !important; }
+    .tsvp-body .tsvp { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+    .tsvp .tsvp-pagehead, .tsvp .tsvp-alt-status, .tsvp .tsvp-alt-freigabe, .tsvp .tsvp-decide, .tsvp .tsvp-noprint, .tsvp form.tsvp-form,
+    .tsvp nav, .tsvp .tsvp-bottomnav, .tsvp .tsvp-tabbar, .tsvp .tsvp-menu, .tsvp .tsvp-back, .tsvp .tsvp-header { display: none !important; }
+    .tsvp { font-size: 10pt; color: #16202c; }
+
+    .tsvp .tsvp-druckkopf { display: flex !important; align-items: center; gap: 5mm; margin: 0 0 5mm; padding: 4mm 5mm; border-radius: 3mm; background: #1d3f7c !important; color: #fff; border-bottom: 2mm solid #f9eb1d; break-inside: avoid; }
+    .tsvp .tsvp-druckkopf img { width: 17mm; height: auto; flex: none; }
+    .tsvp .tsvp-druckkopf__titel { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+    .tsvp .tsvp-druckkopf__titel span { font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; color: #cfe3fb; }
+    .tsvp .tsvp-druckkopf__titel strong { font-size: 17pt; line-height: 1.15; }
+    .tsvp .tsvp-druckkopf__titel em { font-style: normal; font-size: 11pt; color: #f9eb1d; font-weight: 600; }
+    .tsvp .tsvp-druckkopf__neben { display: grid; grid-template-columns: auto auto; gap: .6mm 3mm; margin: 0; font-size: 8pt; }
+    .tsvp .tsvp-druckkopf__neben div { display: contents; }
+    .tsvp .tsvp-druckkopf__neben dt { color: #cfe3fb; text-align: right; }
+    .tsvp .tsvp-druckkopf__neben dd { margin: 0; font-weight: 600; }
+
+    .tsvp .tsvp-card { margin: 0 0 4mm !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; background: none !important; }
+    .tsvp .tsvp-meta { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 2.5mm !important; }
+    .tsvp .tsvp-meta > div { padding: 2mm 3mm; border-radius: 2mm; background: #eef4fd !important; border-left: 1mm solid #009fe3; }
+    .tsvp .tsvp-meta dt { font-size: 7pt; color: #4a5a6e; }
+    .tsvp .tsvp-meta dd { font-size: 10pt; margin: .5mm 0 0; font-weight: 600; }
     .tsvp .tsvp-meta .tsvp-meta__iban { grid-column: span 2; }
-    .tsvp .tsvp-anl-verlauf-titel { margin: 3mm 0 2mm; font-size: 11pt; }
-    .tsvp .tsvp-table th, .tsvp .tsvp-table td { padding: 1.2mm 2mm !important; font-size: 8.5pt; line-height: 1.2; }
-    .tsvp .tsvp-table th { font-size: 7pt; }
+    .tsvp .tsvp-anl-verlauf-titel, .tsvp h3 { margin: 5mm 0 2.5mm; font-size: 11.5pt; color: #1d3f7c; }
+    .tsvp .tsvp-tablewrap { border: 0 !important; overflow: visible !important; }
+    .tsvp .tsvp-table { width: 100% !important; }
+    .tsvp .tsvp-table th, .tsvp .tsvp-table td { padding: 1.5mm 2mm !important; font-size: 9pt; line-height: 1.25; }
+    .tsvp .tsvp-table thead th { background: #1d3f7c !important; color: #fff !important; font-size: 7.5pt; }
+    .tsvp .tsvp-table tbody tr:nth-child(even) td { background: #f3f7fb !important; }
+    .tsvp .tsvp-table tfoot td { background: #eef4fd !important; font-weight: 700; }
     .tsvp .tsvp-table tr { break-inside: avoid; }
     .tsvp .tsvp-alt-monate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; align-items: start; }
     .tsvp .tsvp-alt-monate .tsvp-alt-monat { margin: 0; }
-    .tsvp .tsvp-alt-monate .tsvp-tablewrap { overflow: visible !important; }
-    .tsvp .tsvp-alt-monate table { width: 100% !important; min-width: 0 !important; table-layout: fixed; }
+    .tsvp .tsvp-alt-monate table { min-width: 0 !important; table-layout: fixed; }
     .tsvp .tsvp-alt-monate th:first-child, .tsvp .tsvp-alt-monate td:first-child { width: 40%; }
     .tsvp .tsvp-alt-monate th:last-child, .tsvp .tsvp-alt-monate td:last-child { width: 16%; }
-    .tsvp .tsvp-alt-monate th { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .tsvp .tsvp-alt-monate th { white-space: nowrap; overflow: hidden; }
+    .tsvp .tsvp-alt-monate th, .tsvp .tsvp-alt-monate td { padding: 1.4mm 1.5mm !important; font-size: 8.5pt; }
     .tsvp .tsvp-alt-jahr { display: none; }
-    .tsvp .tsvp-alt-monate .tsvp-table th, .tsvp .tsvp-alt-monate .tsvp-table td { padding: .8mm 1.2mm !important; font-size: 8pt; }
-    .tsvp .tsvp-alt-sigs { margin-top: 3mm !important; gap: 8mm !important; break-inside: avoid; }
-    .tsvp .tsvp-alt-sig img { max-height: 16mm; width: auto; }
+    .tsvp .tsvp-alt-rechnung span:last-child { white-space: nowrap; }
+    .tsvp .tsvp-alt-rechnung { margin: 4mm 0 0 auto !important; width: 100mm; padding: 3mm 4mm !important; border-radius: 2mm; background: #eef4fd !important; break-inside: avoid; }
+    .tsvp .tsvp-alt-rechnung__summe { border-top-color: #1d3f7c; color: #1d3f7c; font-size: 12pt; }
+    .tsvp .tsvp-alt-sigs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10mm !important; margin-top: 6mm !important; break-inside: avoid; }
+    .tsvp .tsvp-alt-sig { min-width: 0; border: 0; }
+    .tsvp .tsvp-alt-sig img { max-height: 18mm; width: auto; border: 0 !important; }
+    .tsvp .tsvp-alt-sig span { order: 2; padding-top: 1.5mm; border-top: .3mm solid #16202c; font-size: 8pt; color: #4a5a6e; }
+    .tsvp .tsvp-abr-seite { break-after: page; }
 }

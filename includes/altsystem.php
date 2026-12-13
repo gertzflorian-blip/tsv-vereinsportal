@@ -627,6 +627,12 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 </form>
             <?php endif; ?></div></div>
 
+    <?php if (function_exists('tsvp_druck_kopf')) {
+        tsvp_druck_kopf(['abrechnung' => 'Übungsleiter-Abrechnung', 'auszahlung' => 'Auszahlungsantrag', 'kurs' => 'Kursabrechnung'][$art], (string) ($eintrag['name'] ?: '–'), [
+            'Zeitraum' => $art === 'abrechnung' ? $eintrag['was'] : '', 'Abteilung' => $eintrag['abteilung'], 'Beleg-Nr.' => strtoupper($id),
+            'Status' => ['wartet_auf_al' => 'Wartet auf Freigabe', 'offen' => 'Freigegeben', 'ueberwiesen' => $art === 'kurs' ? 'Verbucht' : 'Überwiesen'][$eintrag['status']] ?? '',
+        ]);
+    } ?>
     <?php if ($druck) :
         // keine Hinweise/Buttons im Druck
     elseif ($wartet && $art === 'abrechnung' && !tsvp_in_ansicht($u)) :
@@ -693,9 +699,15 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <tbody><?php foreach ($tage as $z) : ?>
                     <tr><td><?php echo esc_html(($z['tag'] ?? '') . '. ' . $m); ?></td><td><?php echo esc_html($z['von'] ?? '–'); ?></td><td><?php echo esc_html($z['bis'] ?? '–'); ?></td><td class="num"><?php echo esc_html(tsvp_num((float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)))); ?></td></tr>
                 <?php endforeach; ?></tbody>
+                <tfoot><tr><td colspan="3">Summe <?php echo esc_html($m); ?></td><td class="num"><?php echo esc_html(tsvp_num(array_sum(array_map(function ($z) { return (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)); }, $tage)))); ?></td></tr></tfoot>
             </table></div>
         <?php endforeach;
         if (!$hat) { echo '<p class="tsvp-muted">Keine Einträge.</p>'; } ?>
+        </div>
+        <div class="tsvp-card tsvp-alt-rechnung">
+            <div><span><?php echo esc_html(tsvp_num($std)); ?> Stunden × <?php echo esc_html(tsvp_money($satz)); ?></span><span><?php echo esc_html(tsvp_money($std * $satz)); ?></span></div>
+            <?php if ($fk) : ?><div><span>Fahrtkosten (<?php echo esc_html(($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km × 0,30 €'); ?>)</span><span><?php echo esc_html(tsvp_money($fk)); ?></span></div><?php endif; ?>
+            <div class="tsvp-alt-rechnung__summe"><span>Auszahlungsbetrag</span><span><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></span></div>
         </div>
         <div class="tsvp-card tsvp-alt-sigs"><?php echo tsvp_alt_sig($daten['unterschriftUL'] ?? '', 'Übungsleitung') . tsvp_alt_sig($daten['unterschriftAL'] ?? '', 'Abteilungsleitung'); ?></div>
 

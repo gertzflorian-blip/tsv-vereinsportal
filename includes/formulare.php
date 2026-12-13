@@ -687,6 +687,9 @@ function tsvp_view_kurs_detail($u, $id)
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
+    <?php if (function_exists('tsvp_druck_kopf')) {
+        tsvp_druck_kopf('Kursabrechnung', (string) $row->bezeichnung, ['Kursleitung' => $row->kursleiter, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Beleg-Nr.' => 'K-' . $row->id, 'Status' => $labels[$row->status] ?? '']);
+    } ?>
     <div class="tsvp-card">
         <dl class="tsvp-meta tsvp-meta--auf">
             <div><dt>Kursleitung</dt><dd><?php echo esc_html($row->kursleiter); ?></dd></div>

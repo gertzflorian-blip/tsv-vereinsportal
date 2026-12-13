@@ -332,3 +332,22 @@ function tsvp_action_abrechnung_sammel($u)
     }
     tsvp_redirect(['bereich' => $t['bereich'], 'tsvp_msg' => $n ? 'abr_sammel' : 'abr_sammel_keine']);
 }
+
+/** Briefkopf und Fußzeile nur für Druck/PDF: Vereinsfarben, Wappen, Geschäftspapier-Fußzeile. */
+function tsvp_druck_kopf($dokument, $name, $nebenan = [])
+{
+    $fuss = function_exists('tsvp_besch_fusszeile') ? (array) tsvp_besch_fusszeile() : [];
+    ?>
+    <div class="tsvp-druckkopf" aria-hidden="true">
+        <img src="<?php echo esc_url(TSVP_URL . 'assets/bescheinigung/logo.png'); ?>" alt="">
+        <div class="tsvp-druckkopf__titel"><span>TSV Much 1913 e.V.</span><strong><?php echo esc_html($dokument); ?></strong><em><?php echo esc_html($name); ?></em></div>
+        <dl class="tsvp-druckkopf__neben">
+            <?php foreach ($nebenan as $k => $v) : if ($v === '' || $v === null) continue; ?><div><dt><?php echo esc_html($k); ?></dt><dd><?php echo esc_html($v); ?></dd></div><?php endforeach; ?>
+            <div><dt>Ausdruck</dt><dd><?php echo esc_html(wp_date('d.m.Y', time())); ?></dd></div>
+        </dl>
+    </div>
+    <?php
+    // Fußzeile des Geschäftspapiers im unteren Seitenrand jeder gedruckten Seite
+    $text = implode('\\A ', array_map(function ($z) { return str_replace(['\\', '"', '<', '>'], ['', "'", '', ''], $z); }, $fuss ?: ['TSV Much 1913 e.V.']));
+    echo '<style>@media print{@page{@bottom-center{content:"' . $text . '";white-space:pre-wrap;font-family:Helvetica,Arial,sans-serif;font-size:7.5pt;line-height:1.35;color:#333;text-align:center;vertical-align:top;padding:2.5mm 14mm 0;border-top:.6mm solid #009fe3;margin:0 14mm}}}</style>';
+}

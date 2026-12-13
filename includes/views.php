@@ -970,6 +970,9 @@ function tsvp_view_abrechnung_detail($u, $id)
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
+    <?php if (function_exists('tsvp_druck_kopf')) {
+        tsvp_druck_kopf('Übungsleiter-Abrechnung', (string) $row->person, ['Zeitraum' => tsvp_ist_quartal($row->monat) ? tsvp_quartal_label($row->monat) : tsvp_monat($row->monat), 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Beleg-Nr.' => 'A-' . $row->id, 'Status' => $labels[$row->status] ?? '']);
+    } ?>
 
     <div class="tsvp-card">
         <dl class="tsvp-meta">
@@ -1238,6 +1241,9 @@ function tsvp_view_antrag_detail($u, $id)
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
+    <?php if (function_exists('tsvp_druck_kopf')) {
+        tsvp_druck_kopf('Auszahlungsantrag', (string) $row->person, ['Zweck' => $row->zweck, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Beleg-Nr.' => 'B-' . $row->id, 'Status' => $labels[$row->status] ?? '']);
+    } ?>
     <div class="tsvp-card">
         <div class="tsvp-amount"><?php echo esc_html(tsvp_money($row->betrag)); ?></div>
         <dl class="tsvp-meta">
