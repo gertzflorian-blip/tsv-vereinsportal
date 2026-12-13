@@ -1686,3 +1686,31 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abr-typ { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; background: #e6eef9; color: #2b5ba5; }
 .tsvp .tsvp-abr-typ--auszahlung { background: #e3f4ea; color: #1f6b43; }
 .tsvp .tsvp-abr-typ--kurs { background: #f1e9fa; color: #6b3fa0; }
+
+/* Stundennachweis (altes System): Spalten aller Monate bündig */
+.tsvp .tsvp-alt-monat table { table-layout: fixed; width: 100%; }
+.tsvp .tsvp-alt-monat th:nth-child(1), .tsvp .tsvp-alt-monat td:nth-child(1) { width: 40%; }
+.tsvp .tsvp-alt-monat th:nth-child(2), .tsvp .tsvp-alt-monat td:nth-child(2),
+.tsvp .tsvp-alt-monat th:nth-child(3), .tsvp .tsvp-alt-monat td:nth-child(3) { width: 22%; }
+.tsvp .tsvp-alt-monat th:nth-child(4), .tsvp .tsvp-alt-monat td:nth-child(4) { width: 16%; }
+.tsvp .tsvp-alt-monat tfoot td:first-child { width: auto; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-alt-monat table { display: table !important; }
+    .tsvp .tsvp-alt-monat thead { display: table-header-group !important; }
+    .tsvp .tsvp-alt-monat tbody { display: table-row-group !important; }
+    .tsvp .tsvp-alt-monat tfoot { display: table-footer-group !important; }
+    .tsvp .tsvp-alt-monat tr { display: table-row !important; }
+    .tsvp .tsvp-alt-monat th, .tsvp .tsvp-alt-monat td { display: table-cell !important; padding: .5rem .45rem !important; font-size: .85rem; }
+    .tsvp .tsvp-alt-monat td::before { content: none !important; }
+    .tsvp .tsvp-alt-monat th:nth-child(1), .tsvp .tsvp-alt-monat td:nth-child(1) { width: 36%; }
+    .tsvp .tsvp-alt-monat th:nth-child(4), .tsvp .tsvp-alt-monat td:nth-child(4) { width: 14%; }
+}
+@media (max-width: 760px) {
+    .tsvp .tsvp-alt-monat td, .tsvp .tsvp-alt-monat th { text-align: left !important; justify-content: initial !important; }
+    .tsvp .tsvp-alt-monat td.num, .tsvp .tsvp-alt-monat th.num { text-align: right !important; }
+    .tsvp .tsvp-alt-monat tfoot td { width: auto !important; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+    .tsvp .tsvp-alt-monat .tsvp-table--plain tfoot tr { display: table-row !important; padding: 0; }
+    .tsvp .tsvp-alt-monat .tsvp-table--plain tfoot td { display: table-cell !important; padding: .55rem .45rem !important; border-top: 2px solid var(--tsvp-line) !important; }
+}
