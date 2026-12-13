@@ -268,6 +268,12 @@ function tsvp_abr_liste($u, $typ)
             $proAbt[$r->abt] = ($proAbt[$r->abt] ?? 0) + $r->betrag;
         }
     }
+    if (($typ === 'abrechnung' || $gesamt) && function_exists('tsvp_fb_box')) {
+        echo '<div class="tsvp-fb-reihe">';
+        tsvp_qe_box($u);
+        tsvp_fb_box($u);
+        echo '</div>';
+    }
     tsvp_abr_balken($t['chart'], $proAbt, $gesamt ? 'Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte' : 'Portal und altes System zusammen, ohne abgelehnte');
 
     if (!$rows) {

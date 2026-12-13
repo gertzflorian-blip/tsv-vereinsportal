@@ -74,6 +74,16 @@ function tsvp_alt_pfad($art, $rel)
 }
 
 /** Betrag einer ÜL-Abrechnung wie in den Relays: Stunden × Satz + Tage × km × 0,30 */
+/** Vergütung ohne Fahrtkosten (Stunden × Satz) einer Abrechnung des alten Systems. */
+function tsvp_alt_abrechnung_verguetung($d)
+{
+    $std = 0;
+    foreach ((array) ($d['zeiten'] ?? []) as $z) {
+        $std += (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0));
+    }
+    return round($std * (float) str_replace(',', '.', (string) ($d['personal']['stundensatz'] ?? 0)), 2);
+}
+
 function tsvp_alt_abrechnung_betrag($d)
 {
     $std = 0;
@@ -112,6 +122,8 @@ function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
         $was  = trim(tsvp_alt_quartal($wartet ? ($e['quartal']['quartal'] ?? '') : ($e['quartal'] ?? '')) . ' ' . $jahr);
         $datum = $wartet ? ($e['_eingereicht_am'] ?? '') : ($e['archiviert_am'] ?? '');
         $betrag = tsvp_alt_abrechnung_betrag($d);
+        $verguetung = tsvp_alt_abrechnung_verguetung($d);
+        $quartal = (int) preg_replace('/\D/', '', tsvp_alt_quartal($wartet ? ($e['quartal']['quartal'] ?? '') : ($e['quartal'] ?? '')));
     } elseif ($art === 'auszahlung') {
         $ul   = $wartet || ($e['typ'] ?? '') === 'ul';
         $name = $ul ? ($e['name_ul'] ?? '') : ($e['antragsteller'] ?? '');
@@ -142,6 +154,8 @@ function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
         'datum'     => (string) $datum,
         'jahr'      => $jahr !== '' ? $jahr : ($ts ? gmdate('Y', $ts) : ''),
         'betrag'    => $betrag,
+        'verguetung'=> $verguetung ?? $betrag,
+        'quartal'   => $quartal ?? 0,
         'status'    => $wartet ? 'wartet_auf_al' : (($e['status'] ?? 'offen') === 'ueberwiesen' ? 'ueberwiesen' : 'offen'),
         'pfad'      => $rel,
     ];

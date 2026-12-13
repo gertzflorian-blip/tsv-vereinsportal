@@ -393,7 +393,8 @@ function tsvp_action_abrechnung_speichern($u)
         ]);
     }
 
-    tsvp_redirect(['bereich' => 'abrechnungen', 'id' => $id, 'tsvp_msg' => 'eingereicht']);
+    $fb = function_exists('tsvp_fb_nach_einreichen') ? tsvp_fb_nach_einreichen($u, $id, $quartal, $abteilung, $verguetung) : '';
+    tsvp_redirect(['bereich' => 'abrechnungen', 'id' => $id, 'tsvp_msg' => $fb ? 'eingereicht_' . $fb : 'eingereicht']);
 }
 
 function tsvp_action_abrechnung_status($u)

@@ -54,6 +54,8 @@ function tsvp_notice()
         'aufn_sammel_geloescht'=> ['ok', 'Die ausgewählten Anträge wurden gelöscht.'],
         'besch_import_ok'      => ['ok', 'Mitgliederliste aktualisiert.'],
         'abtl_gesendet'        => ['ok', 'Mitgliederlisten verschickt.'],
+        'eingereicht_fb_knapp' => ['ok', 'Abrechnung eingereicht. Hinweis: Damit sind über 80 % des Übungsleiterfreibetrags für dieses Jahr erreicht.'],
+        'eingereicht_fb_ueber' => ['error', 'Abrechnung eingereicht – damit liegst du über dem Übungsleiterfreibetrag für dieses Jahr. Abteilungsleitung und Vorstand sind informiert.'],
         'abr_sammel'           => ['ok', 'Die ausgewählten Einträge sind als erledigt markiert.'],
         'abr_sammel_keine'     => ['error', 'Keiner der ausgewählten Einträge war freigegeben – nur freigegebene lassen sich als ausgezahlt bzw. verbucht markieren.'],
         'abtl_fehler'          => ['error', 'Nicht alle Listen konnten verschickt werden – siehe Verwaltung → Versendete E-Mails.'],
@@ -854,7 +856,10 @@ function tsvp_view_abrechnungen($u)
             <p class="tsvp-muted"><?php echo tsvp_darf_verwalten($u) ? 'Übungsleiterabrechnungen einreichen, prüfen und freigeben.' : 'Reiche deine geleisteten Stunden einmal im Quartal ein.'; ?></p></div>
         <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
     </div>
-    <?php tsvp_abrechnung_umschalter($u, 'abrechnungen'); ?>
+    <?php tsvp_abrechnung_umschalter($u, 'abrechnungen');
+    if (function_exists('tsvp_fb_eigen')) {
+        tsvp_fb_eigen($u);
+    } ?>
     <div class="tsvp-chips">
         <?php foreach ($chips as $k => $l) : ?>
             <a class="<?php echo $k === $filter ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(array_filter(['bereich' => 'abrechnungen', 'filter' => $k])); ?>"><?php echo esc_html($l); ?></a>

@@ -1714,3 +1714,40 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-alt-monat .tsvp-table--plain tfoot tr { display: table-row !important; padding: 0; }
     .tsvp .tsvp-alt-monat .tsvp-table--plain tfoot td { display: table-cell !important; padding: .55rem .45rem !important; border-top: 2px solid var(--tsvp-line) !important; }
 }
+
+/* Übungsleiterfreibetrag und „Wer fehlt noch?“ */
+.tsvp .tsvp-fb-reihe { display: grid; gap: .75rem; margin: 0 0 1rem; }
+.tsvp .tsvp-fb { margin: 0; }
+.tsvp .tsvp-fb > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; cursor: pointer; list-style: none; }
+.tsvp .tsvp-fb > summary::-webkit-details-marker { display: none; }
+.tsvp .tsvp-fb > summary::after { content: "▾"; margin-left: auto; color: var(--tsvp-muted); }
+.tsvp .tsvp-fb[open] > summary::after { content: "▴"; }
+.tsvp .tsvp-fb__titel { font-weight: 700; }
+.tsvp .tsvp-fb__kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin: .8rem 0; }
+.tsvp .tsvp-fb__kopf p { margin: 0; max-width: 44rem; }
+.tsvp .tsvp-fb__jahre { display: flex; gap: .4rem; flex: none; }
+.tsvp .tsvp-fb__jahre .tsvp-btn { margin: 0; }
+.tsvp .tsvp-fb__spalte { width: 32%; }
+.tsvp .tsvp-fb__tab td { vertical-align: middle; }
+.tsvp .tsvp-fb__tab small { display: block; font-size: .72rem; }
+.tsvp .tsvp-fb-balken { display: block; height: 10px; border-radius: 4px; background: #eef2f7; overflow: hidden; }
+.tsvp .tsvp-fb-balken i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #2b5ba5; }
+.tsvp .tsvp-fb-balken--knapp i { background: #e8a33d; }
+.tsvp .tsvp-fb-balken--ueber i { background: #d92d20; }
+.tsvp .tsvp-fb-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.tsvp .tsvp-fb-tag--knapp { background: #fff1db; color: #8a5300; }
+.tsvp .tsvp-fb-tag--ueber { background: #fdecea; color: #b42318; }
+.tsvp .tsvp-qe__liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .4rem .8rem; }
+.tsvp .tsvp-qe__liste li { display: flex; flex-direction: column; padding: .5rem .7rem; border-radius: 8px; background: #fff7ec; border-left: 3px solid #e8a33d; margin: 0; }
+.tsvp .tsvp-qe__liste li span { font-size: .8rem; }
+.tsvp .tsvp-fb-eigen { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.tsvp .tsvp-fb-eigen > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.tsvp .tsvp-fb-eigen .tsvp-fb-balken { height: 12px; }
+.tsvp .tsvp-fb-eigen p { margin: 0; }
+.tsvp .tsvp-fb-eigen--knapp { border-left: 4px solid #e8a33d; }
+.tsvp .tsvp-fb-eigen--ueber { border-left: 4px solid #d92d20; }
+@media (max-width: 760px) {
+    .tsvp .tsvp-fb__kopf { flex-direction: column; }
+    .tsvp .tsvp-fb__spalte { width: auto; }
+}
+@media print { .tsvp .tsvp-fb-reihe, .tsvp .tsvp-fb-eigen { display: none !important; } }
