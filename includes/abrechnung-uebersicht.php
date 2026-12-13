@@ -169,15 +169,12 @@ function tsvp_abr_liste($u, $typ)
     $hatAlt = (bool) array_filter($alle, function ($r) { return $r->quelle === 'alt'; });
 
     $dj = wp_date('Y', time());
-    $letzte = $rows[0] ?? null;
     $fg = array_filter($rows, function ($r) { return tsvp_abr_gruppe($r->status) === 'freigabe'; });
     $offen = array_filter($rows, function ($r) { return tsvp_abr_gruppe($r->status) === 'offen'; });
     $offenSumme = array_sum(array_map(function ($r) { return $r->betrag; }, $offen));
     tsvp_abr_kacheln([
         ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
         ['Dieses Jahr', (string) count(array_filter($rows, function ($r) use ($dj) { return $r->jahr === $dj; })), $dj, 'gelb'],
-        ['Abteilungen', (string) count(array_unique(array_column($rows, 'abt'))), 'mit Einträgen', 'gruen'],
-        ['Letzter Eintrag', $letzte && $letzte->datum ? wp_date('d.m.', strtotime($letzte->datum . ' UTC')) : '–', $letzte ? $letzte->abt : '', 'lila'],
         ['Zur Freigabe', (string) count($fg), 'warten auf Freigabe', 'orange'],
         ['Nicht ' . mb_strtolower($t['erledigt']), (string) count($offen), $offen ? tsvp_money($offenSumme) . ' offen' : 'alles erledigt', 'rot'],
     ]);

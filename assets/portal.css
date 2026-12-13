@@ -1581,7 +1581,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 760px) { .tsvp .tsvp-alt-freigabe { flex-direction: column; align-items: stretch; } }
 
 /* Abrechnungs-Übersicht: Kennzahlen, Filter, Balken */
-.tsvp .tsvp-abr-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.tsvp .tsvp-abr-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1rem; }
 .tsvp .tsvp-abr-kpi { display: flex; flex-direction: column; padding: .7rem .8rem; border-radius: var(--tsvp-radius); background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-left: 4px solid #2b5ba5; min-width: 0; }
 .tsvp .tsvp-abr-kpi span { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tsvp-muted); }
 .tsvp .tsvp-abr-kpi strong { font-size: 1.45rem; line-height: 1.25; margin-top: .2rem; font-variant-numeric: tabular-nums; }
@@ -1619,7 +1619,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abr-balken__wert { min-width: 0; }
 }
 @media print { .tsvp .tsvp-abr-seite { break-after: page; } }
-@media (max-width: 1100px) and (min-width: 761px) { .tsvp .tsvp-abr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 .tsvp .tsvp-abr-filter__art { font-weight: 600; }
 @media (max-width: 760px) { .tsvp .tsvp-abr-filter .tsvp-abr-filter__art, .tsvp .tsvp-abr-filter input[type=search] { flex: 1 1 100%; } }
 

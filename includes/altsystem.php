@@ -485,8 +485,6 @@ function tsvp_view_altsystem($u)
         tsvp_abr_kacheln([
             ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
             ['Dieses Jahr', (string) count(array_filter($rows, function ($e) use ($dj) { return $e['jahr'] === $dj; })), $dj, 'gelb'],
-            ['Abteilungen', (string) count(array_unique(array_filter(array_column($rows, 'abteilung')))), 'mit Einträgen', 'gruen'],
-            ['Letzter Eintrag', $letzte['datum'] ? wp_date('d.m.', strtotime($letzte['datum'])) : '–', $letzte['abteilung'], 'lila'],
             ['Wartet auf AL', (string) $warte, 'nicht freigegeben', 'orange'],
             [$art === 'kurs' ? 'Nicht verbucht' : 'Ausstehend', (string) count($offen), $art === 'kurs' ? 'nicht verbucht' : 'nicht überwiesen', 'rot'],
         ]);
