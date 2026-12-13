@@ -594,7 +594,14 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
 
     <?php if ($druck) :
         // keine Hinweise/Buttons im Druck
-    elseif ($wartet) : ?>
+    elseif ($wartet && $art === 'abrechnung' && !tsvp_in_ansicht($u)) :
+        $freigabe = add_query_arg(['al' => 1, 'id' => $id], apply_filters('tsvp_alt_abrechnung_formular', 'https://tsv-much.de/UL_Abrechnung_TSV_Much.html')); ?>
+        <div class="tsvp-card tsvp-alt-freigabe">
+            <div><strong>Wartet auf die Unterschrift der Abteilungsleitung</strong>
+                <p class="tsvp-small tsvp-muted">Öffnet die Freigabe-Seite des alten Systems – dieselbe wie aus der E-Mail an die Abteilungsleitung. Dort prüfen, unterschreiben und „Freigeben &amp; archivieren“ tippen. Danach bekommen Schatzmeister und Vorstand wie gewohnt eine Mail, und die Abrechnung steht hier als freigegeben.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></p></div>
+            <a class="tsvp-btn" href="<?php echo esc_url($freigabe); ?>" target="_blank" rel="noopener">Prüfen &amp; unterschreiben ↗</a>
+        </div>
+    <?php elseif ($wartet) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></div>
     <?php elseif (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) :
         $ist = $eintrag['status'] === 'ueberwiesen'; ?>
