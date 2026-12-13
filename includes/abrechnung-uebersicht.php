@@ -119,8 +119,8 @@ function tsvp_abr_uebersicht($u)
         ['Dieses Jahr', (string) count(array_filter($rows, function ($r) use ($diesesJahr) { return $r->jahr === $diesesJahr; })), $diesesJahr, 'gelb'],
         ['Abteilungen', (string) count(array_unique(array_column($rows, 'abteilung_id'))), 'mit Abrechnungen', 'gruen'],
         ['Letzter Eintrag', $letzte ? wp_date('d.m.', strtotime($letzte->created_at)) : '–', $letzte ? $letzte->abt : '', 'lila'],
-        ['Zur Freigabe', (string) count($zurFreigabe), 'warten auf die Abteilungsleitung', 'orange'],
-        ['Noch nicht ausgezahlt', (string) count($offen), $offen ? tsvp_money($offenSumme) . ' freigegeben' : 'alles ausgezahlt', 'rot'],
+        ['Zur Freigabe', (string) count($zurFreigabe), 'warten auf Freigabe', 'orange'],
+        ['Nicht ausgezahlt', (string) count($offen), $offen ? tsvp_money($offenSumme) . ' offen' : 'alles ausgezahlt', 'rot'],
     ]);
     ?>
     <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-card tsvp-abr-filter">

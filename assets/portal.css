@@ -1581,10 +1581,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 760px) { .tsvp .tsvp-alt-freigabe { flex-direction: column; align-items: stretch; } }
 
 /* Abrechnungs-Übersicht: Kennzahlen, Filter, Balken */
-.tsvp .tsvp-abr-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1rem; }
-.tsvp .tsvp-abr-kpi { display: flex; flex-direction: column; padding: .9rem 1rem; border-radius: var(--tsvp-radius); background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-left: 4px solid #2b5ba5; min-width: 0; }
-.tsvp .tsvp-abr-kpi span { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tsvp-muted); }
-.tsvp .tsvp-abr-kpi strong { font-size: 1.6rem; line-height: 1.25; margin-top: .2rem; font-variant-numeric: tabular-nums; }
+.tsvp .tsvp-abr-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.tsvp .tsvp-abr-kpi { display: flex; flex-direction: column; padding: .7rem .8rem; border-radius: var(--tsvp-radius); background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-left: 4px solid #2b5ba5; min-width: 0; }
+.tsvp .tsvp-abr-kpi span { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tsvp-muted); }
+.tsvp .tsvp-abr-kpi strong { font-size: 1.45rem; line-height: 1.25; margin-top: .2rem; font-variant-numeric: tabular-nums; }
 .tsvp .tsvp-abr-kpi small { font-size: .78rem; color: var(--tsvp-muted); }
 .tsvp .tsvp-abr-kpi--gelb { border-left-color: #e5c800; }
 .tsvp .tsvp-abr-kpi--gruen { border-left-color: #1a7f4b; }
@@ -1592,8 +1592,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abr-kpi--orange { border-left-color: #e8a33d; }
 .tsvp .tsvp-abr-kpi--rot { border-left-color: #d92d20; }
 .tsvp .tsvp-abr-filter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; padding: .8rem; }
-.tsvp .tsvp-abr-filter input[type=search] { flex: 1 1 14rem; margin: 0; }
-.tsvp .tsvp-abr-filter select { margin: 0; width: auto; min-width: 9rem; flex: 0 1 auto; }
+.tsvp .tsvp-abr-filter input[type=search] { flex: 1 1 10rem; min-width: 0; margin: 0; }
+.tsvp .tsvp-abr-filter select { margin: 0; width: auto; min-width: 7.5rem; flex: 0 1 auto; }
 .tsvp .tsvp-abr-filter .tsvp-btn { margin: 0; }
 .tsvp .tsvp-abr-chart { margin: 0 0 1rem; }
 .tsvp .tsvp-abr-chart h3 { margin: 0 0 .8rem; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: var(--tsvp-muted); }
@@ -1607,7 +1607,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abr-balken__wert { font-size: .88rem; font-variant-numeric: tabular-nums; text-align: right; min-width: 6.5rem; }
 .tsvp .tsvp-abr-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #e6eef9; color: #2b5ba5; font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
 .tsvp .tsvp-abr-pill--q { background: #fff6cc; color: #7a6200; }
-.tsvp .tsvp-alt-auswahl .tsvp-abr-anzahl { margin-right: .5rem; align-self: center; }
+.tsvp .tsvp-alt-auswahl .tsvp-abr-anzahl { margin: 0 .5rem 0 0; align-self: center; }
 @media (max-width: 760px) {
     .tsvp .tsvp-abr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tsvp .tsvp-abr-filter select { flex: 1 1 calc(50% - .5rem); }
@@ -1616,3 +1616,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abr-balken__wert { min-width: 0; }
 }
 @media print { .tsvp .tsvp-abr-seite { break-after: page; } }
+@media (max-width: 1100px) and (min-width: 761px) { .tsvp .tsvp-abr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tsvp .tsvp-abr-filter__art { font-weight: 600; }
+@media (max-width: 760px) { .tsvp .tsvp-abr-filter .tsvp-abr-filter__art, .tsvp .tsvp-abr-filter input[type=search] { flex: 1 1 100%; } }

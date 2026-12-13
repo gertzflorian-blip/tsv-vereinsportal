@@ -453,23 +453,33 @@ function tsvp_view_altsystem($u)
         return tsvp_link(array_merge(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $art], $extra));
     };
     ?>
-    <p class="tsvp-muted tsvp-alt-intro">Abrechnungen und Anträge aus den bisherigen Online-Formularen. <?php echo tsvp_is_vorstand($u) ? 'Den Status „überwiesen“ kannst du im Eintrag setzen. Das alte Dashboard zeigt die Änderung ebenfalls.' : 'Du siehst die Einträge deiner Abteilung.'; ?></p>
-    <div class="tsvp-seg tsvp-alt-arten">
-        <?php foreach (tsvp_alt_arten() as $k => $a) : ?>
-            <a class="<?php echo $k === $art ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $k]); ?>"><span class="tsvp-seg__lang"><?php echo esc_html($a[0]); ?></span><span class="tsvp-seg__kurz"><?php echo esc_html(['abrechnung' => 'Übungsleiter', 'auszahlung' => 'Auszahlungen', 'kurs' => 'Kurse'][$k]); ?></span></a>
-        <?php endforeach; ?>
-    </div>
-
     <?php if ($liste === null) : ?>
         <div class="tsvp-empty"><strong>Keine Daten des alten Systems gefunden</strong><p>Die Ordner der bisherigen Formulare wurden im Hauptverzeichnis der Homepage nicht gefunden.</p>
             <a class="tsvp-btn" href="<?php echo $link(['neu_laden' => 1]); ?>">Erneut laden</a></div>
         <?php return;
-    endif; ?>
+    endif;
 
-    <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-alt-filter">
+    if ($rows && function_exists('tsvp_abr_kacheln')) {
+        $dj = wp_date('Y', time());
+        $letzte = $rows[0];
+        $warte = count(array_filter($rows, function ($e) { return $e['status'] === 'wartet_auf_al'; }));
+        $offen = array_filter($rows, function ($e) { return $e['status'] === 'offen'; });
+        tsvp_abr_kacheln([
+            ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
+            ['Dieses Jahr', (string) count(array_filter($rows, function ($e) use ($dj) { return $e['jahr'] === $dj; })), $dj, 'gelb'],
+            ['Abteilungen', (string) count(array_unique(array_filter(array_column($rows, 'abteilung')))), 'mit Einträgen', 'gruen'],
+            ['Letzter Eintrag', $letzte['datum'] ? wp_date('d.m.', strtotime($letzte['datum'])) : '–', $letzte['abteilung'], 'lila'],
+            ['Wartet auf AL', (string) $warte, 'nicht freigegeben', 'orange'],
+            [$art === 'kurs' ? 'Nicht verbucht' : 'Ausstehend', (string) count($offen), $art === 'kurs' ? 'nicht verbucht' : 'nicht überwiesen', 'rot'],
+        ]);
+    } ?>
+
+    <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-card tsvp-abr-filter">
         <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
-        <input type="hidden" name="bereich" value="abrechnungen"><input type="hidden" name="tab" value="alt"><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>">
-        <input type="search" name="suche" value="<?php echo esc_attr($such); ?>" placeholder="Name, Kurs, Abteilung …" aria-label="Suchen">
+        <input type="hidden" name="bereich" value="abrechnungen"><input type="hidden" name="tab" value="alt">
+        <select name="art" onchange="this.form.submit()" aria-label="Art" class="tsvp-abr-filter__art">
+            <?php foreach (tsvp_alt_arten() as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a[0]); ?></option><?php endforeach; ?></select>
+        <input type="search" name="suche" value="<?php echo esc_attr($such); ?>" placeholder="Suchen …" aria-label="Suchen">
         <select name="jahr" onchange="this.form.submit()" aria-label="Jahr"><option value="">Alle Jahre</option>
             <?php foreach ($jahre as $j) : ?><option<?php selected($jahr, $j); ?>><?php echo esc_html($j); ?></option><?php endforeach; ?></select>
         <?php if (tsvp_is_vorstand($u)) : ?>
@@ -481,41 +491,30 @@ function tsvp_view_altsystem($u)
             <option value="ueberwiesen"<?php selected($stat, 'ueberwiesen'); ?>><?php echo $art === 'kurs' ? 'Verbucht' : 'Überwiesen'; ?></option>
             <option value="wartet_auf_al"<?php selected($stat, 'wartet_auf_al'); ?>>Wartet auf AL</option>
         </select>
-        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $link(['neu_laden' => 1]); ?>" title="Daten neu einlesen">↻ Aktualisieren</a>
+        <noscript><button class="tsvp-btn tsvp-btn--sm">Filtern</button></noscript>
+        <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $link(['neu_laden' => 1]); ?>" title="Daten aus dem alten System neu einlesen" aria-label="Neu laden">↻</a>
     </form>
 
-    <?php if ($rows && function_exists('tsvp_abr_kacheln')) {
-        $dj = wp_date('Y', time());
-        $letzte = $rows[0];
-        $warte = count(array_filter($rows, function ($e) { return $e['status'] === 'wartet_auf_al'; }));
-        $offen = array_filter($rows, function ($e) { return $e['status'] === 'offen'; });
-        tsvp_abr_kacheln([
-            ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
-            ['Dieses Jahr', (string) count(array_filter($rows, function ($e) use ($dj) { return $e['jahr'] === $dj; })), $dj, 'gelb'],
-            ['Abteilungen', (string) count(array_unique(array_filter(array_column($rows, 'abteilung')))), 'aktiv', 'gruen'],
-            ['Letzter Eintrag', $letzte['datum'] ? wp_date('d.m.', strtotime($letzte['datum'])) : '–', $letzte['abteilung'], 'lila'],
-            ['Wartet auf AL', (string) $warte, 'noch nicht freigegeben', 'orange'],
-            [$art === 'kurs' ? 'Nicht verbucht' : 'Ausstehend', (string) count($offen), $art === 'kurs' ? 'noch nicht verbucht' : 'noch nicht überwiesen', 'rot'],
-        ]);
+    <?php if ($rows && function_exists('tsvp_abr_balken')) {
         $pa = [];
         foreach ($rows as $e) {
             $pa[$e['abteilung'] ?: '–'] = ($pa[$e['abteilung'] ?: '–'] ?? 0) + (float) $e['betrag'];
         }
         tsvp_abr_balken($art === 'abrechnung' ? 'Vergütung pro Abteilung' : ($art === 'kurs' ? 'Einnahmen pro Abteilung' : 'Auszahlungen pro Abteilung'), $pa);
-    } ?>
+    }
 
-    <?php if (!$rows) : ?>
+    if (!$rows) : ?>
         <?php tsvp_empty('Keine Einträge', $sichtbar ? 'Keine Einträge für diese Filter.' : 'Im alten System gibt es hierzu keine Einträge' . (tsvp_is_vorstand($u) ? '.' : ' für deine Abteilung.')); ?>
         <?php return;
     endif;
     $summe = array_sum(array_map(function ($e) { return (float) $e['betrag']; }, $rows)); ?>
-    <p class="tsvp-small tsvp-muted"><?php echo count($rows); ?> Einträge<?php echo $summe ? ' · Summe ' . esc_html(tsvp_money($summe)) : ''; ?></p>
     <div class="tsvp-alt-auswahl" data-alt-auswahl>
         <span class="tsvp-small" data-alt-zahl>Keine ausgewählt</span>
+        <span class="tsvp-small tsvp-muted tsvp-abr-anzahl"><?php echo count($rows); ?> Einträge<?php echo $summe ? ' · ' . esc_html(tsvp_money($summe)) : ''; ?></span>
         <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" target="_blank" class="tsvp-form tsvp-form--inline" data-alt-sammel>
             <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
             <input type="hidden" name="bereich" value="abrechnungen"><input type="hidden" name="tab" value="alt"><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="druck" value="1">
-            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled>PDF / Drucken</button>
+            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" type="submit" disabled>Auswahl als PDF</button>
         </form>
         <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
             <form method="post" class="tsvp-form tsvp-form--inline" data-alt-sammel>
