@@ -573,8 +573,8 @@ function tsvp_aufnahme_al_adressen($e, &$ohne_konto = [])
                 continue;
             }
             $leute = $wpdb->get_results($wpdb->prepare(
-                'SELECT email, pass_hash FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
-                array_merge([$abt_id], $rollen)
+                'SELECT email, pass_hash FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND ' . tsvp_sql_al(),
+                $abt_id
             ));
             foreach ((array) $leute as $l) {
                 if (is_email($l->email)) {

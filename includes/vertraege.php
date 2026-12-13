@@ -118,7 +118,7 @@ function tsvp_vertrag_aktuell($benutzer_id)
 /** Braucht diese Rolle einen Übungsleitervertrag? */
 function tsvp_braucht_vertrag($rolle)
 {
-    return in_array($rolle, ['uebungsleiter', 'al_ul'], true);
+    return is_object($rolle) ? tsvp_uebt($rolle) : in_array($rolle, ['uebungsleiter', 'al_ul'], true);
 }
 
 /* ------------------------------------------------------------------ */
@@ -484,10 +484,10 @@ function tsvp_vertrag_unterzeichner_text($v, $u = null)
     global $wpdb;
     $leute = [];
     if ($v->abteilung_id) {
-        $rollen = tsvp_al_rollen();
         $leute = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
-            array_merge([(int) $v->abteilung_id, (int) $v->benutzer_id], $rollen)
+            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND ' . tsvp_sql_al(),
+            (int) $v->abteilung_id,
+            (int) $v->benutzer_id
         ));
     }
     if (!$leute) {
@@ -504,10 +504,10 @@ function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
     $ben = tsvp_t('benutzer');
     $leute = [];
     if ($v->abteilung_id) {
-        $rollen = tsvp_al_rollen();
         $leute = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM $ben WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (" . implode(',', array_fill(0, count($rollen), '%s')) . ')',
-            array_merge([(int) $v->abteilung_id, (int) $exclude_id], $rollen)
+            "SELECT * FROM $ben WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND " . tsvp_sql_al(),
+            (int) $v->abteilung_id,
+            (int) $exclude_id
         ));
     }
     if (!$leute) {
@@ -690,7 +690,7 @@ function tsvp_vertrag_verguetung_text($art, $d)
 /** Hinweis für Listen: [badge-klasse, text] oder null. */
 function tsvp_vertrag_hinweis($p)
 {
-    if (!tsvp_braucht_vertrag($p->rolle ?? '')) {
+    if (!tsvp_braucht_vertrag($p)) {
         return null;
     }
     $v = tsvp_vertrag_aktuell($p->id);
@@ -832,7 +832,7 @@ function tsvp_vertrag_start_felder($p)
 /** „Mein Vertrag“ auf der Kontoseite. */
 function tsvp_view_konto_vertrag($u)
 {
-    if (!tsvp_braucht_vertrag($u->rolle) || !empty($u->ansicht)) {
+    if (!tsvp_braucht_vertrag($u) || !empty($u->ansicht)) {
         return;
     }
     $liste = tsvp_vertraege_von($u->id);

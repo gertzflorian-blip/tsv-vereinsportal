@@ -1791,11 +1791,11 @@ function tsvp_person_status($r)
     $kurz  = function ($ymd) {
         return date_i18n('d.m.y', strtotime($ymd));
     };
-    $uebt = in_array($r->rolle, ['uebungsleiter', 'al_ul'], true);
+    $uebt = tsvp_uebt($r);
     $st   = [];
 
     // Vertrag
-    if (!tsvp_braucht_vertrag($r->rolle)) {
+    if (!tsvp_braucht_vertrag($r)) {
         $st['vertrag'] = ['na', '–', 'Für diese Rolle nicht nötig'];
     } else {
         $v = tsvp_vertrag_aktuell($r->id);
@@ -1923,6 +1923,11 @@ function tsvp_view_person_form($u, $id)
                     <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
+                <div class="tsvp-auch" data-nur-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? '' : ' hidden'; ?>>
+                    <span>Zusätzlich in der gewählten Abteilung:</span>
+                    <label class="tsvp-check"><input type="checkbox" name="auch_al" value="1"<?php checked((int) ($p->auch_al ?? 0), 1); ?>> Abteilungsleitung</label>
+                    <label class="tsvp-check"><input type="checkbox" name="auch_ul" value="1"<?php checked((int) ($p->auch_ul ?? 0), 1); ?>> Übungsleitung (rechnet Stunden ab, Vertrag)</label>
+                </div>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
@@ -2102,10 +2107,14 @@ function tsvp_view_abteilungen_uebersicht($u)
     }
     $abteilungen = tsvp_abteilungen();
     $personen    = $wpdb->get_results(
-        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','al_ul','uebungsleiter') ORDER BY aktiv DESC, name"
+        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','al_ul','uebungsleiter') OR (rolle = 'vorstand' AND abteilung_id > 0 AND (auch_al = 1 OR auch_ul = 1)) ORDER BY aktiv DESC, name"
     );
     $nach = [];
     foreach ($personen as $p) {
+        if ($p->rolle === 'vorstand') {
+            $p = clone $p;
+            $p->rolle = tsvp_rolle_in_abteilung($p);
+        }
         $a = isset($abteilungen[(int) $p->abteilung_id]) ? (int) $p->abteilung_id : 0;
         $nach[$a][] = $p;
     }

@@ -63,7 +63,7 @@ function tsvp_nachweis_hinweise($p)
             $out[] = ['eingereicht', 'Lizenz läuft bis ' . tsvp_datum($p->lizenz_bis)];
         }
     }
-    $uebt = in_array($p->rolle ?? '', ['uebungsleiter', 'al_ul'], true);
+    $uebt = tsvp_uebt($p);
     if (empty($p->fz_gesehen) || empty($p->fz_bis)) {
         if ($uebt) {
             $out[] = ['abgelehnt', 'Führungszeugnis fehlt'];

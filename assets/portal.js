@@ -538,8 +538,7 @@
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
     function toggleFunktion(sel) {
-        var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
-        if (feld) feld.hidden = sel.value !== 'vorstand';
+        sel.closest('form').querySelectorAll('[data-nur-vorstand]').forEach(function (feld) { feld.hidden = sel.value !== 'vorstand'; });
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';

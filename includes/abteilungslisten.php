@@ -89,8 +89,7 @@ function tsvp_abtl_daten($art = 'aktiv')
             }
         }
     }
-    $rollen = "'" . implode("','", array_map('esc_sql', tsvp_al_rollen())) . "'";
-    foreach ($wpdb->get_results('SELECT id, name, email, abteilung_id FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ($rollen) ORDER BY name") as $b) {
+    foreach ($wpdb->get_results('SELECT id, name, email, abteilung_id FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND funktionskonto = 0 AND ' . tsvp_sql_al() . ' ORDER BY name') as $b) {
         if (isset($abt[(int) $b->abteilung_id])) {
             $abt[(int) $b->abteilung_id]['al'][] = $b;
         }

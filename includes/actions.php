@@ -334,7 +334,7 @@ function tsvp_action_abrechnung_speichern($u)
         $satz   = count($saetze) === 1 ? reset($saetze) : 0;   // 0 = unterschiedliche Sätze je Termin
         $lizenz_text = implode(', ', $labels);
     }
-    $direkt = tsvp_is_al($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
+    $direkt = tsvp_leitet_abteilung($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
     $wpdb->insert(tsvp_t('abrechnungen'), [
         'benutzer_id'  => $u->id,
         'abteilung_id' => $abteilung,
@@ -523,7 +523,7 @@ function tsvp_action_antrag_speichern($u)
     $status = 'eingereicht';
     if (!tsvp_darf_verwalten($u) && $abteilung) {
         $al = (int) $wpdb->get_var($wpdb->prepare(
-            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle IN ('abteilungsleiter','al_ul') AND abteilung_id = %d",
+            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND ' . tsvp_sql_al() . ' AND abteilung_id = %d',
             $abteilung
         ));
         if ($al) {
@@ -531,7 +531,7 @@ function tsvp_action_antrag_speichern($u)
         }
     }
     // Abteilungsleitung für die eigene Abteilung: keine Prüfung, direkt genehmigt (zur Auszahlung)
-    $direkt = tsvp_is_al($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
+    $direkt = tsvp_leitet_abteilung($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
     if ($direkt) {
         $status = 'genehmigt';
     }
@@ -878,6 +878,14 @@ function tsvp_action_benutzer_speichern($u)
     // Funktionskonto (z. B. Vereins-Zugang „TSV Much“): keine echte Person – nur der Vorstand kann das setzen
     $funktionskonto = tsvp_is_vorstand($u) ? (tsvp_post('funktionskonto') ? 1 : 0) : (int) ($alt->funktionskonto ?? 0);
     $daten['funktionskonto'] = $funktionskonto;
+    if (tsvp_is_vorstand($u)) {
+        $istV = ($daten['rolle'] ?? ($alt->rolle ?? '')) === 'vorstand';
+        $daten['auch_al'] = $istV && tsvp_post('auch_al') ? 1 : 0;
+        $daten['auch_ul'] = $istV && tsvp_post('auch_ul') ? 1 : 0;
+        if ($daten['auch_al'] && !(int) ($daten['abteilung_id'] ?? $abteilung)) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'abteilung_fehlt']);
+        }
+    }
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
     }

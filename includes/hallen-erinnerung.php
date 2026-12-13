@@ -291,7 +291,7 @@ function tsvp_hallen_sperrungen($d, $ab, $bis)
 function tsvp_hallen_empfaenger($abteilung_id = null)
 {
     global $wpdb;
-    $sql = 'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle IN ('abteilungsleiter','al_ul') AND email <> ''";
+    $sql = 'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND email <> '' AND " . tsvp_sql_al();
     if ($abteilung_id !== null) {
         $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
     }

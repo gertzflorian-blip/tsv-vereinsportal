@@ -28,8 +28,8 @@ function tsvp_view_hilfe($u)
     // Maßgeblich ist die Rolle, in der man gerade unterwegs ist (in der Vorschau also die der Abteilungsleitung).
     $rolle  = $u->rolle;
     $ist_v  = $rolle === 'vorstand';
-    $ist_al = in_array($rolle, ['abteilungsleiter', 'al_ul'], true);
-    $ist_ul = in_array($rolle, ['uebungsleiter', 'al_ul'], true);
+    $ist_al = in_array($rolle, ['abteilungsleiter', 'al_ul'], true) || ($ist_v && !empty($u->auch_al));
+    $ist_ul = tsvp_uebt($u);
     $konto  = esc_html(tsvp_vereinskonto());
     $fuer   = $ist_v ? 'Vorstand' : ($rolle === 'al_ul' ? 'Abteilungsleitung & Übungsleitung' : ($ist_al ? 'Abteilungsleitung' : 'Übungsleitung'));
     ?>

@@ -28,6 +28,43 @@ function tsvp_rollen()
     ];
 }
 
+/**
+ * Vorstand kann zusätzlich Abteilungsleitung (auch_al) und/oder Übungsleitung (auch_ul) sein –
+ * in der Abteilung, die bei der Person eingetragen ist.
+ */
+function tsvp_sql_al($p = '')
+{
+    return "({$p}rolle IN ('abteilungsleiter','al_ul') OR ({$p}rolle = 'vorstand' AND {$p}auch_al = 1 AND {$p}abteilung_id > 0))";
+}
+
+function tsvp_sql_ul($p = '')
+{
+    return "({$p}rolle IN ('uebungsleiter','al_ul') OR ({$p}rolle = 'vorstand' AND {$p}auch_ul = 1))";
+}
+
+/** Übt die Person (auch) als Übungsleitung? */
+function tsvp_uebt($p)
+{
+    return $p && (in_array($p->rolle ?? '', ['uebungsleiter', 'al_ul'], true) || (($p->rolle ?? '') === 'vorstand' && !empty($p->auch_ul)));
+}
+
+/** Leitet die Person (auch) eine Abteilung? (Vorstand mit Zusatz zählt mit, für Benachrichtigungen und Listen) */
+function tsvp_leitet_abteilung($p)
+{
+    return $p && (in_array($p->rolle ?? '', tsvp_al_rollen(), true) || (($p->rolle ?? '') === 'vorstand' && !empty($p->auch_al) && (int) $p->abteilung_id > 0));
+}
+
+/** Rolle so, wie sie in einer Abteilung gilt (Vorstand mit Zusatz → AL/ÜL). */
+function tsvp_rolle_in_abteilung($p)
+{
+    if (($p->rolle ?? '') !== 'vorstand') {
+        return $p->rolle ?? '';
+    }
+    $al = !empty($p->auch_al);
+    $ul = !empty($p->auch_ul);
+    return $al && $ul ? 'al_ul' : ($al ? 'abteilungsleiter' : ($ul ? 'uebungsleiter' : 'vorstand'));
+}
+
 /** Funktionen innerhalb des Vorstands. */
 function tsvp_vorstand_funktionen()
 {
@@ -44,7 +81,17 @@ function tsvp_rolle_label($p)
 {
     $label = tsvp_rollen()[$p->rolle ?? ''] ?? ($p->rolle ?? '');
     $f     = tsvp_vorstand_funktionen()[$p->funktion ?? ''] ?? '';
-    return ($p->rolle ?? '') === 'vorstand' && $f ? $label . ' · ' . $f : $label;
+    if (($p->rolle ?? '') !== 'vorstand') {
+        return $label;
+    }
+    $label = $f ? $label . ' · ' . $f : $label;
+    if (!empty($p->auch_al) && (int) ($p->abteilung_id ?? 0)) {
+        $label .= ' · Abteilungsleitung ' . tsvp_abteilung_name($p->abteilung_id);
+    }
+    if (!empty($p->auch_ul)) {
+        $label .= ' · Übungsleitung';
+    }
+    return $label;
 }
 
 /** Rollen mit den Rechten einer Abteilungsleitung. */
@@ -498,11 +545,11 @@ function tsvp_datei_typ($name)
 function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
 {
     global $wpdb;
-    $rollen = $rolle === 'abteilungsleiter' ? tsvp_al_rollen() : [$rolle];
-    $sql = $wpdb->prepare(
-        'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ') AND id <> %d',
-        array_merge($rollen, [$exclude_id])
-    );
+    if ($rolle === 'abteilungsleiter') {
+        $sql = $wpdb->prepare('SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND ' . tsvp_sql_al() . ' AND id <> %d', $exclude_id);
+    } else {
+        $sql = $wpdb->prepare('SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle = %s AND id <> %d', $rolle, $exclude_id);
+    }
     if ($abteilung_id !== null) {
         $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
     }

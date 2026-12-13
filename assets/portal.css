@@ -1779,3 +1779,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-fb__tab td:nth-child(4) small { display: none; }
 }
 .tsvp .tsvp-rechnet-ab { margin: .7rem 0 0 !important; padding-left: 0 !important; align-items: center; flex-wrap: wrap; gap: .2rem .5rem; }
+
+.tsvp .tsvp-auch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.4rem; padding: .6rem .8rem; border-radius: 10px; background: #f3f7fb; }
+.tsvp .tsvp-auch > span { font-weight: 600; font-size: .9rem; }
+.tsvp .tsvp-auch .tsvp-check { margin: 0; }
+.tsvp .tsvp-auch[hidden] { display: none; }

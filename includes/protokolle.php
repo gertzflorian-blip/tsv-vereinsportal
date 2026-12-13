@@ -901,7 +901,7 @@ function tsvp_pbau_al_empfaenger($wer)
 {
     global $wpdb;
     if ($wer === 'al') {
-        return $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ('" . implode("','", array_map('esc_sql', tsvp_al_rollen())) . "')");
+        return $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND " . tsvp_sql_al());
     }
     $b = $wer ? tsvp_get_benutzer($wer) : null;
     return $b && $b->rolle !== 'vorstand' ? [$b] : [];

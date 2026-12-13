@@ -38,6 +38,8 @@ function tsvp_install()
         fz_bis date NULL,
         funktionskonto tinyint(1) NOT NULL DEFAULT 0,
         rechnet_ab tinyint(1) NOT NULL DEFAULT 1,
+        auch_al tinyint(1) NOT NULL DEFAULT 0,
+        auch_ul tinyint(1) NOT NULL DEFAULT 0,
         willkommen datetime NULL,
         geburtsdatum date NULL,
         anrede varchar(10) NOT NULL DEFAULT '',
