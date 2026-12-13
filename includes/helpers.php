@@ -28,105 +28,6 @@ function tsvp_rollen()
     ];
 }
 
-/**
- * Vorstand kann zusätzlich in einer oder mehreren Abteilungen Abteilungsleitung und/oder Übungsleitung sein
- * (Tabelle benutzer_funktionen). auch_al / auch_ul am Benutzer sind nur die Zusammenfassung „irgendwo“.
- */
-function tsvp_funktionen($benutzer_id, $reset = false)
-{
-    global $wpdb;
-    static $cache = [];
-    $benutzer_id = (int) $benutzer_id;
-    if ($reset) {
-        unset($cache[$benutzer_id]);
-    }
-    if (!isset($cache[$benutzer_id])) {
-        $cache[$benutzer_id] = $benutzer_id ? (array) $wpdb->get_results($wpdb->prepare('SELECT abteilung_id, al, ul FROM ' . tsvp_t('benutzer_funktionen') . ' WHERE benutzer_id = %d ORDER BY id', $benutzer_id)) : [];
-    }
-    return $cache[$benutzer_id];
-}
-
-function tsvp_sql_al($p = '')
-{
-    return "({$p}rolle IN ('abteilungsleiter','al_ul') OR {$p}id IN (SELECT benutzer_id FROM " . tsvp_t('benutzer_funktionen') . ' WHERE al = 1))';
-}
-
-function tsvp_sql_ul($p = '')
-{
-    return "({$p}rolle IN ('uebungsleiter','al_ul') OR {$p}id IN (SELECT benutzer_id FROM " . tsvp_t('benutzer_funktionen') . ' WHERE ul = 1))';
-}
-
-/** Abteilungsleitung genau dieser Abteilung (auch Vorstand mit Zusatzfunktion). */
-function tsvp_sql_al_in($abteilung_id, $p = '')
-{
-    $a = (int) $abteilung_id;
-    return "(({$p}abteilung_id = $a AND {$p}rolle IN ('abteilungsleiter','al_ul')) OR {$p}id IN (SELECT benutzer_id FROM " . tsvp_t('benutzer_funktionen') . " WHERE al = 1 AND abteilung_id = $a))";
-}
-
-/** Übt die Person (auch) als Übungsleitung? */
-function tsvp_uebt($p)
-{
-    if (!$p) {
-        return false;
-    }
-    if (in_array($p->rolle ?? '', ['uebungsleiter', 'al_ul'], true)) {
-        return true;
-    }
-    foreach (tsvp_funktionen($p->id ?? 0) as $f) {
-        if ((int) $f->ul) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/** Leitet die Person (diese bzw. irgendeine) Abteilung? */
-function tsvp_leitet_abteilung($p, $abteilung_id = null)
-{
-    if (!$p) {
-        return false;
-    }
-    if (in_array($p->rolle ?? '', tsvp_al_rollen(), true) && ($abteilung_id === null || (int) $p->abteilung_id === (int) $abteilung_id)) {
-        return true;
-    }
-    foreach (tsvp_funktionen($p->id ?? 0) as $f) {
-        if ((int) $f->al && ($abteilung_id === null || (int) $f->abteilung_id === (int) $abteilung_id)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * Personen je Abteilung mit ihrer Rolle dort – Vorstand mit Zusatzfunktion erscheint je Abteilung einmal
- * (abteilung_id und rolle entsprechend gesetzt). $art: 'al' | 'ul' | 'beide'
- */
-function tsvp_personen_in_abteilungen($art = 'beide', $abteilung_id = null, $nur_aktiv = true)
-{
-    global $wpdb;
-    $ben = tsvp_t('benutzer');
-    $rollen = $art === 'al' ? "('abteilungsleiter','al_ul')" : ($art === 'ul' ? "('uebungsleiter','al_ul')" : "('abteilungsleiter','al_ul','uebungsleiter')");
-    $w = 'geloescht = 0' . ($nur_aktiv ? ' AND aktiv = 1' : '');
-    $sql = "SELECT * FROM $ben WHERE $w AND rolle IN $rollen";
-    if ($abteilung_id !== null) {
-        $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
-    }
-    $out = (array) $wpdb->get_results($sql . ' ORDER BY name');
-    $bf = tsvp_t('benutzer_funktionen');
-    $fw = $art === 'al' ? 'f.al = 1' : ($art === 'ul' ? 'f.ul = 1' : '(f.al = 1 OR f.ul = 1)');
-    $sql = "SELECT b.*, f.abteilung_id AS f_abt, f.al AS f_al, f.ul AS f_ul FROM $bf f JOIN $ben b ON b.id = f.benutzer_id WHERE " . str_replace(['geloescht', 'aktiv'], ['b.geloescht', 'b.aktiv'], $w) . " AND $fw";
-    if ($abteilung_id !== null) {
-        $sql .= $wpdb->prepare(' AND f.abteilung_id = %d', $abteilung_id);
-    }
-    foreach ((array) $wpdb->get_results($sql . ' ORDER BY b.name') as $p) {
-        $p->abteilung_id = (int) $p->f_abt;
-        $p->rolle = (int) $p->f_al && (int) $p->f_ul ? 'al_ul' : ((int) $p->f_al ? 'abteilungsleiter' : 'uebungsleiter');
-        $p->vorstand_zusatz = 1;
-        $out[] = $p;
-    }
-    return $out;
-}
-
 /** Funktionen innerhalb des Vorstands. */
 function tsvp_vorstand_funktionen()
 {
@@ -143,15 +44,7 @@ function tsvp_rolle_label($p)
 {
     $label = tsvp_rollen()[$p->rolle ?? ''] ?? ($p->rolle ?? '');
     $f     = tsvp_vorstand_funktionen()[$p->funktion ?? ''] ?? '';
-    if (($p->rolle ?? '') !== 'vorstand') {
-        return $label;
-    }
-    $label = $f ? $label . ' · ' . $f : $label;
-    foreach (tsvp_funktionen($p->id ?? 0) as $f) {
-        $fk = (int) $f->al && (int) $f->ul ? 'Abteilungsleitung & Übungsleitung' : ((int) $f->al ? 'Abteilungsleitung' : 'Übungsleitung');
-        $label .= ' · ' . $fk . ' ' . tsvp_abteilung_name($f->abteilung_id);
-    }
-    return $label;
+    return ($p->rolle ?? '') === 'vorstand' && $f ? $label . ' · ' . $f : $label;
 }
 
 /** Rollen mit den Rechten einer Abteilungsleitung. */
@@ -605,13 +498,13 @@ function tsvp_datei_typ($name)
 function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
 {
     global $wpdb;
-    if ($rolle === 'abteilungsleiter') {
-        $sql = $wpdb->prepare('SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND ' . ($abteilung_id !== null ? tsvp_sql_al_in($abteilung_id) : tsvp_sql_al()) . ' AND id <> %d', $exclude_id);
-    } else {
-        $sql = $wpdb->prepare('SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle = %s AND id <> %d', $rolle, $exclude_id);
-        if ($abteilung_id !== null) {
-            $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
-        }
+    $rollen = $rolle === 'abteilungsleiter' ? tsvp_al_rollen() : [$rolle];
+    $sql = $wpdb->prepare(
+        'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ') AND id <> %d',
+        array_merge($rollen, [$exclude_id])
+    );
+    if ($abteilung_id !== null) {
+        $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
     }
     $mails = $wpdb->get_col($sql);
     foreach ($mails as $m) {

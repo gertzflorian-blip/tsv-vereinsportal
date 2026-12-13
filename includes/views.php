@@ -1573,12 +1573,6 @@ function tsvp_view_personen($u)
     } else {
         $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE geloescht = 0 AND abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
     }
-    // Vorstand mit Funktion in einer Abteilung zusätzlich dort aufführen (gleicher Datensatz)
-    foreach (tsvp_personen_in_abteilungen('beide', tsvp_is_vorstand($u) ? null : (int) $u->abteilung_id, false) as $z) {
-        if (!empty($z->vorstand_zusatz)) {
-            $rows[] = $z;
-        }
-    }
     if (!$rows) {
         tsvp_empty('Noch niemand angelegt');
         return;
@@ -1594,7 +1588,7 @@ function tsvp_view_personen($u)
     $kz = ['angaben' => 0, 'vertrag' => 0, 'fz' => 0, 'lizenz' => 0, 'nutzung' => 0, 'zugang' => 0];
     $n_reg = count(array_filter($personen, function ($x) { return tsvp_ist_registrierung_offen($x['p']); }));
     foreach ($personen as $x) {
-        if (!(int) $x['p']->aktiv || !empty($x['p']->vorstand_zusatz)) {
+        if (!(int) $x['p']->aktiv) {
             continue;
         }
         foreach ($kz as $k => $n) {
@@ -1752,7 +1746,7 @@ function tsvp_view_personen($u)
                     <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
-                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (!empty($r->vorstand_zusatz)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">auch Vorstand</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?>
+                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
@@ -1799,11 +1793,11 @@ function tsvp_person_status($r)
     $kurz  = function ($ymd) {
         return date_i18n('d.m.y', strtotime($ymd));
     };
-    $uebt = tsvp_uebt($r);
+    $uebt = in_array($r->rolle, ['uebungsleiter', 'al_ul'], true);
     $st   = [];
 
     // Vertrag
-    if (!tsvp_braucht_vertrag($r)) {
+    if (!tsvp_braucht_vertrag($r->rolle)) {
         $st['vertrag'] = ['na', '–', 'Für diese Rolle nicht nötig'];
     } else {
         $v = tsvp_vertrag_aktuell($r->id);
@@ -1930,30 +1924,7 @@ function tsvp_view_person_form($u, $id)
                     <option value="">– bitte wählen –</option>
                     <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
-                <?php $istV = ($p->rolle ?? $vor_rolle) === 'vorstand';
-                $vZeilen = $p ? tsvp_funktionen($p->id) : [];
-                $vZeile = function ($abt, $fk, $aus) { ?>
-                    <div class="tsvp-vabt__zeile" data-vabt-zeile>
-                        <label>Abteilung<select name="vabt_abt[]" data-vabt-feld<?php disabled($aus); ?>><?php echo tsvp_abteilung_options($abt, '– bitte wählen –'); ?></select></label>
-                        <label>Funktion<select name="vabt_funktion[]" data-vabt-feld<?php disabled($aus); ?>>
-                            <option value="al"<?php selected($fk, 'al'); ?>>Abteilungsleitung</option>
-                            <option value="ul"<?php selected($fk, 'ul'); ?>>Übungsleitung</option>
-                            <option value="al_ul"<?php selected($fk, 'al_ul'); ?>>Abteilungsleitung &amp; Übungsleitung</option>
-                        </select></label>
-                        <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-vabt-weg>Entfernen</button>
-                    </div>
-                <?php }; ?>
-                <label data-nicht-vorstand<?php echo $istV ? ' hidden' : ''; ?>>Abteilung<select name="abteilung_id"<?php disabled($istV); ?>><?php echo tsvp_abteilung_options($istV ? 0 : ($p->abteilung_id ?? $vor_abteilung), '– keine –'); ?></select></label>
-                <div class="tsvp-vabt" data-nur-vorstand<?php echo $istV ? '' : ' hidden'; ?>>
-                    <span class="tsvp-vabt__titel">Funktionen in Abteilungen <small class="tsvp-muted">– falls die Person auch eine Abteilung leitet oder selbst Übungsstunden gibt</small></span>
-                    <div class="tsvp-vabt__liste" data-vabt-liste>
-                        <?php foreach ($vZeilen as $f) {
-                            $vZeile((int) $f->abteilung_id, (int) $f->al && (int) $f->ul ? 'al_ul' : ((int) $f->al ? 'al' : 'ul'), !$istV);
-                        } ?>
-                    </div>
-                    <template data-vabt-vorlage><?php $vZeile(0, 'al', false); ?></template>
-                    <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-vabt-neu>+ Abteilung hinzufügen</button>
-                </div>
+                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
@@ -2135,8 +2106,9 @@ function tsvp_view_abteilungen_uebersicht($u)
         return;
     }
     $abteilungen = tsvp_abteilungen();
-    $personen    = tsvp_personen_in_abteilungen('beide', null, false);
-    usort($personen, function ($a, $b) { return ((int) $b->aktiv - (int) $a->aktiv) ?: strcasecmp($a->name, $b->name); });
+    $personen    = $wpdb->get_results(
+        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE geloescht = 0 AND rolle IN ('abteilungsleiter','al_ul','uebungsleiter') ORDER BY aktiv DESC, name"
+    );
     $nach = [];
     foreach ($personen as $p) {
         $a = isset($abteilungen[(int) $p->abteilung_id]) ? (int) $p->abteilung_id : 0;

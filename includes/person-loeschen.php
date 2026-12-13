@@ -61,7 +61,6 @@ function tsvp_action_person_loeschen($u)
         tsvp_delete_file($n['datei'] ?? '');
     }
     $wpdb->delete(tsvp_t('sessions'), ['benutzer_id' => $id]);
-    $wpdb->delete(tsvp_t('benutzer_funktionen'), ['benutzer_id' => $id]);
     $wpdb->delete(tsvp_t('anliegen_gelesen'), ['benutzer_id' => $id]);
     $wpdb->update(tsvp_t('todos'), ['zustaendig_id' => 0], ['zustaendig_id' => $id]);
 
@@ -71,7 +70,7 @@ function tsvp_action_person_loeschen($u)
             'aktiv' => 0, 'geloescht' => 1, 'wp_user_id' => 0, 'foto' => '', 'lizenz_nachweise' => null,
             'geburtsdatum' => null, 'anrede' => '', 'strasse' => '', 'plz' => '', 'ort' => '', 'iban' => '',
             'fz_gesehen' => 0, 'fz_am' => null, 'fz_bis' => null, 'registrierung' => '', 'reg_notiz' => '',
-            'auch_al' => 0, 'auch_ul' => 0, 'rechnet_ab' => 0,
+            'rechnet_ab' => 0,
         ], ['id' => $id]);
         $msg = 'person_anonymisiert';
     } else {

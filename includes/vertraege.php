@@ -115,24 +115,10 @@ function tsvp_vertrag_aktuell($benutzer_id)
     return $alle[(int) $benutzer_id] ?? null;
 }
 
-/** Abteilung für einen neuen Vertrag – beim Vorstand die (erste) Abteilung, in der er Übungsleitung ist. */
-function tsvp_vertrag_abteilung($person)
-{
-    if ((int) $person->abteilung_id) {
-        return (int) $person->abteilung_id;
-    }
-    foreach (tsvp_funktionen($person->id) as $f) {
-        if ((int) $f->ul) {
-            return (int) $f->abteilung_id;
-        }
-    }
-    return 0;
-}
-
 /** Braucht diese Rolle einen Übungsleitervertrag? */
 function tsvp_braucht_vertrag($rolle)
 {
-    return is_object($rolle) ? tsvp_uebt($rolle) : in_array($rolle, ['uebungsleiter', 'al_ul'], true);
+    return in_array($rolle, ['uebungsleiter', 'al_ul'], true);
 }
 
 /* ------------------------------------------------------------------ */
@@ -268,7 +254,7 @@ function tsvp_action_vertrag_start($u)
     $wpdb->query($wpdb->prepare('DELETE FROM ' . tsvp_t('vertraege') . " WHERE benutzer_id = %d AND status = 'ul_offen'", $pid));
     $wpdb->insert(tsvp_t('vertraege'), [
         'benutzer_id'  => $pid,
-        'abteilung_id' => tsvp_vertrag_abteilung($person),
+        'abteilung_id' => (int) $person->abteilung_id,
         'art'          => $art,
         'quelle'       => 'online',
         'status'       => 'ul_offen',
@@ -498,9 +484,10 @@ function tsvp_vertrag_unterzeichner_text($v, $u = null)
     global $wpdb;
     $leute = [];
     if ($v->abteilung_id) {
+        $rollen = tsvp_al_rollen();
         $leute = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND id <> %d AND ' . tsvp_sql_al_in($v->abteilung_id),
-            (int) $v->benutzer_id
+            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([(int) $v->abteilung_id, (int) $v->benutzer_id], $rollen)
         ));
     }
     if (!$leute) {
@@ -517,9 +504,10 @@ function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
     $ben = tsvp_t('benutzer');
     $leute = [];
     if ($v->abteilung_id) {
+        $rollen = tsvp_al_rollen();
         $leute = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM $ben WHERE aktiv = 1 AND id <> %d AND " . tsvp_sql_al_in($v->abteilung_id),
-            (int) $exclude_id
+            "SELECT * FROM $ben WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (" . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([(int) $v->abteilung_id, (int) $exclude_id], $rollen)
         ));
     }
     if (!$leute) {
@@ -646,7 +634,7 @@ function tsvp_action_vertrag_hochladen($u)
     }
     $wpdb->insert(tsvp_t('vertraege'), [
         'benutzer_id'  => $pid,
-        'abteilung_id' => tsvp_vertrag_abteilung($person),
+        'abteilung_id' => (int) $person->abteilung_id,
         'art'          => tsvp_post('art') === 'helfer' ? 'helfer' : 'ul',
         'quelle'       => 'upload',
         'status'       => 'gueltig',
@@ -702,7 +690,7 @@ function tsvp_vertrag_verguetung_text($art, $d)
 /** Hinweis für Listen: [badge-klasse, text] oder null. */
 function tsvp_vertrag_hinweis($p)
 {
-    if (!tsvp_braucht_vertrag($p)) {
+    if (!tsvp_braucht_vertrag($p->rolle ?? '')) {
         return null;
     }
     $v = tsvp_vertrag_aktuell($p->id);
@@ -844,7 +832,7 @@ function tsvp_vertrag_start_felder($p)
 /** „Mein Vertrag“ auf der Kontoseite. */
 function tsvp_view_konto_vertrag($u)
 {
-    if (!tsvp_braucht_vertrag($u) || !empty($u->ansicht)) {
+    if (!tsvp_braucht_vertrag($u->rolle) || !empty($u->ansicht)) {
         return;
     }
     $liste = tsvp_vertraege_von($u->id);

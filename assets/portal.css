@@ -1780,17 +1780,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 }
 .tsvp .tsvp-rechnet-ab { margin: .7rem 0 0 !important; padding-left: 0 !important; align-items: center; flex-wrap: wrap; gap: .2rem .5rem; }
 
-.tsvp .tsvp-vabt { grid-column: 1 / -1; display: grid; gap: .6rem; justify-items: start; }
-.tsvp .tsvp-vabt[hidden], .tsvp .tsvp-vabt [hidden] { display: none !important; }
-.tsvp .tsvp-vabt__titel { font-weight: 600; }
-.tsvp .tsvp-vabt__titel small { font-weight: 400; }
-.tsvp .tsvp-vabt__liste { display: grid; gap: .6rem; width: 100%; }
-.tsvp .tsvp-vabt__liste:empty { display: none; }
-.tsvp .tsvp-vabt__zeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .8rem; align-items: end; width: 100%; }
-.tsvp .tsvp-vabt__zeile label { margin: 0; }
-.tsvp .tsvp-vabt__zeile .tsvp-btn, .tsvp .tsvp-vabt > .tsvp-btn { margin: 0; }
-@media (max-width: 760px) { .tsvp .tsvp-vabt__zeile { grid-template-columns: minmax(0, 1fr); } }
-
 .tsvp .tsvp-person-loeschen { margin-top: 1rem; }
 .tsvp .tsvp-person-loeschen summary { cursor: pointer; color: #b42318; font-weight: 600; }
 .tsvp .tsvp-person-loeschen p { margin: .6rem 0; }

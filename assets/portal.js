@@ -538,13 +538,8 @@
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
     function toggleFunktion(sel) {
-        var f = sel.closest('form'), v = sel.value === 'vorstand';
-        f.querySelectorAll('[data-nur-vorstand]').forEach(function (feld) { feld.hidden = !v; });
-        f.querySelectorAll('[data-nicht-vorstand]').forEach(function (feld) {
-            feld.hidden = v;
-            feld.querySelectorAll('select').forEach(function (x) { x.disabled = v; });
-        });
-        f.querySelectorAll('[data-vabt-liste] [data-vabt-feld]').forEach(function (x) { x.disabled = !v; });
+        var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
+        if (feld) feld.hidden = sel.value !== 'vorstand';
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';
@@ -948,19 +943,5 @@
             var b = document.querySelector('[data-abtl-senden]');
             if (b) { b.disabled = !document.querySelector('[data-abtl-wahl]:checked'); }
         }
-    });
-
-    // Vorstand: Funktionen in Abteilungen hinzufügen / entfernen (mehrere Zeilen)
-    document.addEventListener('click', function (e) {
-        var neu = e.target.closest && e.target.closest('[data-vabt-neu]');
-        var weg = e.target.closest && e.target.closest('[data-vabt-weg]');
-        if (weg) { weg.closest('[data-vabt-zeile]').remove(); return; }
-        if (!neu) return;
-        var box = neu.closest('.tsvp-vabt');
-        var vorlage = box.querySelector('[data-vabt-vorlage]');
-        var liste = box.querySelector('[data-vabt-liste]');
-        liste.appendChild(vorlage.content.cloneNode(true));
-        var s = liste.lastElementChild && liste.lastElementChild.querySelector('select');
-        if (s) s.focus();
     });
 })();

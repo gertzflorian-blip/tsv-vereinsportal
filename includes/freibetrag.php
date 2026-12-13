@@ -217,9 +217,10 @@ function tsvp_fb_nach_einreichen($benutzer, $abrechnung_id, $quartal, $abteilung
     $an = [];
     if ($abteilung_id) {
         global $wpdb;
+        $rollen = tsvp_al_rollen();
         $an = $wpdb->get_col($wpdb->prepare(
-            'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND id <> %d AND ' . tsvp_sql_al_in($abteilung_id),
-            (int) $benutzer->id
+            'SELECT email FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND rolle IN (' . implode(',', array_fill(0, count($rollen), '%s')) . ')',
+            array_merge([(int) $abteilung_id, (int) $benutzer->id], $rollen)
         ));
     }
     foreach (tsvp_vorstand_personen() as $v) {
@@ -247,14 +248,12 @@ function tsvp_qe_info(DateTimeImmutable $d)
 /** Übungsleitungen (aktiv, mit Stundensatz) einer Abteilung bzw. aller – ohne Funktionskonten. */
 function tsvp_qe_uebungsleitungen($abteilung_id = null)
 {
-    $out = [];
-    foreach (tsvp_personen_in_abteilungen('ul', $abteilung_id) as $p) {
-        if (empty($p->funktionskonto) && (int) $p->rechnet_ab && (float) $p->stundensatz > 0 && !isset($out[$p->id])) {
-            $out[$p->id] = $p;
-        }
+    global $wpdb;
+    $sql = 'SELECT id, name, email, abteilung_id, rolle FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rechnet_ab = 1 AND rolle IN ('uebungsleiter','al_ul') AND stundensatz > 0";
+    if ($abteilung_id !== null) {
+        $sql .= $wpdb->prepare(' AND abteilung_id = %d', (int) $abteilung_id);
     }
-    uasort($out, function ($a, $b) { return strcasecmp($a->name, $b->name); });
-    return array_values($out);
+    return $wpdb->get_results($sql . ' ORDER BY name');
 }
 
 /** Wer hat für das Quartal noch nichts eingereicht (Portal oder altes System)? */

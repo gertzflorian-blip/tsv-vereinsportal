@@ -291,7 +291,11 @@ function tsvp_hallen_sperrungen($d, $ab, $bis)
 function tsvp_hallen_empfaenger($abteilung_id = null)
 {
     global $wpdb;
-    return array_values(array_filter(tsvp_personen_in_abteilungen('al', $abteilung_id), function ($p) { return $p->email !== ''; }));
+    $sql = 'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle IN ('abteilungsleiter','al_ul') AND email <> ''";
+    if ($abteilung_id !== null) {
+        $sql .= $wpdb->prepare(' AND abteilung_id = %d', $abteilung_id);
+    }
+    return (array) $wpdb->get_results($sql);
 }
 
 /** Täglicher Lauf: Sperrungen, die in genau 7 Tagen beginnen. */
