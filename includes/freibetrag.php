@@ -94,6 +94,22 @@ function tsvp_fb_hinweis($st)
         : ($st === 'knapp' ? '<span class="tsvp-fb-tag tsvp-fb-tag--knapp">ab 80 %</span>' : '');
 }
 
+/** Kleines Abteilungs-Dropdown (nur Vorstand) für die Kästen; behält die übrigen Parameter. */
+function tsvp_fb_abt_filter($param, $wert, $behalten)
+{
+    $abts = tsvp_abteilungen(); ?>
+    <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-fb__abt">
+        <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
+        <?php foreach ($behalten as $k => $v) : if ($v === '' || $v === null) continue; ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($v); ?>"><?php endforeach; ?>
+        <select name="<?php echo esc_attr($param); ?>" onchange="this.form.submit()" aria-label="Abteilung">
+            <option value="">Alle Abteilungen</option>
+            <?php foreach ($abts as $id => $n) : ?><option value="<?php echo (int) $id; ?>"<?php selected((int) $wert, (int) $id); ?>><?php echo esc_html($n); ?></option><?php endforeach; ?>
+        </select>
+        <noscript><button class="tsvp-btn tsvp-btn--sm">Anzeigen</button></noscript>
+    </form>
+    <?php
+}
+
 /** Übersicht für Vorstand (alle) und Abteilungsleitung (eigene Abteilung). */
 function tsvp_fb_box($u)
 {
@@ -105,13 +121,14 @@ function tsvp_fb_box($u)
     $jahr = in_array($jahr, [$dieses, $dieses - 1], true) ? $jahr : $dieses;
     $grenze = tsvp_fb_grenze($jahr);
     $alle = tsvp_fb_daten($jahr);
-    if (!tsvp_is_vorstand($u)) {
-        $meine = tsvp_abteilung_name($u->abteilung_id);
+    $fbAbt = tsvp_is_vorstand($u) ? absint($_GET['fb_abt'] ?? 0) : (int) $u->abteilung_id;
+    if ($fbAbt) {
+        $meine = tsvp_abteilung_name($fbAbt);
         $alle = array_filter($alle, function ($p) use ($meine) { return isset($p['abteilungen'][$meine]); });
     }
     $kritisch = array_filter($alle, function ($p) use ($grenze) { return tsvp_fb_stufe($p['summe'], $grenze) !== 'ok'; });
     ?>
-    <details class="tsvp-card tsvp-fb"<?php echo isset($_GET['fb_jahr']) ? ' open' : ''; ?>>
+    <details class="tsvp-card tsvp-fb"<?php echo isset($_GET['fb_jahr']) || isset($_GET['fb_abt']) ? ' open' : ''; ?>>
         <summary>
             <span class="tsvp-fb__titel">Übungsleiterfreibetrag <?php echo (int) $jahr; ?></span>
             <span class="tsvp-small tsvp-muted"><?php echo esc_html(tsvp_money($grenze)); ?> je Person und Jahr · ohne Fahrtkosten</span>
@@ -120,8 +137,11 @@ function tsvp_fb_box($u)
         <div class="tsvp-fb__kopf">
             <p class="tsvp-small tsvp-muted">Summe der abgerechneten Stunden aus Portal und altem System, nach dem Jahr des Quartals. Mehrere Tätigkeiten nach § 3 Nr. 26 EStG – auch bei anderen Vereinen – zählen zusammen; die sieht das Portal nicht.</p>
             <div class="tsvp-fb__jahre">
+                <?php if (tsvp_is_vorstand($u)) {
+                    tsvp_fb_abt_filter('fb_abt', $fbAbt, ['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'fb_jahr' => $jahr]);
+                } ?>
                 <?php foreach ([$dieses, $dieses - 1] as $j) : ?>
-                    <a class="tsvp-btn tsvp-btn--sm <?php echo $j === $jahr ? 'tsvp-btn--primary' : 'tsvp-btn--ghost'; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'fb_jahr' => $j]); ?>"><?php echo (int) $j; ?></a>
+                    <a class="tsvp-btn tsvp-btn--sm <?php echo $j === $jahr ? 'tsvp-btn--primary' : 'tsvp-btn--ghost'; ?>" href="<?php echo tsvp_link(array_filter(['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'fb_jahr' => $j, 'fb_abt' => $fbAbt ?: ''])); ?>"><?php echo (int) $j; ?></a>
                 <?php endforeach; ?>
             </div>
         </div>
@@ -229,7 +249,7 @@ function tsvp_qe_info(DateTimeImmutable $d)
 function tsvp_qe_uebungsleitungen($abteilung_id = null)
 {
     global $wpdb;
-    $sql = 'SELECT id, name, email, abteilung_id, rolle FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rolle IN ('uebungsleiter','al_ul') AND stundensatz > 0";
+    $sql = 'SELECT id, name, email, abteilung_id, rolle FROM ' . tsvp_t('benutzer') . " WHERE aktiv = 1 AND funktionskonto = 0 AND rechnet_ab = 1 AND rolle IN ('uebungsleiter','al_ul') AND stundensatz > 0";
     if ($abteilung_id !== null) {
         $sql .= $wpdb->prepare(' AND abteilung_id = %d', (int) $abteilung_id);
     }
@@ -308,31 +328,43 @@ function tsvp_qe_box($u)
     $quartale = [$vorher, $aktuell];
     // In den ersten 6 Wochen eines Quartals zuerst das gerade beendete zeigen
     $standard = $heute < $start->modify('+42 days') ? $vorher : $aktuell;
-    $abt = tsvp_is_vorstand($u) ? null : (int) $u->abteilung_id;
+    $qeAbt = tsvp_is_vorstand($u) ? absint($_GET['qe_abt'] ?? 0) : (int) $u->abteilung_id;
+    $abt = $qeAbt ?: null;
     $q = isset($_GET['qe']) && in_array($_GET['qe'], $quartale, true) ? $_GET['qe'] : $standard;
     $fehlen = tsvp_qe_fehlende($q, $abt);
     $alle = count(tsvp_qe_uebungsleitungen($abt));
     ?>
-    <details class="tsvp-card tsvp-fb tsvp-qe"<?php echo isset($_GET['qe']) ? ' open' : ''; ?>>
+    <details class="tsvp-card tsvp-fb tsvp-qe"<?php echo isset($_GET['qe']) || isset($_GET['qe_abt']) ? ' open' : ''; ?>>
         <summary>
             <span class="tsvp-fb__titel">Wer fehlt noch? <?php echo esc_html(tsvp_quartal_label($q)); ?></span>
             <span class="tsvp-small tsvp-muted"><?php echo (int) ($alle - count($fehlen)); ?> von <?php echo (int) $alle; ?> Übungsleitungen haben eingereicht</span>
             <?php if ($fehlen) : ?><span class="tsvp-fb-tag tsvp-fb-tag--knapp"><?php echo count($fehlen); ?> fehlen</span><?php endif; ?>
         </summary>
         <div class="tsvp-fb__kopf">
-            <p class="tsvp-small tsvp-muted">Übungsleitungen mit Stundensatz, die für das Quartal weder im Portal noch im alten System etwas eingereicht haben. Eine Woche vor Quartalsende und 10 Tage danach bekommen sie automatisch eine Erinnerung per E-Mail.</p>
+            <p class="tsvp-small tsvp-muted">Übungsleitungen mit Haken „Rechnet Stunden ab“, die für das Quartal weder im Portal noch im alten System etwas eingereicht haben. Eine Woche vor Quartalsende und 10 Tage danach bekommen sie automatisch eine Erinnerung per E-Mail.</p>
             <div class="tsvp-fb__jahre">
+                <?php if (tsvp_is_vorstand($u)) {
+                    tsvp_fb_abt_filter('qe_abt', $qeAbt, ['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'qe' => $q]);
+                } ?>
                 <?php foreach ($quartale as $qq) : ?>
-                    <a class="tsvp-btn tsvp-btn--sm <?php echo $qq === $q ? 'tsvp-btn--primary' : 'tsvp-btn--ghost'; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'qe' => $qq]); ?>"><?php echo esc_html(tsvp_quartal_label($qq)); ?></a>
+                    <a class="tsvp-btn tsvp-btn--sm <?php echo $qq === $q ? 'tsvp-btn--primary' : 'tsvp-btn--ghost'; ?>" href="<?php echo tsvp_link(array_filter(['bereich' => 'abrechnungen', 'tab' => sanitize_key($_GET['tab'] ?? ''), 'qe' => $qq, 'qe_abt' => $qeAbt ?: ''])); ?>"><?php echo esc_html(preg_replace('/^(\d)\. Quartal (\d{4}).*$/u', 'Q$1 $2', tsvp_quartal_label($qq))); ?></a>
                 <?php endforeach; ?>
             </div>
         </div>
         <?php if (!$fehlen) : ?>
             <p class="tsvp-muted">Alle haben eingereicht. 👍</p>
         <?php else : ?>
-            <ul class="tsvp-qe__liste">
-                <?php foreach ($fehlen as $p) : ?><li><strong><?php echo esc_html($p->name); ?></strong><span class="tsvp-muted"><?php echo esc_html(tsvp_abteilung_name($p->abteilung_id) ?: '–'); ?></span></li><?php endforeach; ?>
-            </ul>
+            <?php $gruppen = [];
+            foreach ($fehlen as $p) {
+                $gruppen[tsvp_abteilung_name($p->abteilung_id) ?: '–'][] = $p->name;
+            }
+            ksort($gruppen); ?>
+            <dl class="tsvp-qe__liste">
+                <?php foreach ($gruppen as $abtName => $namen) : ?>
+                    <div><dt><?php echo esc_html($abtName); ?> <small class="tsvp-muted">(<?php echo count($namen); ?>)</small></dt>
+                        <dd><?php foreach ($namen as $n) : ?><span><?php echo esc_html($n); ?></span><?php endforeach; ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
         <?php endif; ?>
     </details>
     <?php
