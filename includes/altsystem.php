@@ -678,7 +678,8 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <div><dt>Zeitraum</dt><dd><?php echo esc_html($eintrag['was']); ?></dd></div>
                 <div><dt>Stundensatz</dt><dd><?php echo esc_html(tsvp_money($satz)); ?></dd></div>
                 <div><dt>Stunden</dt><dd><?php echo esc_html(tsvp_num($std)); ?></dd></div>
-                <?php if ($fk) : ?><div><dt>Fahrtkosten</dt><dd><?php echo esc_html(tsvp_money($fk) . ' (' . ($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km)'); ?></dd></div><?php endif; ?>
+                <div><dt>Vergütung Stunden</dt><dd><?php echo esc_html(tsvp_money($std * $satz)); ?></dd></div>
+                <div><dt>Fahrtkosten</dt><dd><?php echo $fk ? esc_html(tsvp_money($fk) . ' (' . ($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km)') : '–'; ?></dd></div>
                 <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></strong></dd></div>
                 <?php if (!empty($p['kontoinhaber'])) : ?><div><dt>Kontoinhaber/in</dt><dd><?php echo esc_html($p['kontoinhaber']); ?></dd></div><?php endif; ?>
                 <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html($iban($p['iban'] ?? ($daten['iban'] ?? ''))); ?></dd></div>

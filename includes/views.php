@@ -981,6 +981,10 @@ function tsvp_view_abrechnung_detail($u, $id)
             <div><dt>Abteilung</dt><dd><?php echo esc_html(tsvp_abteilung_name($row->abteilung_id)); ?></dd></div>
             <div><dt>Eingereicht</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Stundensatz</dt><dd><?php echo (float) $row->stundensatz > 0 ? esc_html(tsvp_money($row->stundensatz)) : 'je Termin (siehe unten)'; ?></dd></div>
+            <div><dt>Stunden</dt><dd><?php echo esc_html(tsvp_num($row->stunden)); ?></dd></div>
+            <div><dt>Vergütung Stunden</dt><dd><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></dd></div>
+            <div><dt>Fahrtkosten</dt><dd><?php echo (float) ($row->fahrt_betrag ?? 0) > 0 ? esc_html(tsvp_money($row->fahrt_betrag)) : '–'; ?></dd></div>
+            <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($row->betrag)); ?></strong></dd></div>
             <?php if (tsvp_is_vorstand($u) && $row->person_iban) : ?>
                 <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->person_iban)); ?></dd></div>
             <?php endif; ?>
