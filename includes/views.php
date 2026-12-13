@@ -1573,6 +1573,12 @@ function tsvp_view_personen($u)
     } else {
         $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE geloescht = 0 AND abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
     }
+    // Vorstand mit Funktion in einer Abteilung zusätzlich dort aufführen (gleicher Datensatz)
+    foreach (tsvp_personen_in_abteilungen('beide', tsvp_is_vorstand($u) ? null : (int) $u->abteilung_id, false) as $z) {
+        if (!empty($z->vorstand_zusatz)) {
+            $rows[] = $z;
+        }
+    }
     if (!$rows) {
         tsvp_empty('Noch niemand angelegt');
         return;
@@ -1588,7 +1594,7 @@ function tsvp_view_personen($u)
     $kz = ['angaben' => 0, 'vertrag' => 0, 'fz' => 0, 'lizenz' => 0, 'nutzung' => 0, 'zugang' => 0];
     $n_reg = count(array_filter($personen, function ($x) { return tsvp_ist_registrierung_offen($x['p']); }));
     foreach ($personen as $x) {
-        if (!(int) $x['p']->aktiv) {
+        if (!(int) $x['p']->aktiv || !empty($x['p']->vorstand_zusatz)) {
             continue;
         }
         foreach ($kz as $k => $n) {
@@ -1746,7 +1752,7 @@ function tsvp_view_personen($u)
                     <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
-                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?>
+                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (!empty($r->vorstand_zusatz)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">auch Vorstand</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>

@@ -115,6 +115,20 @@ function tsvp_vertrag_aktuell($benutzer_id)
     return $alle[(int) $benutzer_id] ?? null;
 }
 
+/** Abteilung für einen neuen Vertrag – beim Vorstand die (erste) Abteilung, in der er Übungsleitung ist. */
+function tsvp_vertrag_abteilung($person)
+{
+    if ((int) $person->abteilung_id) {
+        return (int) $person->abteilung_id;
+    }
+    foreach (tsvp_funktionen($person->id) as $f) {
+        if ((int) $f->ul) {
+            return (int) $f->abteilung_id;
+        }
+    }
+    return 0;
+}
+
 /** Braucht diese Rolle einen Übungsleitervertrag? */
 function tsvp_braucht_vertrag($rolle)
 {
@@ -254,7 +268,7 @@ function tsvp_action_vertrag_start($u)
     $wpdb->query($wpdb->prepare('DELETE FROM ' . tsvp_t('vertraege') . " WHERE benutzer_id = %d AND status = 'ul_offen'", $pid));
     $wpdb->insert(tsvp_t('vertraege'), [
         'benutzer_id'  => $pid,
-        'abteilung_id' => (int) $person->abteilung_id,
+        'abteilung_id' => tsvp_vertrag_abteilung($person),
         'art'          => $art,
         'quelle'       => 'online',
         'status'       => 'ul_offen',
@@ -632,7 +646,7 @@ function tsvp_action_vertrag_hochladen($u)
     }
     $wpdb->insert(tsvp_t('vertraege'), [
         'benutzer_id'  => $pid,
-        'abteilung_id' => (int) $person->abteilung_id,
+        'abteilung_id' => tsvp_vertrag_abteilung($person),
         'art'          => tsvp_post('art') === 'helfer' ? 'helfer' : 'ul',
         'quelle'       => 'upload',
         'status'       => 'gueltig',
