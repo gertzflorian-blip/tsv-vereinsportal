@@ -56,6 +56,8 @@ function tsvp_notice()
         'abtl_gesendet'        => ['ok', 'Mitgliederlisten verschickt.'],
         'eingereicht_fb_knapp' => ['ok', 'Abrechnung eingereicht. Hinweis: Damit sind über 80 % des Übungsleiterfreibetrags für dieses Jahr erreicht.'],
         'eingereicht_fb_ueber' => ['error', 'Abrechnung eingereicht – damit liegst du über dem Übungsleiterfreibetrag für dieses Jahr. Abteilungsleitung und Vorstand sind informiert.'],
+        'person_geloescht'     => ['ok', 'Die Person wurde gelöscht.'],
+        'person_anonymisiert'  => ['ok', 'Zugang und persönliche Daten wurden gelöscht. Der Name bleibt nur an den bisherigen Belegen stehen.'],
         'abr_sammel'           => ['ok', 'Die ausgewählten Einträge sind als erledigt markiert.'],
         'abr_sammel_keine'     => ['error', 'Keiner der ausgewählten Einträge war freigegeben – nur freigegebene lassen sich als ausgezahlt bzw. verbucht markieren.'],
         'abtl_fehler'          => ['error', 'Nicht alle Listen konnten verschickt werden – siehe Verwaltung → Versendete E-Mails.'],
@@ -1567,9 +1569,9 @@ function tsvp_view_personen($u)
     }
     $tab = tsvp_t('benutzer');
     if (tsvp_is_vorstand($u)) {
-        $rows = $wpdb->get_results("SELECT * FROM $tab ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name");
+        $rows = $wpdb->get_results("SELECT * FROM $tab WHERE geloescht = 0 ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name");
     } else {
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE geloescht = 0 AND abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
     }
     if (!$rows) {
         tsvp_empty('Noch niemand angelegt');
@@ -2002,13 +2004,16 @@ function tsvp_view_person_form($u, $id)
     }
     echo $GLOBALS['tsvp_lnw_forms'] ?? ''; // Upload-Formulare der Lizenz-Kopien (Felder stehen oben im Formular)
     tsvp_view_person_vertrag($u, $p);
+    if (function_exists('tsvp_person_loeschen_box')) {
+        tsvp_person_loeschen_box($u, $p);
+    }
 }
 
 function tsvp_view_abteilungen()
 {
     global $wpdb;
     $counts = [];
-    foreach ($wpdb->get_results('SELECT abteilung_id, COUNT(*) n FROM ' . tsvp_t('benutzer') . ' GROUP BY abteilung_id') as $r) {
+    foreach ($wpdb->get_results('SELECT abteilung_id, COUNT(*) n FROM ' . tsvp_t('benutzer') . ' WHERE geloescht = 0 GROUP BY abteilung_id') as $r) {
         $counts[(int) $r->abteilung_id] = (int) $r->n;
     }
     $edit = isset($_GET['abteilung']) ? absint($_GET['abteilung']) : 0;
@@ -2107,7 +2112,7 @@ function tsvp_view_abteilungen_uebersicht($u)
     }
     $abteilungen = tsvp_abteilungen();
     $personen    = $wpdb->get_results(
-        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE rolle IN ('abteilungsleiter','al_ul','uebungsleiter') OR (rolle = 'vorstand' AND abteilung_id > 0 AND (auch_al = 1 OR auch_ul = 1)) ORDER BY aktiv DESC, name"
+        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE geloescht = 0 AND (rolle IN ('abteilungsleiter','al_ul','uebungsleiter') OR (rolle = 'vorstand' AND abteilung_id > 0 AND (auch_al = 1 OR auch_ul = 1))) ORDER BY aktiv DESC, name"
     );
     $nach = [];
     foreach ($personen as $p) {

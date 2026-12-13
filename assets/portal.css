@@ -1784,3 +1784,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-auch > span { font-weight: 600; font-size: .9rem; }
 .tsvp .tsvp-auch .tsvp-check { margin: 0; }
 .tsvp .tsvp-auch[hidden] { display: none; }
+
+.tsvp .tsvp-person-loeschen { margin-top: 1rem; }
+.tsvp .tsvp-person-loeschen summary { cursor: pointer; color: #b42318; font-weight: 600; }
+.tsvp .tsvp-person-loeschen p { margin: .6rem 0; }
+.tsvp .tsvp-person-loeschen form { margin: 0; }

@@ -69,7 +69,7 @@ function tsvp_handle_requests()
         'zustimmung', 'nutzung_speichern', 'hallen_alle', 'mail_einstellungen', 'lizenz_eigene_speichern', 'lizenz_eigene_loeschen',
         'registrierung_ablehnen', 'lizenz_nachweis',
         'anliegen_speichern', 'anliegen_antwort', 'anliegen_loeschen',
-        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'fz_todo_erstellen', 'sitzung_speichern', 'sitzung_loeschen', 'sitzung_word', 'blanko_vorlage', 'sitzung_versenden', 'sitzung_pdf_neu', 'willkommen_ok', 'abtl_listen', 'vertrag_erinnern',
+        'todo_speichern', 'todo_beitrag', 'todo_loeschen', 'foto', 'alt_status', 'alt_loeschen', 'aufnahme_sammel', 'aufnahme_erinnern', 'mitglieder_import', 'besch_vorlage', 'besch_erstellen', 'besch_erneut', 'besch_loeschen', 'fz_todo_erstellen', 'sitzung_speichern', 'sitzung_loeschen', 'sitzung_word', 'blanko_vorlage', 'sitzung_versenden', 'sitzung_pdf_neu', 'willkommen_ok', 'abtl_listen', 'person_loeschen', 'vertrag_erinnern',
     ];
     if (!in_array($action, $erlaubt, true)) {
         tsvp_redirect();
@@ -971,7 +971,7 @@ function tsvp_action_abteilung_loeschen($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'keine_rechte']);
     }
     $id = absint(tsvp_post('id'));
-    $belegt = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . ' WHERE abteilung_id = %d', $id));
+    $belegt = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . ' WHERE geloescht = 0 AND abteilung_id = %d', $id));
     if ($belegt) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'abteilung_belegt']);
     }
