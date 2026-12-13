@@ -334,7 +334,7 @@ function tsvp_action_abrechnung_speichern($u)
         $satz   = count($saetze) === 1 ? reset($saetze) : 0;   // 0 = unterschiedliche Sätze je Termin
         $lizenz_text = implode(', ', $labels);
     }
-    $direkt = tsvp_leitet_abteilung($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
+    $direkt = $abteilung && tsvp_leitet_abteilung($u, $abteilung) && !tsvp_in_ansicht($u);
     $wpdb->insert(tsvp_t('abrechnungen'), [
         'benutzer_id'  => $u->id,
         'abteilung_id' => $abteilung,
@@ -523,7 +523,7 @@ function tsvp_action_antrag_speichern($u)
     $status = 'eingereicht';
     if (!tsvp_darf_verwalten($u) && $abteilung) {
         $al = (int) $wpdb->get_var($wpdb->prepare(
-            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND ' . tsvp_sql_al() . ' AND abteilung_id = %d',
+            'SELECT COUNT(*) FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND ' . tsvp_sql_al_in((int) $abteilung) . ' AND %d > 0',
             $abteilung
         ));
         if ($al) {
@@ -531,7 +531,7 @@ function tsvp_action_antrag_speichern($u)
         }
     }
     // Abteilungsleitung für die eigene Abteilung: keine Prüfung, direkt genehmigt (zur Auszahlung)
-    $direkt = tsvp_leitet_abteilung($u) && !tsvp_in_ansicht($u) && $abteilung && (int) $u->abteilung_id === (int) $abteilung;
+    $direkt = $abteilung && tsvp_leitet_abteilung($u, $abteilung) && !tsvp_in_ansicht($u);
     if ($direkt) {
         $status = 'genehmigt';
     }
@@ -880,13 +880,22 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_is_vorstand($u)) {
         $istV = ($daten['rolle'] ?? ($alt->rolle ?? '')) === 'vorstand';
-        $vf = sanitize_key(tsvp_post('vabt_funktion'));
-        $mitAbt = $istV && (int) ($daten['abteilung_id'] ?? $abteilung);
-        $daten['auch_al'] = $mitAbt && in_array($vf, ['al', 'al_ul'], true) ? 1 : 0;
-        $daten['auch_ul'] = $mitAbt && in_array($vf, ['ul', 'al_ul'], true) ? 1 : 0;
-        if ($daten['auch_al'] && !(int) ($daten['abteilung_id'] ?? $abteilung)) {
-            tsvp_redirect($zurueck + ['tsvp_msg' => 'abteilung_fehlt']);
+        // Funktionen in Abteilungen (mehrere Zeilen möglich)
+        $funktionen = [];
+        if ($istV) {
+            $fa = (array) ($_POST['vabt_abt'] ?? []);
+            $ff = (array) ($_POST['vabt_funktion'] ?? []);
+            foreach ($fa as $i => $abtF) {
+                $abtF = absint($abtF);
+                $fk = sanitize_key($ff[$i] ?? '');
+                if ($abtF && isset(tsvp_abteilungen()[$abtF]) && in_array($fk, ['al', 'ul', 'al_ul'], true)) {
+                    $funktionen[$abtF] = ['al' => $fk !== 'ul' ? 1 : 0, 'ul' => $fk !== 'al' ? 1 : 0];
+                }
+            }
+            $daten['abteilung_id'] = 0;
         }
+        $daten['auch_al'] = array_sum(array_column($funktionen, 'al')) ? 1 : 0;
+        $daten['auch_ul'] = array_sum(array_column($funktionen, 'ul')) ? 1 : 0;
     }
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
@@ -927,6 +936,13 @@ function tsvp_action_benutzer_speichern($u)
         $id = (int) $wpdb->insert_id;
     }
 
+    if (tsvp_is_vorstand($u) && isset($funktionen)) {
+        $wpdb->delete(tsvp_t('benutzer_funktionen'), ['benutzer_id' => $id]);
+        foreach ($funktionen as $abtF => $f) {
+            $wpdb->insert(tsvp_t('benutzer_funktionen'), ['benutzer_id' => $id, 'abteilung_id' => $abtF] + $f);
+        }
+        tsvp_funktionen($id, true);
+    }
     $msg = 'gespeichert';
     if (tsvp_post('einladen') && $aktiv) {
         $msg = tsvp_send_link(tsvp_get_benutzer($id), 'einladung') ? 'eingeladen' : 'mail_fehler';

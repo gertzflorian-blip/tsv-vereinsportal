@@ -1784,6 +1784,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-vabt[hidden], .tsvp .tsvp-vabt [hidden] { display: none !important; }
 .tsvp .tsvp-vabt__titel { font-weight: 600; }
 .tsvp .tsvp-vabt__titel small { font-weight: 400; }
+.tsvp .tsvp-vabt__liste { display: grid; gap: .6rem; width: 100%; }
+.tsvp .tsvp-vabt__liste:empty { display: none; }
 .tsvp .tsvp-vabt__zeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .8rem; align-items: end; width: 100%; }
 .tsvp .tsvp-vabt__zeile label { margin: 0; }
 .tsvp .tsvp-vabt__zeile .tsvp-btn, .tsvp .tsvp-vabt > .tsvp-btn { margin: 0; }

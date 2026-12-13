@@ -61,6 +61,7 @@ function tsvp_action_person_loeschen($u)
         tsvp_delete_file($n['datei'] ?? '');
     }
     $wpdb->delete(tsvp_t('sessions'), ['benutzer_id' => $id]);
+    $wpdb->delete(tsvp_t('benutzer_funktionen'), ['benutzer_id' => $id]);
     $wpdb->delete(tsvp_t('anliegen_gelesen'), ['benutzer_id' => $id]);
     $wpdb->update(tsvp_t('todos'), ['zustaendig_id' => 0], ['zustaendig_id' => $id]);
 

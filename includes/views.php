@@ -1925,22 +1925,28 @@ function tsvp_view_person_form($u, $id)
                     <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
                 <?php $istV = ($p->rolle ?? $vor_rolle) === 'vorstand';
-                $vAbt = $istV ? (int) ($p->abteilung_id ?? 0) : 0;
-                $vFkt = !empty($p->auch_al) && !empty($p->auch_ul) ? 'al_ul' : (!empty($p->auch_al) ? 'al' : (!empty($p->auch_ul) ? 'ul' : ''));
-                $vZeile = $istV && $vAbt && $vFkt !== ''; ?>
-                <label data-nicht-vorstand<?php echo $istV ? ' hidden' : ''; ?>>Abteilung<select name="abteilung_id"<?php disabled($istV); ?>><?php echo tsvp_abteilung_options($istV ? 0 : ($p->abteilung_id ?? $vor_abteilung), '– keine –'); ?></select></label>
-                <div class="tsvp-vabt" data-nur-vorstand<?php echo $istV ? '' : ' hidden'; ?>>
-                    <span class="tsvp-vabt__titel">Funktion in einer Abteilung <small class="tsvp-muted">– falls die Person auch eine Abteilung leitet oder selbst Übungsstunden gibt</small></span>
-                    <div class="tsvp-vabt__zeile" data-vabt-zeile<?php echo $vZeile ? '' : ' hidden'; ?>>
-                        <label>Abteilung<select name="abteilung_id" data-vabt-feld<?php disabled(!$vZeile); ?>><?php echo tsvp_abteilung_options($vAbt, '– bitte wählen –'); ?></select></label>
-                        <label>Funktion<select name="vabt_funktion" data-vabt-feld<?php disabled(!$vZeile); ?>>
-                            <option value="al"<?php selected($vFkt, 'al'); ?>>Abteilungsleitung</option>
-                            <option value="ul"<?php selected($vFkt, 'ul'); ?>>Übungsleitung</option>
-                            <option value="al_ul"<?php selected($vFkt, 'al_ul'); ?>>Abteilungsleitung &amp; Übungsleitung</option>
+                $vZeilen = $p ? tsvp_funktionen($p->id) : [];
+                $vZeile = function ($abt, $fk, $aus) { ?>
+                    <div class="tsvp-vabt__zeile" data-vabt-zeile>
+                        <label>Abteilung<select name="vabt_abt[]" data-vabt-feld<?php disabled($aus); ?>><?php echo tsvp_abteilung_options($abt, '– bitte wählen –'); ?></select></label>
+                        <label>Funktion<select name="vabt_funktion[]" data-vabt-feld<?php disabled($aus); ?>>
+                            <option value="al"<?php selected($fk, 'al'); ?>>Abteilungsleitung</option>
+                            <option value="ul"<?php selected($fk, 'ul'); ?>>Übungsleitung</option>
+                            <option value="al_ul"<?php selected($fk, 'al_ul'); ?>>Abteilungsleitung &amp; Übungsleitung</option>
                         </select></label>
                         <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-vabt-weg>Entfernen</button>
                     </div>
-                    <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-vabt-neu<?php echo $vZeile ? ' hidden' : ''; ?>>+ Abteilung hinzufügen</button>
+                <?php }; ?>
+                <label data-nicht-vorstand<?php echo $istV ? ' hidden' : ''; ?>>Abteilung<select name="abteilung_id"<?php disabled($istV); ?>><?php echo tsvp_abteilung_options($istV ? 0 : ($p->abteilung_id ?? $vor_abteilung), '– keine –'); ?></select></label>
+                <div class="tsvp-vabt" data-nur-vorstand<?php echo $istV ? '' : ' hidden'; ?>>
+                    <span class="tsvp-vabt__titel">Funktionen in Abteilungen <small class="tsvp-muted">– falls die Person auch eine Abteilung leitet oder selbst Übungsstunden gibt</small></span>
+                    <div class="tsvp-vabt__liste" data-vabt-liste>
+                        <?php foreach ($vZeilen as $f) {
+                            $vZeile((int) $f->abteilung_id, (int) $f->al && (int) $f->ul ? 'al_ul' : ((int) $f->al ? 'al' : 'ul'), !$istV);
+                        } ?>
+                    </div>
+                    <template data-vabt-vorlage><?php $vZeile(0, 'al', false); ?></template>
+                    <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-vabt-neu>+ Abteilung hinzufügen</button>
                 </div>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
@@ -2123,15 +2129,10 @@ function tsvp_view_abteilungen_uebersicht($u)
         return;
     }
     $abteilungen = tsvp_abteilungen();
-    $personen    = $wpdb->get_results(
-        'SELECT * FROM ' . tsvp_t('benutzer') . " WHERE geloescht = 0 AND (rolle IN ('abteilungsleiter','al_ul','uebungsleiter') OR (rolle = 'vorstand' AND abteilung_id > 0 AND (auch_al = 1 OR auch_ul = 1))) ORDER BY aktiv DESC, name"
-    );
+    $personen    = tsvp_personen_in_abteilungen('beide', null, false);
+    usort($personen, function ($a, $b) { return ((int) $b->aktiv - (int) $a->aktiv) ?: strcasecmp($a->name, $b->name); });
     $nach = [];
     foreach ($personen as $p) {
-        if ($p->rolle === 'vorstand') {
-            $p = clone $p;
-            $p->rolle = tsvp_rolle_in_abteilung($p);
-        }
         $a = isset($abteilungen[(int) $p->abteilung_id]) ? (int) $p->abteilung_id : 0;
         $nach[$a][] = $p;
     }

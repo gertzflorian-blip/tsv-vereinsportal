@@ -544,8 +544,7 @@
             feld.hidden = v;
             feld.querySelectorAll('select').forEach(function (x) { x.disabled = v; });
         });
-        var zeile = f.querySelector('[data-vabt-zeile]');
-        if (zeile) zeile.querySelectorAll('[data-vabt-feld]').forEach(function (x) { x.disabled = !v || zeile.hidden; });
+        f.querySelectorAll('[data-vabt-liste] [data-vabt-feld]').forEach(function (x) { x.disabled = !v; });
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';
@@ -951,16 +950,17 @@
         }
     });
 
-    // Vorstand: Funktion in einer Abteilung hinzufügen / entfernen
+    // Vorstand: Funktionen in Abteilungen hinzufügen / entfernen (mehrere Zeilen)
     document.addEventListener('click', function (e) {
         var neu = e.target.closest && e.target.closest('[data-vabt-neu]');
         var weg = e.target.closest && e.target.closest('[data-vabt-weg]');
-        if (!neu && !weg) return;
-        var box = (neu || weg).closest('.tsvp-vabt');
-        var zeile = box.querySelector('[data-vabt-zeile]');
-        zeile.hidden = !!weg;
-        zeile.querySelectorAll('[data-vabt-feld]').forEach(function (x) { x.disabled = !!weg; });
-        box.querySelector('[data-vabt-neu]').hidden = !weg;
-        if (neu) { var s = zeile.querySelector('select'); if (s) s.focus(); }
+        if (weg) { weg.closest('[data-vabt-zeile]').remove(); return; }
+        if (!neu) return;
+        var box = neu.closest('.tsvp-vabt');
+        var vorlage = box.querySelector('[data-vabt-vorlage]');
+        var liste = box.querySelector('[data-vabt-liste]');
+        liste.appendChild(vorlage.content.cloneNode(true));
+        var s = liste.lastElementChild && liste.lastElementChild.querySelector('select');
+        if (s) s.focus();
     });
 })();

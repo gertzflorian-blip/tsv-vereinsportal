@@ -89,7 +89,10 @@ function tsvp_abtl_daten($art = 'aktiv')
             }
         }
     }
-    foreach ($wpdb->get_results('SELECT id, name, email, abteilung_id FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND funktionskonto = 0 AND ' . tsvp_sql_al() . ' ORDER BY name') as $b) {
+    foreach (tsvp_personen_in_abteilungen('al') as $b) {
+        if (!empty($b->funktionskonto)) {
+            continue;
+        }
         if (isset($abt[(int) $b->abteilung_id])) {
             $abt[(int) $b->abteilung_id]['al'][] = $b;
         }

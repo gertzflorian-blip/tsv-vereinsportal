@@ -63,6 +63,18 @@ function tsvp_install()
         KEY abteilung_id (abteilung_id)
     ) $c;");
 
+    // Zusätzliche Funktionen des Vorstands in Abteilungen (Abteilungsleitung / Übungsleitung), mehrere möglich
+    dbDelta("CREATE TABLE " . tsvp_t('benutzer_funktionen') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        benutzer_id bigint(20) unsigned NOT NULL,
+        abteilung_id bigint(20) unsigned NOT NULL,
+        al tinyint(1) NOT NULL DEFAULT 0,
+        ul tinyint(1) NOT NULL DEFAULT 0,
+        PRIMARY KEY  (id),
+        KEY benutzer_id (benutzer_id),
+        KEY abteilung_id (abteilung_id)
+    ) $charset;");
+
     dbDelta("CREATE TABLE " . tsvp_t('sessions') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         benutzer_id bigint(20) unsigned NOT NULL,
@@ -384,6 +396,15 @@ function tsvp_install()
     tsvp_seed_reha_lizenzen();
     tsvp_migration_al_abrechnungen();
     tsvp_migration_al_antraege();
+
+    // 0.69.x: Vorstand mit einer Abteilung + Zusatz-Haken → Tabelle benutzer_funktionen
+    $bf = tsvp_t('benutzer_funktionen');
+    foreach ((array) $wpdb->get_results('SELECT id, abteilung_id, auch_al, auch_ul FROM ' . tsvp_t('benutzer') . " WHERE rolle = 'vorstand' AND abteilung_id > 0 AND (auch_al = 1 OR auch_ul = 1)") as $v) {
+        if (!$wpdb->get_var($wpdb->prepare("SELECT id FROM $bf WHERE benutzer_id = %d LIMIT 1", $v->id))) {
+            $wpdb->insert($bf, ['benutzer_id' => $v->id, 'abteilung_id' => $v->abteilung_id, 'al' => (int) $v->auch_al, 'ul' => (int) $v->auch_ul]);
+        }
+        $wpdb->update(tsvp_t('benutzer'), ['abteilung_id' => 0], ['id' => $v->id]);
+    }
 
     // Bis 0.64.5 wurde „Erstellt am“ (Anlagedatum in MeinVerein) als Eintritt gespeichert – verwerfen
     $alt = (string) get_option('tsvp_db_version', '0');

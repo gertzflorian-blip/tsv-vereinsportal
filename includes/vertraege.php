@@ -485,8 +485,7 @@ function tsvp_vertrag_unterzeichner_text($v, $u = null)
     $leute = [];
     if ($v->abteilung_id) {
         $leute = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND ' . tsvp_sql_al(),
-            (int) $v->abteilung_id,
+            'SELECT id, name FROM ' . tsvp_t('benutzer') . ' WHERE aktiv = 1 AND id <> %d AND ' . tsvp_sql_al_in($v->abteilung_id),
             (int) $v->benutzer_id
         ));
     }
@@ -505,8 +504,7 @@ function tsvp_vertrag_verein_empfaenger($v, $exclude_id)
     $leute = [];
     if ($v->abteilung_id) {
         $leute = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM $ben WHERE aktiv = 1 AND abteilung_id = %d AND id <> %d AND " . tsvp_sql_al(),
-            (int) $v->abteilung_id,
+            "SELECT * FROM $ben WHERE aktiv = 1 AND id <> %d AND " . tsvp_sql_al_in($v->abteilung_id),
             (int) $exclude_id
         ));
     }
