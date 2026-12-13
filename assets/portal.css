@@ -1624,3 +1624,36 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 760px) { .tsvp .tsvp-abr-filter .tsvp-abr-filter__art, .tsvp .tsvp-abr-filter input[type=search] { flex: 1 1 100%; } }
 
 .tsvp .tsvp-abr-alt { display: inline-block; margin-left: .35rem; padding: 0 7px; border-radius: 999px; background: #eef1f5; color: #5b6b7f; font-size: .7rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+
+/* Druck / PDF: kompakt, ohne Bedienelemente, Monate nebeneinander */
+@media print {
+    @page { size: A4; margin: 12mm 12mm 14mm; }
+    html, body, .tsvp-body, .tsvp-body .tsvp, .tsvp-app { min-height: 0 !important; height: auto !important; background: #fff !important; }
+    .tsvp-body .tsvp { display: block !important; padding: 0 !important; }
+    .tsvp .tsvp-alt-status, .tsvp .tsvp-alt-freigabe, .tsvp .tsvp-decide, .tsvp .tsvp-noprint, .tsvp form.tsvp-form, .tsvp .tsvp-pagehead__actions form,
+    .tsvp nav, .tsvp .tsvp-bottomnav, .tsvp .tsvp-tabbar, .tsvp .tsvp-menu { display: none !important; }
+    .tsvp { font-size: 10pt; }
+    .tsvp .tsvp-pagehead { margin: 0 0 3mm; }
+    .tsvp .tsvp-pagehead h2 { font-size: 15pt; margin: 0; }
+    .tsvp .tsvp-pagehead p { margin: 0; font-size: 9pt; }
+    .tsvp .tsvp-card { margin: 0 0 3mm !important; box-shadow: none !important; }
+    .tsvp .tsvp-meta { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 2mm 4mm !important; }
+    .tsvp .tsvp-meta dt { font-size: 7pt; }
+    .tsvp .tsvp-meta dd { font-size: 9.5pt; margin: 0; }
+    .tsvp .tsvp-meta .tsvp-meta__iban { grid-column: span 2; }
+    .tsvp .tsvp-anl-verlauf-titel { margin: 3mm 0 2mm; font-size: 11pt; }
+    .tsvp .tsvp-table th, .tsvp .tsvp-table td { padding: 1.2mm 2mm !important; font-size: 8.5pt; line-height: 1.2; }
+    .tsvp .tsvp-table th { font-size: 7pt; }
+    .tsvp .tsvp-table tr { break-inside: avoid; }
+    .tsvp .tsvp-alt-monate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; align-items: start; }
+    .tsvp .tsvp-alt-monate .tsvp-alt-monat { margin: 0; }
+    .tsvp .tsvp-alt-monate .tsvp-tablewrap { overflow: visible !important; }
+    .tsvp .tsvp-alt-monate table { width: 100% !important; min-width: 0 !important; table-layout: fixed; }
+    .tsvp .tsvp-alt-monate th:first-child, .tsvp .tsvp-alt-monate td:first-child { width: 40%; }
+    .tsvp .tsvp-alt-monate th:last-child, .tsvp .tsvp-alt-monate td:last-child { width: 16%; }
+    .tsvp .tsvp-alt-monate th { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .tsvp .tsvp-alt-jahr { display: none; }
+    .tsvp .tsvp-alt-monate .tsvp-table th, .tsvp .tsvp-alt-monate .tsvp-table td { padding: .8mm 1.2mm !important; font-size: 8pt; }
+    .tsvp .tsvp-alt-sigs { margin-top: 3mm !important; gap: 8mm !important; break-inside: avoid; }
+    .tsvp .tsvp-alt-sig img { max-height: 16mm; width: auto; }
+}

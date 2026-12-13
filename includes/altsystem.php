@@ -681,6 +681,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
             </dl>
         </div>
         <h3 class="tsvp-anl-verlauf-titel">Stundennachweis</h3>
+        <div class="tsvp-alt-monate">
         <?php $hat = false;
         foreach ($monate as $m) :
             $tage = array_filter($zeiten, function ($k) use ($m) { return strpos((string) $k, $m . '_') === 0; }, ARRAY_FILTER_USE_KEY);
@@ -688,13 +689,14 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
             $hat = true;
             uksort($tage, function ($a, $b) { return (int) explode('_', $a)[1] - (int) explode('_', $b)[1]; }); ?>
             <div class="tsvp-tablewrap tsvp-alt-monat"><table class="tsvp-table tsvp-table--plain">
-                <thead><tr><th><?php echo esc_html($m . ' ' . ($q['jahr'] ?? '')); ?></th><th>Beginn</th><th>Ende</th><th class="num">Stunden</th></tr></thead>
+                <thead><tr><th><?php echo esc_html($m) . '<span class="tsvp-alt-jahr"> ' . esc_html($q['jahr'] ?? '') . '</span>'; ?></th><th>Beginn</th><th>Ende</th><th class="num">Std.</th></tr></thead>
                 <tbody><?php foreach ($tage as $z) : ?>
                     <tr><td><?php echo esc_html(($z['tag'] ?? '') . '. ' . $m); ?></td><td><?php echo esc_html($z['von'] ?? '–'); ?></td><td><?php echo esc_html($z['bis'] ?? '–'); ?></td><td class="num"><?php echo esc_html(tsvp_num((float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)))); ?></td></tr>
                 <?php endforeach; ?></tbody>
             </table></div>
         <?php endforeach;
         if (!$hat) { echo '<p class="tsvp-muted">Keine Einträge.</p>'; } ?>
+        </div>
         <div class="tsvp-card tsvp-alt-sigs"><?php echo tsvp_alt_sig($daten['unterschriftUL'] ?? '', 'Übungsleitung') . tsvp_alt_sig($daten['unterschriftAL'] ?? '', 'Abteilungsleitung'); ?></div>
 
     <?php elseif ($art === 'auszahlung') :
