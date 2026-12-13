@@ -54,6 +54,8 @@ function tsvp_notice()
         'aufn_sammel_geloescht'=> ['ok', 'Die ausgewählten Anträge wurden gelöscht.'],
         'besch_import_ok'      => ['ok', 'Mitgliederliste aktualisiert.'],
         'abtl_gesendet'        => ['ok', 'Mitgliederlisten verschickt.'],
+        'abr_sammel'           => ['ok', 'Die ausgewählten Abrechnungen sind als ausgezahlt markiert.'],
+        'abr_sammel_keine'     => ['error', 'Keine der ausgewählten Abrechnungen war freigegeben – nur freigegebene können als ausgezahlt markiert werden.'],
         'abtl_fehler'          => ['error', 'Nicht alle Listen konnten verschickt werden – siehe Verwaltung → Versendete E-Mails.'],
         'abtl_leer'            => ['error', 'Für diese Abteilung stehen keine Mitglieder in der Liste.'],
         'besch_import_datei'   => ['err', 'Bitte den Excel-Export (.xlsx) aus MeinVerein auswählen.'],
@@ -801,6 +803,19 @@ function tsvp_view_abrechnungen($u)
         tsvp_view_abrechnung_detail($u, absint($_GET['id']));
         return;
     }
+    if (!empty($_GET['druck']) && function_exists('tsvp_abr_druck')) {
+        tsvp_abr_druck($u);
+        return;
+    }
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_uebersicht')) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Übungsleiterabrechnungen einreichen, prüfen und freigeben.</p></div>
+            <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, 'abrechnungen');
+        tsvp_abr_uebersicht($u);
+        return;
+    endif;
 
     global $wpdb;
     $filter = isset($_GET['filter']) ? sanitize_key($_GET['filter']) : '';

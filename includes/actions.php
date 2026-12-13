@@ -57,7 +57,7 @@ function tsvp_handle_requests()
 
     $erlaubt = [
         'konto_speichern',
-        'abrechnung_speichern', 'abrechnung_status', 'abrechnung_loeschen',
+        'abrechnung_speichern', 'abrechnung_status', 'abrechnung_loeschen', 'abrechnung_sammel',
         'antrag_speichern', 'antrag_status', 'antrag_loeschen',
         'dokument_hochladen', 'dokument_loeschen',
         'benutzer_speichern', 'benutzer_einladen',

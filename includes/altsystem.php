@@ -484,6 +484,26 @@ function tsvp_view_altsystem($u)
         <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $link(['neu_laden' => 1]); ?>" title="Daten neu einlesen">↻ Aktualisieren</a>
     </form>
 
+    <?php if ($rows && function_exists('tsvp_abr_kacheln')) {
+        $dj = wp_date('Y', time());
+        $letzte = $rows[0];
+        $warte = count(array_filter($rows, function ($e) { return $e['status'] === 'wartet_auf_al'; }));
+        $offen = array_filter($rows, function ($e) { return $e['status'] === 'offen'; });
+        tsvp_abr_kacheln([
+            ['Einträge', (string) count($rows), 'in der Auswahl', 'blau'],
+            ['Dieses Jahr', (string) count(array_filter($rows, function ($e) use ($dj) { return $e['jahr'] === $dj; })), $dj, 'gelb'],
+            ['Abteilungen', (string) count(array_unique(array_filter(array_column($rows, 'abteilung')))), 'aktiv', 'gruen'],
+            ['Letzter Eintrag', $letzte['datum'] ? wp_date('d.m.', strtotime($letzte['datum'])) : '–', $letzte['abteilung'], 'lila'],
+            ['Wartet auf AL', (string) $warte, 'noch nicht freigegeben', 'orange'],
+            [$art === 'kurs' ? 'Nicht verbucht' : 'Ausstehend', (string) count($offen), $art === 'kurs' ? 'noch nicht verbucht' : 'noch nicht überwiesen', 'rot'],
+        ]);
+        $pa = [];
+        foreach ($rows as $e) {
+            $pa[$e['abteilung'] ?: '–'] = ($pa[$e['abteilung'] ?: '–'] ?? 0) + (float) $e['betrag'];
+        }
+        tsvp_abr_balken($art === 'abrechnung' ? 'Vergütung pro Abteilung' : ($art === 'kurs' ? 'Einnahmen pro Abteilung' : 'Auszahlungen pro Abteilung'), $pa);
+    } ?>
+
     <?php if (!$rows) : ?>
         <?php tsvp_empty('Keine Einträge', $sichtbar ? 'Keine Einträge für diese Filter.' : 'Im alten System gibt es hierzu keine Einträge' . (tsvp_is_vorstand($u) ? '.' : ' für deine Abteilung.')); ?>
         <?php return;
