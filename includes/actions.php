@@ -880,8 +880,10 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_is_vorstand($u)) {
         $istV = ($daten['rolle'] ?? ($alt->rolle ?? '')) === 'vorstand';
-        $daten['auch_al'] = $istV && tsvp_post('auch_al') ? 1 : 0;
-        $daten['auch_ul'] = $istV && tsvp_post('auch_ul') ? 1 : 0;
+        $vf = sanitize_key(tsvp_post('vabt_funktion'));
+        $mitAbt = $istV && (int) ($daten['abteilung_id'] ?? $abteilung);
+        $daten['auch_al'] = $mitAbt && in_array($vf, ['al', 'al_ul'], true) ? 1 : 0;
+        $daten['auch_ul'] = $mitAbt && in_array($vf, ['ul', 'al_ul'], true) ? 1 : 0;
         if ($daten['auch_al'] && !(int) ($daten['abteilung_id'] ?? $abteilung)) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'abteilung_fehlt']);
         }

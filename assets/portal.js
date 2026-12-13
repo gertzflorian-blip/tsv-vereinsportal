@@ -538,7 +538,14 @@
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
     function toggleFunktion(sel) {
-        sel.closest('form').querySelectorAll('[data-nur-vorstand]').forEach(function (feld) { feld.hidden = sel.value !== 'vorstand'; });
+        var f = sel.closest('form'), v = sel.value === 'vorstand';
+        f.querySelectorAll('[data-nur-vorstand]').forEach(function (feld) { feld.hidden = !v; });
+        f.querySelectorAll('[data-nicht-vorstand]').forEach(function (feld) {
+            feld.hidden = v;
+            feld.querySelectorAll('select').forEach(function (x) { x.disabled = v; });
+        });
+        var zeile = f.querySelector('[data-vabt-zeile]');
+        if (zeile) zeile.querySelectorAll('[data-vabt-feld]').forEach(function (x) { x.disabled = !v || zeile.hidden; });
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';
@@ -942,5 +949,18 @@
             var b = document.querySelector('[data-abtl-senden]');
             if (b) { b.disabled = !document.querySelector('[data-abtl-wahl]:checked'); }
         }
+    });
+
+    // Vorstand: Funktion in einer Abteilung hinzufügen / entfernen
+    document.addEventListener('click', function (e) {
+        var neu = e.target.closest && e.target.closest('[data-vabt-neu]');
+        var weg = e.target.closest && e.target.closest('[data-vabt-weg]');
+        if (!neu && !weg) return;
+        var box = (neu || weg).closest('.tsvp-vabt');
+        var zeile = box.querySelector('[data-vabt-zeile]');
+        zeile.hidden = !!weg;
+        zeile.querySelectorAll('[data-vabt-feld]').forEach(function (x) { x.disabled = !!weg; });
+        box.querySelector('[data-vabt-neu]').hidden = !weg;
+        if (neu) { var s = zeile.querySelector('select'); if (s) s.focus(); }
     });
 })();
