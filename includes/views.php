@@ -761,7 +761,8 @@ function tsvp_view_start($u)
 /** Umschalter zwischen Übungsleiter-Abrechnungen und Auszahlungsanträgen. */
 function tsvp_abrechnung_umschalter($u, $aktiv)
 {
-    $teile = [
+    $teile = tsvp_darf_verwalten($u) ? ['gesamt' => '<span class="tsvp-seg__lang">Gesamt</span><span class="tsvp-seg__kurz">Gesamt</span>'] : [];
+    $teile += [
         'abrechnungen' => '<span class="tsvp-seg__lang">Übungsleiter-Abrechnungen</span><span class="tsvp-seg__kurz">Stunden</span>',
         'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
         'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
@@ -770,7 +771,7 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
     foreach ($teile as $k => $l) {
         printf(
             '<a href="%s" class="%s"%s>%s</a>',
-            tsvp_link($k === 'alt' ? ['bereich' => 'abrechnungen', 'tab' => 'alt'] : ['bereich' => $k]),
+            tsvp_link($k === 'gesamt' ? ['bereich' => 'abrechnungen', 'tab' => 'gesamt'] : ['bereich' => $k]),
             $k === $aktiv ? 'is-active' : '',
             $k === $aktiv ? ' aria-current="page"' : '',
             $l
@@ -809,6 +810,15 @@ function tsvp_view_abrechnungen($u)
         tsvp_abr_druck($u);
         return;
     }
+    if (($_GET['tab'] ?? '') === 'gesamt' && tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Alles auf einen Blick: Übungsleiter-Abrechnungen, Auszahlungsanträge und Kursabrechnungen.</p></div>
+            <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, 'gesamt');
+        tsvp_abr_liste($u, 'gesamt');
+        return;
+    endif;
     if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
         <div class="tsvp-pagehead">
             <div><h2>Abrechnungen</h2><p class="tsvp-muted">Übungsleiterabrechnungen einreichen, prüfen und freigeben.</p></div>
