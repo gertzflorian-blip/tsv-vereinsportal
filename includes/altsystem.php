@@ -688,6 +688,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
         <div class="tsvp-card">
             <dl class="tsvp-meta">
                 <div><dt>Name</dt><dd><?php echo esc_html(trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) ?: $eintrag['name']); ?></dd></div>
+                <?php $mail = trim((string) ($p['email'] ?? '')); if (is_email($mail)) : ?><div class="tsvp-meta__mail"><dt>E-Mail</dt><dd><a href="mailto:<?php echo esc_attr($mail); ?>"><?php echo esc_html($mail); ?></a></dd></div><?php endif; ?>
                 <div><dt>Abteilung</dt><dd><?php echo esc_html($p['abteilung'] ?? $eintrag['abteilung']); ?></dd></div>
                 <div><dt>Zeitraum</dt><dd><?php echo esc_html($eintrag['was']); ?></dd></div>
                 <div><dt>Stundensatz</dt><dd><?php echo esc_html(tsvp_money($satz)); ?></dd></div>
@@ -731,6 +732,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
         <div class="tsvp-card">
             <dl class="tsvp-meta">
                 <div><dt>Antragsteller/in</dt><dd><?php echo esc_html($eintrag['name'] ?: '–'); ?></dd></div>
+                <?php $mail = trim((string) ((($d['typ'] ?? '') === 'ul') ? ($d['email_ul'] ?? '') : ($d['email_al'] ?? ''))); if (is_email($mail)) : ?><div class="tsvp-meta__mail"><dt>E-Mail</dt><dd><a href="mailto:<?php echo esc_attr($mail); ?>"><?php echo esc_html($mail); ?></a></dd></div><?php endif; ?>
                 <div><dt>Abteilung</dt><dd><?php echo esc_html($eintrag['abteilung']); ?></dd></div>
                 <div><dt>Gesamtbetrag</dt><dd><strong><?php echo $eintrag['betrag'] !== null ? esc_html(tsvp_money($eintrag['betrag'])) : esc_html((string) ($d['gesamtbetrag'] ?? '–')); ?></strong></dd></div>
                 <div><dt>Eingereicht am</dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>

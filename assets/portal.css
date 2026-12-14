@@ -1784,3 +1784,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-person-loeschen summary { cursor: pointer; color: #b42318; font-weight: 600; }
 .tsvp .tsvp-person-loeschen p { margin: .6rem 0; }
 .tsvp .tsvp-person-loeschen form { margin: 0; }
+
+/* Alte Einträge: lange E-Mail-Adressen umbrechen statt überstehen */
+.tsvp-meta__mail dd { overflow-wrap: anywhere; }
