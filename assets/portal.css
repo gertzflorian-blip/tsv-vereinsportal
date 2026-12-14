@@ -1787,3 +1787,28 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 
 /* Alte Einträge: lange E-Mail-Adressen umbrechen statt überstehen */
 .tsvp-meta__mail dd { overflow-wrap: anywhere; }
+
+/* Personen-Formular: Angaben untereinander – Bezeichnung links, Feld rechts, alles bündig */
+.tsvp .tsvp-form--person .tsvp-person-zugang { display: grid; gap: .8rem; }
+.tsvp .tsvp-form--person .tsvp-person-zugang .tsvp-lizenzen__titel { margin: 0; }
+.tsvp .tsvp-form--person .tsvp-zeilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; margin: 0; }
+.tsvp .tsvp-form--person .tsvp-zeilen > label,
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-field,
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis { display: grid; grid-template-columns: 200px minmax(0, 460px); align-items: center; column-gap: 1rem; margin: 0; grid-column: auto; }
+.tsvp .tsvp-form--person .tsvp-zeilen > label[hidden],
+.tsvp .tsvp-form--person .tsvp-zeilen > [hidden] { display: none; }
+.tsvp .tsvp-form--person .tsvp-zeilen > label > span small { display: block; margin: 1px 0 0; }
+.tsvp .tsvp-form--person .tsvp-zeilen > label > input,
+.tsvp .tsvp-form--person .tsvp-zeilen > label > select { margin: 0; width: 100%; }
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-field strong { margin: 0; }
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis { padding: 0; background: none; border: 0; border-radius: 0; align-self: auto; }
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis small { grid-column: 2; }
+.tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis strong { font-size: 1rem; }
+.tsvp .tsvp-form--person .tsvp-person-angaben__fz { margin-left: calc(200px + 1rem); max-width: 460px; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-form--person .tsvp-zeilen > label,
+    .tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-field,
+    .tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis { grid-template-columns: minmax(0, 1fr); row-gap: .3rem; }
+    .tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis small { grid-column: auto; }
+    .tsvp .tsvp-form--person .tsvp-person-angaben__fz { margin-left: 0; }
+}

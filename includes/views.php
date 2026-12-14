@@ -1906,42 +1906,43 @@ function tsvp_view_person_form($u, $id)
     if ($p && !tsvp_ist_registrierung_offen($p)) {
         tsvp_view_foto($u, $p);
     } ?>
-    <form method="post" class="tsvp-card tsvp-form">
+    <form method="post" class="tsvp-card tsvp-form tsvp-form--person">
         <?php tsvp_form_fields('benutzer_speichern'); ?>
         <input type="hidden" name="id" value="<?php echo (int) $id; ?>">
         <?php if ($von) : ?><input type="hidden" name="von" value="abteilungen"><?php endif; ?>
-        <div class="tsvp-grid">
-            <label>Name<input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($p->name ?? ''); ?>"></label>
-            <label>E-Mail <small>= Anmeldename</small><input type="email" name="email" required value="<?php echo esc_attr($p->email ?? ''); ?>"></label>
-        </div>
-        <div class="tsvp-grid">
+        <div class="tsvp-person-zugang">
+        <div class="tsvp-lizenzen__titel"><strong>Zugang &amp; Rolle</strong></div>
+        <div class="tsvp-zeilen">
+            <label><span>Name</span><input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($p->name ?? ''); ?>"></label>
+            <label><span>E-Mail <small>= Anmeldename</small></span><input type="email" name="email" required value="<?php echo esc_attr($p->email ?? ''); ?>"></label>
             <?php if (tsvp_is_vorstand($u)) : ?>
-                <label>Rolle<select name="rolle" data-rolle<?php disabled($selbst); ?>>
+                <label><span>Rolle</span><select name="rolle" data-rolle<?php disabled($selbst); ?>>
                     <?php foreach (tsvp_rollen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->rolle ?? $vor_rolle, $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
                 <?php if ($selbst) : ?><input type="hidden" name="rolle" value="<?php echo esc_attr($p->rolle); ?>"><?php endif; ?>
-                <label data-nur-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? '' : ' hidden'; ?>>Funktion im Vorstand<select name="funktion">
+                <label data-nur-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? '' : ' hidden'; ?>><span>Funktion im Vorstand</span><select name="funktion">
                     <option value="">– bitte wählen –</option>
                     <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
-                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
+                <label><span>Abteilung</span><select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
             <?php endif; ?>
         </div>
+        </div>
         <?php tsvp_person_angaben_felder($p); ?>
         <div class="tsvp-person-fz">
             <div class="tsvp-lizenzen__titel"><strong>Erweitertes Führungszeugnis</strong></div>
         <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
-        <div class="tsvp-grid" data-fz>
-            <label>Gesehen
+        <div class="tsvp-grid tsvp-zeilen" data-fz>
+            <label><span>Gesehen</span>
                 <select name="fz_gesehen" data-fz-wahl>
                     <option value="0"<?php selected($fz, 0); ?>>Nein</option>
                     <option value="1"<?php selected($fz, 1); ?>>Ja</option>
                 </select>
             </label>
-            <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>>Eingesehen am<input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
+            <label data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Eingesehen am</span><input type="date" name="fz_am" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($p->fz_am ?? ''); ?>" data-fz-am<?php echo $fz ? ' required' : ''; ?>></label>
             <div class="tsvp-fzbis" data-fz-feld<?php echo $fz ? '' : ' hidden'; ?>><span>Führungszeugnis gültig bis</span><strong data-fz-bis><?php echo !empty($p->fz_bis) ? esc_html(tsvp_datum($p->fz_bis)) : '–'; ?></strong><small>eingesehen am + 3 Jahre</small></div>
         </div>
             <?php if ($p) { tsvp_fz_status_knopf($p); } ?>
@@ -2637,12 +2638,12 @@ function tsvp_person_angaben_felder($p, $selbst = false)
         <div class="tsvp-person-angaben">
             <div class="tsvp-lizenzen__titel"><strong><?php echo $selbst ? 'Meine persönlichen Angaben' : 'Persönliche Angaben'; ?></strong>
                 <small class="tsvp-muted">Pflichtangaben – u. a. für die Bestätigung über die ehrenamtliche Tätigkeit (erweitertes Führungszeugnis).<?php echo $vd ? ' Leere Felder sind aus dem Vertrag übernommen – bitte prüfen und speichern.' : ''; ?></small></div>
-            <div class="tsvp-person-angaben__grid">
-                <label>Geburtsdatum<input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
-                <label>Anrede<select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
-                <label class="tsvp-person-angaben__weit">Straße und Hausnummer<input type="text" name="strasse" maxlength="190" autocomplete="street-address" value="<?php echo esc_attr($pa('strasse')); ?>" required></label>
-                <label class="tsvp-person-angaben__plz">PLZ<input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="postal-code" value="<?php echo esc_attr($pa('plz')); ?>" required></label>
-                <label class="tsvp-person-angaben__ort">Ort<input type="text" name="ort" maxlength="120" autocomplete="address-level2" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
+            <div class="tsvp-person-angaben__grid tsvp-zeilen">
+                <label><span>Anrede</span><select name="anrede"><option value="">ohne</option><?php foreach (['Frau' => 'Frau', 'Herrn' => 'Herr'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->anrede ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
+                <label><span>Geburtsdatum</span><input type="date" name="geburtsdatum" max="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($pa('geburtsdatum')); ?>" required></label>
+                <label class="tsvp-person-angaben__weit"><span>Straße und Hausnummer</span><input type="text" name="strasse" maxlength="190" autocomplete="street-address" value="<?php echo esc_attr($pa('strasse')); ?>" required></label>
+                <label class="tsvp-person-angaben__plz"><span>PLZ</span><input type="text" name="plz" maxlength="10" inputmode="numeric" autocomplete="postal-code" value="<?php echo esc_attr($pa('plz')); ?>" required></label>
+                <label class="tsvp-person-angaben__ort"><span>Ort</span><input type="text" name="ort" maxlength="120" autocomplete="address-level2" value="<?php echo esc_attr($pa('ort')); ?>" required></label>
             </div>
         </div>
     <?php
