@@ -1948,7 +1948,7 @@ function tsvp_view_person_form($u, $id)
             <?php if ($p) { tsvp_fz_status_knopf($p); } ?>
         </div>
         <?php $weitere = (array) json_decode((string) ($p->lizenzen_weitere ?? ''), true); ?>
-        <div class="tsvp-lizenzen" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
+        <div class="tsvp-lizenzen" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>"<?php echo tsvp_is_vorstand($u) ? ' data-nicht-vorstand' : ''; ?><?php echo tsvp_is_vorstand($u) && ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
             <div class="tsvp-lizenzen__titel"><strong>Lizenzen / Qualifikationen</strong>
                 <small class="tsvp-muted">Die erste Zeile bestimmt den normalen Stundensatz. Hat jemand weitere Lizenzen, wird bei der Abrechnung pro Trainingstag gewählt.</small></div>
             <div class="tsvp-lizenzen__kopf" aria-hidden="true"><span>Lizenz / Qualifikation</span><span>Satz / Std.</span><span>Gültig bis</span><span></span></div>

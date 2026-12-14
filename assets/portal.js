@@ -540,6 +540,9 @@
     function toggleFunktion(sel) {
         var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
         if (feld) feld.hidden = sel.value !== 'vorstand';
+        // Lizenzen / Qualifikationen braucht der Vorstand nicht
+        var liz = sel.closest('form').querySelector('[data-nicht-vorstand]');
+        if (liz) liz.hidden = sel.value === 'vorstand';
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';
