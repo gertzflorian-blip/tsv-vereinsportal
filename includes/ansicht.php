@@ -2,6 +2,8 @@
 /**
  * Ansicht wechseln: Der Vorstand kann sich das Portal so ansehen, wie es die
  * Abteilungsleitung einer Abteilung sieht – und wieder zurück.
+ * Außerdem kann er das Portal mit den Augen einer bestimmten Person ansehen
+ * (ihre Abrechnungen, Entwürfe, Angaben …).
  * In dieser Vorschau ist nur Lesen möglich, Änderungen sind gesperrt.
  */
 if (!defined('ABSPATH')) {
@@ -12,7 +14,8 @@ define('TSVP_ANSICHT_COOKIE', 'tsvp_ansicht');
 
 function tsvp_ansicht_signatur($uid, $abt)
 {
-    return substr(wp_hash('tsvp_ansicht|' . (int) $uid . '|' . (int) $abt), 0, 32);
+    $ziel = is_string($abt) && $abt !== '' && $abt[0] === 'p' ? $abt : (string) (int) $abt;
+    return substr(wp_hash('tsvp_ansicht|' . (int) $uid . '|' . $ziel), 0, 32);
 }
 
 function tsvp_ansicht_cookie($wert, $expires)
@@ -42,6 +45,24 @@ function tsvp_ansicht_anwenden($user)
     if (count($teile) !== 3 || (int) $teile[0] !== (int) $user->id) {
         return $user;
     }
+    // Ansicht als bestimmte Person: „p<ID>“
+    if (preg_match('/^p(\d+)$/', $teile[1], $m)) {
+        $pid = (int) $m[1];
+        if (!hash_equals(tsvp_ansicht_signatur($user->id, 'p' . $pid), $teile[2]) || $pid === (int) $user->id) {
+            return $user;
+        }
+        $p = tsvp_get_benutzer($pid);
+        if (!$p || !empty($p->geloescht)) {
+            return $user;
+        }
+        $ansicht                 = clone $p;
+        $ansicht->ansicht        = 'p' . $pid;
+        $ansicht->ansicht_person = $pid;
+        $ansicht->echte_rolle    = 'vorstand';
+        $ansicht->echter_id      = (int) $user->id;
+        $ansicht->echter_name    = $user->name;
+        return $ansicht;
+    }
     $abt = (int) $teile[1];
     if (!$abt || !hash_equals(tsvp_ansicht_signatur($user->id, $abt), $teile[2]) || !isset(tsvp_abteilungen()[$abt])) {
         return $user;
@@ -70,9 +91,19 @@ function tsvp_action_ansicht($u)
     if (!tsvp_ist_echter_vorstand($u)) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
+    $pid = absint(tsvp_post('person_id'));
+    if ($pid && $pid !== (int) ($u->echter_id ?? $u->id)) {
+        $echt = (int) ($u->echter_id ?? $u->id);
+        $p    = tsvp_get_benutzer($pid);
+        if ($p && empty($p->geloescht)) {
+            tsvp_ansicht_cookie($echt . ':p' . $pid . ':' . tsvp_ansicht_signatur($echt, 'p' . $pid), 0);
+            tsvp_redirect(['tsvp_msg' => 'ansicht_an']);
+        }
+    }
     $abt = absint(tsvp_post('abteilung_id'));
     if ($abt && isset(tsvp_abteilungen()[$abt])) {
-        tsvp_ansicht_cookie($u->id . ':' . $abt . ':' . tsvp_ansicht_signatur($u->id, $abt), 0);
+        $echt = (int) ($u->echter_id ?? $u->id);
+        tsvp_ansicht_cookie($echt . ':' . $abt . ':' . tsvp_ansicht_signatur($echt, $abt), 0);
         tsvp_redirect(['tsvp_msg' => 'ansicht_an']);
     }
     tsvp_ansicht_cookie('', time() - YEAR_IN_SECONDS);
@@ -111,10 +142,16 @@ function tsvp_ansicht_balken($u)
     <div class="tsvp-ansicht" role="status">
         <div class="tsvp-ansicht__text">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span><strong>Vorschau:</strong> Du siehst das Portal wie die Abteilungsleitung <strong><?php echo esc_html(tsvp_abteilung_name($u->ansicht)); ?></strong>. Änderungen sind in dieser Ansicht gesperrt.</span>
+            <?php if (!empty($u->ansicht_person)) : ?>
+                <span><strong>Vorschau:</strong> Du siehst das Portal als <strong><?php echo esc_html($u->name); ?></strong> (<?php echo esc_html(tsvp_rollen()[$u->rolle] ?? $u->rolle); ?><?php echo $u->abteilung_id ? ' · ' . esc_html(tsvp_abteilung_name($u->abteilung_id)) : ''; ?>) – mit allen Einträgen dieser Person. Änderungen sind in dieser Ansicht gesperrt.</span>
+            <?php else : ?>
+                <span><strong>Vorschau:</strong> Du siehst das Portal wie die Abteilungsleitung <strong><?php echo esc_html(tsvp_abteilung_name($u->ansicht)); ?></strong>. Änderungen sind in dieser Ansicht gesperrt.</span>
+            <?php endif; ?>
         </div>
         <div class="tsvp-ansicht__aktionen">
-            <?php tsvp_ansicht_auswahl($u->ansicht, 'Wechseln'); ?>
+            <?php if (empty($u->ansicht_person)) {
+                tsvp_ansicht_auswahl($u->ansicht, 'Wechseln');
+            } ?>
             <form method="post">
                 <?php tsvp_form_fields('ansicht'); ?>
                 <input type="hidden" name="abteilung_id" value="0">

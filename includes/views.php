@@ -1951,7 +1951,13 @@ function tsvp_view_person_form($u, $id)
     ?>
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
         <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
-            <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div></div>
+            <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div>
+        <?php if ($p && !$selbst && empty($p->geloescht) && tsvp_ist_echter_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+            <div class="tsvp-pagehead__actions">
+                <form method="post"><?php tsvp_form_fields('ansicht'); ?><input type="hidden" name="person_id" value="<?php echo (int) $p->id; ?>">
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="Portal so ansehen, wie diese Person es sieht – nur lesen">Als <?php echo esc_html(strtok($p->name, ' ')); ?> ansehen</button></form>
+            </div>
+        <?php endif; ?></div>
     <?php tsvp_registrierung_box($p);
     if ($p && !tsvp_ist_registrierung_offen($p)) {
         tsvp_view_foto($u, $p);

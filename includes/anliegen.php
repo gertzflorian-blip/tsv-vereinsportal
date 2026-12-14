@@ -125,6 +125,9 @@ function tsvp_anliegen_download($u, $id)
 function tsvp_anliegen_gelesen_setzen($u, $aid)
 {
     global $wpdb;
+    if (function_exists('tsvp_in_ansicht') && tsvp_in_ansicht($u)) {
+        return;   // Vorschau: nichts als gelesen markieren
+    }
     $tab = tsvp_t('anliegen_gelesen');
     $wpdb->query($wpdb->prepare(
         "INSERT INTO $tab (benutzer_id, anliegen_id, am) VALUES (%d, %d, %s) ON DUPLICATE KEY UPDATE am = VALUES(am)",
