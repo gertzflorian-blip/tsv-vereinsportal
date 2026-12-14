@@ -174,8 +174,8 @@
                 gruppe.className = 'tsvp-abtage__monat';
                 gruppe.setAttribute('data-monat', zwei(monat + 1));
                 gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small>' +
-                    (G.length ? '<button type="button" class="tsvp-linkbtn" data-monat-alle>Alle Vorschläge übernehmen</button>' : '') +
-                    '<button type="button" class="tsvp-linkbtn" data-monat-leeren>Monat leeren</button></div>' + kopf;
+                    (G.length ? '<button type="button" class="tsvp-btn tsvp-btn--primary tsvp-btn--sm tsvp-mbtn" data-monat-alle>✓ Alle Vorschläge übernehmen</button>' : '') +
+                    '<button type="button" class="tsvp-btn tsvp-btn--sm tsvp-mbtn tsvp-mbtn--leeren" data-monat-leeren>✕ Monat leeren</button></div>' + kopf;
                 box.appendChild(gruppe);
             }
             var ymd = jahr + '-' + zwei(monat + 1) + '-' + zwei(d.getUTCDate());

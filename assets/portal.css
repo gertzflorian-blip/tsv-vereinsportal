@@ -1917,7 +1917,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abzelle--weg { cursor: help; }
 .tsvp .tsvp-abtage__kopf { gap: 12px; }
 .tsvp .tsvp-abtage__kopf small { margin-left: auto; }
-.tsvp .tsvp-abtage__kopf .tsvp-linkbtn { font-size: .78rem; font-weight: 500; }
+.tsvp .tsvp-abtage__kopf { align-items: center; }
+.tsvp .tsvp-abtage__kopf .tsvp-mbtn { font-size: .9rem; padding: .45rem .85rem; white-space: nowrap; }
+.tsvp .tsvp-abtage__kopf .tsvp-mbtn--leeren { color: var(--tsvp-danger) !important; border-color: #e3b4b4; background: #fff; }
+.tsvp .tsvp-abtage__kopf .tsvp-mbtn--leeren:hover { border-color: var(--tsvp-danger); }
 @media (max-width: 640px) {
     .tsvp .tsvp-abtag,
     .tsvp .tsvp-abtage--qual .tsvp-abtag,
@@ -1971,6 +1974,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 640px) {
     .tsvp .tsvp-abtage__kopf { flex-wrap: wrap; row-gap: 4px; }
     .tsvp .tsvp-abtage__kopf > span { flex: 1 1 auto; }
-    .tsvp .tsvp-abtage__kopf .tsvp-linkbtn { order: 3; }
+    .tsvp .tsvp-abtage__kopf .tsvp-mbtn { order: 3; flex: 1 1 auto; }
 }
 @media print { .tsvp .tsvp-vs-spalte { display: none !important; } .tsvp .tsvp-abweichung { color: inherit !important; background: none !important; font-weight: inherit !important; } }
