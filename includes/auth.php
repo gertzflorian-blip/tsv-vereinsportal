@@ -33,6 +33,11 @@ function tsvp_current_user()
         if ($row) {
             $user              = $row;
             $tsvp_session_hash = $hash;
+            // Angemeldet bleiben: „Letzter Login“ trotzdem aktuell halten (höchstens einmal pro Stunde)
+            if (empty($user->last_login) || strtotime($user->last_login) < strtotime(tsvp_now()) - HOUR_IN_SECONDS) {
+                $wpdb->update(tsvp_t('benutzer'), ['last_login' => tsvp_now()], ['id' => $user->id]);
+                $user->last_login = tsvp_now();
+            }
         }
     }
 
