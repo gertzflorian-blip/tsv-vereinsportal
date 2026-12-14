@@ -112,15 +112,15 @@ function tsvp_notice()
         'hochgeladen'       => ['ok', 'Dokument hochgeladen.'],
         'keine_rechte'      => ['err', 'Dafür fehlen dir die Rechte.'],
         'pflicht'           => ['err', 'Bitte fülle alle Pflichtfelder aus.'],
-        'positionen'        => ['err', 'Bitte prüfe die Trainingstage: Jede Zeile braucht ein Datum sowie Beginn und Ende (höchstens 12 Stunden).'],
-        'monat_passt'       => ['err', 'Alle Trainingstage müssen im gewählten Quartal liegen.'],
+        'positionen'        => ['err', 'Bitte trag bei mindestens einem Trainingstag die Stunden ein (höchstens 12 Stunden pro Tag).'],
+        'monat_passt'       => ['err', 'Alle Trainingstage müssen im gewählten Zeitraum liegen.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
         'positionen_antrag' => ['err', 'Bitte gib für jeden Beleg einen Verwendungszweck und einen Betrag an.'],
         'kurs_datum'        => ['err', 'Das Kursende liegt vor dem Kursbeginn.'],
         'kurs_teilnehmer'   => ['err', 'Bitte gib mindestens eine teilnehmende Person an.'],
         'kein_satz'         => ['err', 'Für dich ist noch kein Stundensatz hinterlegt. Bitte wende dich an deine Abteilungsleitung.'],
-        'doppelt'           => ['err', 'Für diesen Zeitraum hast du bereits eine Abrechnung eingereicht.'],
+        'doppelt'           => ['err', 'Für diesen Zeitraum (oder einen Teil davon) hast du bereits eine Abrechnung eingereicht.'],
         'kommentar'         => ['err', 'Bitte gib bei einer Ablehnung eine kurze Begründung an.'],
         'upload'            => ['err', 'Die Datei konnte nicht hochgeladen werden. Erlaubt sind PDF, Bilder und Office-Dateien bis 20 MB.'],
         'iban'              => ['err', 'Die IBAN ist nicht gültig. Bitte prüfe sie noch einmal.'],
@@ -907,17 +907,24 @@ function tsvp_view_abrechnung_form($u)
     }
     tsvp_back('Abrechnungen', ['bereich' => 'abrechnungen']);
     ?>
-    <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Pro Quartal: trag jeden Trainingstag mit Beginn und Ende ein.</p></div></div>
+    <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Zeitraum wählen, dann bei jedem Trainingstag die Stunden eintragen.</p></div></div>
     <?php if ($satz <= 0) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand deine Lizenz eingetragen hat.</div>
     <?php endif; ?>
     <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
-            <label>Quartal<select name="quartal" required data-quartal>
-                <?php foreach (tsvp_quartal_auswahl() as $k => $l) : list($v, $b) = tsvp_quartal_grenzen($k); ?>
+            <label>Zeitraum<select name="quartal" required data-quartal>
+                <optgroup label="Quartal">
+                <?php foreach (tsvp_quartal_auswahl() as $k => $l) : list($v, $b) = tsvp_zeitraum_grenzen($k); ?>
                     <option value="<?php echo esc_attr($k); ?>" data-von="<?php echo esc_attr($v); ?>" data-bis="<?php echo esc_attr($b); ?>"><?php echo esc_html($l); ?></option>
                 <?php endforeach; ?>
+                </optgroup>
+                <optgroup label="Monat">
+                <?php foreach (tsvp_monat_auswahl() as $k => $l) : list($v, $b) = tsvp_zeitraum_grenzen($k); ?>
+                    <option value="<?php echo esc_attr($k); ?>" data-von="<?php echo esc_attr($v); ?>" data-bis="<?php echo esc_attr($b); ?>"><?php echo esc_html($l); ?></option>
+                <?php endforeach; ?>
+                </optgroup>
             </select></label>
             <?php if ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
@@ -932,19 +939,23 @@ function tsvp_view_abrechnung_form($u)
         </div>
 
         <h3 class="tsvp-sec">Trainingstage</h3>
-        <div class="tsvp-rows__head tsvp-rows__head--zeit<?php echo $mehrere ? ' tsvp-rows--qual' : ''; ?>"><span>Datum</span><span>Beginn</span><span>Ende</span><span>Std.</span><?php if ($mehrere) : ?><span>Lizenz</span><?php endif; ?><span>Gruppe / Tätigkeit</span><span></span></div>
-        <div class="tsvp-rows" data-rows>
-            <div class="tsvp-row tsvp-row--zeit<?php echo $mehrere ? ' tsvp-rows--qual' : ''; ?>" data-row>
-                <input type="date" name="datum[]" required aria-label="Datum">
-                <input type="time" name="von[]" required aria-label="Beginn">
-                <input type="time" name="bis[]" required aria-label="Ende">
-                <output class="tsvp-row__std" data-std>–</output>
-                <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
-                <input type="text" name="taetigkeit[]" maxlength="120" placeholder="z. B. Kinderturnen" aria-label="Gruppe oder Tätigkeit">
-                <button type="button" class="tsvp-iconbtn" data-remove aria-label="Zeile entfernen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
-            </div>
+        <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen"></label>
+        <div class="tsvp-wtage" data-wtage role="group" aria-label="Wochentage anzeigen">
+            <span class="tsvp-wtage__label">Wochentage anzeigen:</span>
+            <?php foreach (['1' => 'Mo', '2' => 'Di', '3' => 'Mi', '4' => 'Do', '5' => 'Fr', '6' => 'Sa', '0' => 'So'] as $wd => $wl) : ?>
+                <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
+            <?php endforeach; ?>
         </div>
-        <button type="button" class="tsvp-btn tsvp-btn--ghost" data-add>+ Trainingstag hinzufügen</button>
+        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen.</p>
+        <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?>" data-tage></div>
+        <template data-tag-vorlage>
+            <div class="tsvp-abtag" data-row>
+                <span class="tsvp-abtag__datum" data-tag-text></span>
+                <input type="hidden" name="datum[]" data-tag-datum>
+                <span class="tsvp-abtag__std"><input type="text" name="stunden[]" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Stunden" data-tag-std><small>Std.</small></span>
+                <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
+            </div>
+        </template>
 
         <h3 class="tsvp-sec">Fahrtkosten</h3>
         <label class="tsvp-check"><input type="checkbox" name="fahrt" value="1" data-fahrt> Fahrtkosten abrechnen</label>
@@ -1008,19 +1019,20 @@ function tsvp_view_abrechnung_detail($u, $id)
         </dl>
 
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
-            <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); }); ?>
-            <thead><tr><th>Datum</th><th>Zeit</th><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
+            <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); });
+            $mit_zeit = (bool) array_filter($pos, function ($p) { return !empty($p['von']); }); // neue Abrechnungen: nur Stunden je Tag ?>
+            <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="<?php echo $je_termin ? 4 : 3; ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
                 <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
-                    <tr><td colspan="<?php echo $je_termin ? 4 : 3; ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
+                    <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
                 <?php endif; ?>
-                <tr class="tsvp-table__total"><td colspan="<?php echo $je_termin ? 4 : 3; ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
+                <tr class="tsvp-table__total"><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
             </tfoot>
         </table></div>
 

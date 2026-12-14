@@ -237,11 +237,12 @@ function tsvp_action_abrechnung_speichern($u)
     global $wpdb;
     $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
 
+    // Zeitraum: Quartal (JJJJ-Qn) oder einzelner Monat (JJJJ-MM)
     $quartal = sanitize_text_field(tsvp_post('quartal'));
-    if (!tsvp_ist_quartal($quartal)) {
+    if (!tsvp_ist_quartal($quartal) && !tsvp_ist_monat_zeitraum($quartal)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
     }
-    list($von_q, $bis_q) = tsvp_quartal_grenzen($quartal);
+    list($von_q, $bis_q) = tsvp_zeitraum_grenzen($quartal);
 
     $satz = (float) $u->stundensatz;
     if ($satz <= 0) {
@@ -260,6 +261,8 @@ function tsvp_action_abrechnung_speichern($u)
     $vons  = (array) tsvp_post('von', []);
     $biss  = (array) tsvp_post('bis', []);
     $texte = (array) tsvp_post('taetigkeit', []);
+    $stds  = (array) tsvp_post('stunden', []);
+    $alle  = sanitize_text_field(tsvp_post('taetigkeit_alle'));
     $quals = (array) tsvp_post('qual', []);
     $liste = tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin
     $mehrere = count($liste) > 1;
@@ -270,11 +273,21 @@ function tsvp_action_abrechnung_speichern($u)
         $d   = sanitize_text_field($d);
         $v   = sanitize_text_field($vons[$i] ?? '');
         $b   = sanitize_text_field($biss[$i] ?? '');
-        $txt = sanitize_text_field($texte[$i] ?? '');
-        if ($d === '' && $v === '' && $b === '' && $txt === '') {
-            continue;
+        $txt = sanitize_text_field($texte[$i] ?? '') ?: $alle;
+        $st  = trim(sanitize_text_field($stds[$i] ?? ''));
+        if ($st !== '' || isset($stds[$i])) {
+            // Tagesliste: nur Tage mit Stunden zählen
+            if ($st === '' || tsvp_parse_amount($st) == 0) {
+                continue;
+            }
+            $h = round(tsvp_parse_amount($st), 2);
+            $v = $b = '';
+        } else {
+            if ($d === '' && $v === '' && $b === '' && $txt === '') {
+                continue;
+            }
+            $h = tsvp_stunden_aus_zeit($v, $b);
         }
-        $h = tsvp_stunden_aus_zeit($v, $b);
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $h <= 0 || $h > 12) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
         }
@@ -317,11 +330,11 @@ function tsvp_action_abrechnung_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
     }
 
+    // Doppelt: gleicher Zeitraum oder Überschneidung (Quartal ↔ Monat darin)
+    $keys    = tsvp_zeitraum_ueberschneidungen($quartal);
     $doppelt = $wpdb->get_var($wpdb->prepare(
-        'SELECT id FROM ' . tsvp_t('abrechnungen') . " WHERE benutzer_id = %d AND monat = %s AND abteilung_id = %d AND status <> 'abgelehnt'",
-        $u->id,
-        $quartal,
-        $abteilung
+        'SELECT id FROM ' . tsvp_t('abrechnungen') . ' WHERE benutzer_id = %d AND monat IN (' . implode(',', array_fill(0, count($keys), '%s')) . ") AND abteilung_id = %d AND status <> 'abgelehnt'",
+        array_merge([$u->id], $keys, [$abteilung])
     ));
     if ($doppelt) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'doppelt']);
@@ -370,7 +383,7 @@ function tsvp_action_abrechnung_speichern($u)
     ];
     if ($direkt) {
         tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
-            'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
+            'vielen Dank! Deine Übungsleiterabrechnung für ' . (tsvp_ist_quartal($quartal) ? 'das ' : '') . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
             'Als Abteilungsleitung ist sie direkt zur Auszahlung freigegeben. Der Vorstand kümmert sich jetzt um die Überweisung.',
         ], $fakten, $link, 'Abrechnung ansehen');
         tsvp_mail_rolle('vorstand', null, $u->id, 'Abrechnung zur Auszahlung: ' . $u->name, [
@@ -382,7 +395,7 @@ function tsvp_action_abrechnung_speichern($u)
         ]);
     } else {
         tsvp_mail_eingang($u, 'Deine Abrechnung ist angekommen', [
-            'vielen Dank! Deine Übungsleiterabrechnung für das ' . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
+            'vielen Dank! Deine Übungsleiterabrechnung für ' . (tsvp_ist_quartal($quartal) ? 'das ' : '') . tsvp_monat($quartal) . ' ist bei uns eingegangen.',
             'Sie wird jetzt geprüft. Sobald sie freigegeben ist, bekommst du Bescheid.',
         ], $fakten, $link, 'Abrechnung ansehen');
         tsvp_mail_pruefer($abteilung, $u->id, 'Neue Abrechnung von ' . $u->name, [

@@ -1812,3 +1812,37 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-form--person .tsvp-zeilen > .tsvp-fzbis small { grid-column: auto; }
     .tsvp .tsvp-form--person .tsvp-person-angaben__fz { margin-left: 0; }
 }
+
+/* Abrechnung: Tagesliste – Zeitraum wählen, nur Stunden eintragen */
+.tsvp .tsvp-wtage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.tsvp .tsvp-wtage__label { font-size: .9rem; color: var(--tsvp-muted, #5b6b7f); margin-right: 4px; }
+.tsvp .tsvp-wtag { display: inline-flex; margin: 0; cursor: pointer; }
+.tsvp .tsvp-wtag input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tsvp .tsvp-wtag span { display: inline-block; min-width: 40px; padding: 6px 0; text-align: center; border: 1px solid #c9d6e8; border-radius: 999px; font-size: .9rem; font-weight: 600; color: #5b6b7f; background: #fff; }
+.tsvp .tsvp-wtag input:checked + span { background: #2b5ba5; border-color: #2b5ba5; color: #fff; }
+.tsvp .tsvp-wtag input:focus-visible + span { outline: 2px solid #2b5ba5; outline-offset: 2px; }
+.tsvp .tsvp-abtage { display: grid; gap: 14px; margin: 8px 0 14px; }
+.tsvp .tsvp-abtage__monat { border: 1px solid #e3e9f2; border-radius: 10px; overflow: hidden; }
+.tsvp .tsvp-abtage__monat[hidden] { display: none; }
+.tsvp .tsvp-abtage__kopf { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; background: #f3f6fb; font-weight: 700; color: #173a6b; }
+.tsvp .tsvp-abtage__kopf small { font-weight: 600; color: #2b5ba5; }
+.tsvp .tsvp-abtag { display: grid; grid-template-columns: 110px 130px; align-items: center; column-gap: 12px; padding: 5px 12px; border-top: 1px solid #eef2f7; }
+.tsvp .tsvp-abtage--qual .tsvp-abtag { grid-template-columns: 110px 130px minmax(0, 1fr); }
+.tsvp .tsvp-abtag[hidden] { display: none; }
+.tsvp .tsvp-abtag--we { background: #fafbfd; }
+.tsvp .tsvp-abtag--aktiv { background: #eef5ff; }
+.tsvp .tsvp-abtag__datum { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tsvp .tsvp-abtag__datum b { display: inline-block; width: 2em; }
+.tsvp .tsvp-abtag__std { display: flex; align-items: center; gap: 6px; }
+.tsvp .tsvp-abtag__std input { width: 80px; margin: 0; padding: 6px 10px; min-height: 0; height: 36px; text-align: right; }
+.tsvp .tsvp-abtag__std small { color: #5b6b7f; }
+.tsvp .tsvp-abtag select { margin: 0; width: 100%; min-width: 0; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-abtag, .tsvp .tsvp-abtage--qual .tsvp-abtag { grid-template-columns: minmax(0, 1fr) 120px; row-gap: 6px; }
+    .tsvp .tsvp-abtage--qual .tsvp-abtag select { grid-column: 1 / -1; }
+    .tsvp .tsvp-abtag__std { justify-content: flex-end; }
+}
+@media (max-width: 640px) {
+    .tsvp .tsvp-wtage__label { flex-basis: 100%; margin: 0; }
+    .tsvp .tsvp-wtag span { min-width: 38px; }
+}

@@ -233,6 +233,49 @@ function tsvp_quartal_auswahl($anzahl = 5)
     return $out;
 }
 
+/** Ist $zeitraum ein Monat (JJJJ-MM)? */
+function tsvp_ist_monat_zeitraum($zeitraum)
+{
+    return (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $zeitraum);
+}
+
+/** Erster und letzter Tag eines Quartals (JJJJ-Qn) oder Monats (JJJJ-MM). */
+function tsvp_zeitraum_grenzen($zeitraum)
+{
+    if (tsvp_ist_monat_zeitraum($zeitraum)) {
+        $von = $zeitraum . '-01';
+        return [$von, date('Y-m-t', strtotime($von . ' 12:00:00'))];
+    }
+    return tsvp_quartal_grenzen($zeitraum);
+}
+
+/** Die letzten Monate zur Auswahl (aktueller zuerst). */
+function tsvp_monat_auswahl($anzahl = 12)
+{
+    $out = [];
+    $ts  = strtotime(current_time('Y-m') . '-01 12:00:00');
+    for ($i = 0; $i < $anzahl; $i++) {
+        $k       = date('Y-m', strtotime("-$i months", $ts));
+        $out[$k] = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][(int) substr($k, 5, 2)] . ' ' . substr($k, 0, 4);
+    }
+    return $out;
+}
+
+/** Alle Zeitraum-Schlüssel, die sich mit $zeitraum überschneiden (Quartal ↔ seine Monate). */
+function tsvp_zeitraum_ueberschneidungen($zeitraum)
+{
+    if (tsvp_ist_monat_zeitraum($zeitraum)) {
+        $jahr = substr($zeitraum, 0, 4);
+        return [$zeitraum, $jahr . '-Q' . (int) ceil((int) substr($zeitraum, 5, 2) / 3)];
+    }
+    if (tsvp_ist_quartal($zeitraum)) {
+        $jahr = substr($zeitraum, 0, 4);
+        $m1   = ((int) substr($zeitraum, -1) - 1) * 3 + 1;
+        return [$zeitraum, sprintf('%s-%02d', $jahr, $m1), sprintf('%s-%02d', $jahr, $m1 + 1), sprintf('%s-%02d', $jahr, $m1 + 2)];
+    }
+    return [$zeitraum];
+}
+
 /** Stunden aus „von“ und „bis“ (HH:MM). */
 function tsvp_stunden_aus_zeit($von, $bis)
 {

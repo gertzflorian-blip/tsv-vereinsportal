@@ -260,7 +260,9 @@ function tsvp_qe_uebungsleitungen($abteilung_id = null)
 function tsvp_qe_fehlende($quartal, $abteilung_id = null)
 {
     global $wpdb;
-    $da = array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT DISTINCT benutzer_id FROM ' . tsvp_t('abrechnungen') . " WHERE monat = %s AND status <> 'abgelehnt'", $quartal)));
+    // Quartal oder mindestens ein Monat daraus (wer monatlich abrechnet) gilt als eingereicht
+    $keys = tsvp_zeitraum_ueberschneidungen($quartal);
+    $da   = array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT DISTINCT benutzer_id FROM ' . tsvp_t('abrechnungen') . ' WHERE monat IN (' . implode(',', array_fill(0, count($keys), '%s')) . ") AND status <> 'abgelehnt'", $keys)));
     $altNamen = [];
     if (function_exists('tsvp_alt_liste') && preg_match('/^(\d{4})-Q(\d)$/', $quartal, $m)) {
         foreach ((array) tsvp_alt_liste('abrechnung') as $e) {

@@ -24,7 +24,10 @@
             var h = 0, tage = 0;
             var verg = 0;
             form.querySelectorAll('[data-row]').forEach(function (r) {
-                var std = stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
+                var feldStd = r.querySelector('[data-tag-std]');
+                var std = feldStd ? zahl(feldStd.value) : stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
+                if (std < 0 || std > 12) std = 0;
+                if (feldStd) r.classList.toggle('tsvp-abtag--aktiv', std > 0);
                 var out = r.querySelector('[data-std]');
                 if (out) out.textContent = std ? std.toLocaleString('de-DE') : '–';
                 var q = r.querySelector('[data-qual]');
@@ -68,9 +71,72 @@
         var q = form && form.querySelector('[data-quartal]');
         if (!q) return;
         var o = q.options[q.selectedIndex];
+        if (form.querySelector('[data-tage]')) { baueTage(form, o.getAttribute('data-von'), o.getAttribute('data-bis')); return; }
         form.querySelectorAll('input[name="datum[]"]').forEach(function (i) {
             i.min = o.getAttribute('data-von');
             i.max = o.getAttribute('data-bis');
+        });
+    }
+
+    /* Abrechnung: alle Tage des Zeitraums auflisten – nur noch Stunden eintragen */
+    var WTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    var MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    function zwei(n) { return (n < 10 ? '0' : '') + n; }
+    function baueTage(form, von, bis) {
+        var box = form.querySelector('[data-tage]');
+        var vorlage = form.querySelector('template[data-tag-vorlage]');
+        if (!box || !vorlage || !von || !bis) return;
+        // Eingaben merken, damit beim Wechsel des Zeitraums nichts verloren geht
+        var alt = {};
+        box.querySelectorAll('[data-row]').forEach(function (r) {
+            var q = r.querySelector('[data-qual]');
+            alt[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null };
+        });
+        box.innerHTML = '';
+        var a = von.split('-'), b = bis.split('-');
+        var d = new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])), ende = new Date(Date.UTC(+b[0], +b[1] - 1, +b[2]));
+        var monat = -1, gruppe = null;
+        while (d <= ende) {
+            if (d.getUTCMonth() !== monat) {
+                monat = d.getUTCMonth();
+                gruppe = document.createElement('div');
+                gruppe.className = 'tsvp-abtage__monat';
+                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + d.getUTCFullYear() + '</span><small data-monat-summe></small></div>';
+                box.appendChild(gruppe);
+            }
+            var ymd = d.getUTCFullYear() + '-' + zwei(d.getUTCMonth() + 1) + '-' + zwei(d.getUTCDate());
+            var row = vorlage.content.firstElementChild.cloneNode(true);
+            var wd = d.getUTCDay();
+            row.setAttribute('data-wd', wd);
+            if (wd === 0 || wd === 6) row.classList.add('tsvp-abtag--we');
+            row.querySelector('[data-tag-text]').innerHTML = '<b>' + WTAG[wd] + '</b> ' + zwei(d.getUTCDate()) + '.' + zwei(d.getUTCMonth() + 1) + '.';
+            row.querySelector('[data-tag-datum]').value = ymd;
+            if (alt[ymd]) {
+                row.querySelector('[data-tag-std]').value = alt[ymd].std;
+                var q2 = row.querySelector('[data-qual]');
+                if (q2 && alt[ymd].qual !== null) q2.value = alt[ymd].qual;
+            }
+            gruppe.appendChild(row);
+            d.setUTCDate(d.getUTCDate() + 1);
+        }
+        filtereTage(form);
+    }
+    function filtereTage(form) {
+        var box = form.querySelector('[data-tage]');
+        if (!box) return;
+        var an = {};
+        form.querySelectorAll('[data-wtag]').forEach(function (c) { an[c.value] = c.checked; });
+        box.querySelectorAll('.tsvp-abtage__monat').forEach(function (g) {
+            var sichtbar = 0, summe = 0;
+            g.querySelectorAll('[data-row]').forEach(function (r) {
+                var h = zahl(r.querySelector('[data-tag-std]').value);
+                r.hidden = !an[r.getAttribute('data-wd')] && !h;
+                if (!r.hidden) sichtbar++;
+                if (h > 0 && h <= 12) summe += h;
+            });
+            g.hidden = !sichtbar;
+            var s = g.querySelector('[data-monat-summe]');
+            if (s) s.textContent = summe ? summe.toLocaleString('de-DE') + ' Std.' : '';
         });
     }
 
@@ -247,11 +313,13 @@
 
     root.addEventListener('input', function (e) {
         if (e.target.hasAttribute('data-fahrt-tage')) e.target.dataset.manuell = '1';
+        if (e.target.hasAttribute('data-tag-std')) filtereTage(e.target.closest('form'));
         updateSumme(e.target.closest('form'));
     });
 
     root.addEventListener('change', function (e) {
-        if (e.target.hasAttribute('data-quartal')) setMonatsgrenzen(e.target.closest('form'));
+        if (e.target.hasAttribute('data-quartal')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
+        if (e.target.hasAttribute('data-wtag')) filtereTage(e.target.closest('form'));
         if (e.target.hasAttribute('data-fahrt')) updateSumme(e.target.closest('form'));
         if (e.target.hasAttribute('data-lizenz')) {
             var o = e.target.options[e.target.selectedIndex];
