@@ -1337,6 +1337,7 @@ function tsvp_aufnahme_statistik($u)
     $dieses_jahr = $vorjahr = 0;
     $sport = [];
     $alle = 0;
+    $offen = $offen_neu = 0;   // noch nicht abgeschlossen (neu / in Bearbeitung)
     foreach (tsvp_aufnahme_alle() as $e) {
         if (!tsvp_kann_aufnahme_sehen($u, $e) || empty($e['eingegangen'])) {
             continue;
@@ -1346,6 +1347,13 @@ function tsvp_aufnahme_statistik($u)
             continue;
         }
         $alle++;
+        $st_e = $e['status'] ?? 'neu';
+        if ($st_e === 'neu' || $st_e === 'in_bearbeitung') {
+            $offen++;
+            if ($st_e === 'neu') {
+                $offen_neu++;
+            }
+        }
         $d = (new DateTimeImmutable('@' . $ts))->setTimezone($tz);
         $ym = $d->format('Y-m');
         if (isset($monate[$ym])) {
@@ -1380,10 +1388,11 @@ function tsvp_aufnahme_statistik($u)
     <section class="tsvp-section tsvp-aufst">
         <div class="tsvp-section__head"><h3>Aufnahmeanträge</h3><a href="<?php echo tsvp_link(['bereich' => 'aufnahmen']); ?>">Alle anzeigen</a></div>
         <div class="tsvp-card">
-            <div class="tsvp-aufst__zahlen">
+            <div class="tsvp-aufst__zahlen tsvp-mst__zahlen">
                 <div class="is-blau"><span>Diesen Monat</span><strong><?php echo (int) $dieser; ?></strong><small>Vormonat: <?php echo (int) $voriger; ?></small></div>
                 <div class="is-gruen"><span>Seit Jahresbeginn</span><strong><?php echo (int) $dieses_jahr; ?></strong><small>Vorjahr bis heute: <?php echo (int) $vorjahr; ?><?php $dl = $delta($dieses_jahr, $vorjahr); echo $dl ? ' · ' . esc_html($dl) : ''; ?></small></div>
                 <div class="is-orange"><span>Letzte 12 Monate</span><strong><?php echo (int) $summe12; ?></strong><small>Ø <?php echo esc_html(number_format_i18n($summe12 / 12, 1)); ?> pro Monat</small></div>
+                <div class="is-lila"><span>Offen</span><strong><?php echo (int) $offen; ?></strong><small><?php echo $offen ? (int) $offen_neu . ' neu · ' . (int) ($offen - $offen_neu) . ' in Bearbeitung' : 'alles bearbeitet'; ?></small></div>
             </div>
             <?php if (!$alle) : ?>
                 <p class="tsvp-muted">Noch keine Aufnahmeanträge eingegangen.</p>
