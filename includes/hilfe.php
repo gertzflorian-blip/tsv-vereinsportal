@@ -66,10 +66,10 @@ function tsvp_view_hilfe($u)
     <section class="tsvp-section">
         <h3>Für Übungsleitungen</h3>
         <?php
-        tsvp_hilfe_abschnitt('Übungsleiter-Abrechnung (pro Quartal)', [
+        tsvp_hilfe_abschnitt('Übungsleiter-Abrechnung (pro Quartal oder Monat)', [
             ['Formular öffnen', 'Auf der Startseite <strong>„+ Abrechnung“</strong> oder <strong>Abrechnungen → „+ Neue Abrechnung“</strong>.'],
-            ['Quartal und Abteilung', 'Quartal und Abteilung wählen. Dein <strong>Stundensatz</strong> ergibt sich aus deiner Lizenz – die trägt die Abteilungsleitung ein.'],
-            ['Trainingstage', 'Für jeden Trainingstag <strong>Datum, Beginn und Ende</strong> eintragen, die Stunden rechnet das Portal aus. <strong>„+ Trainingstag hinzufügen“</strong> übernimmt Zeiten und Gruppe aus der Zeile davor.'],
+            ['Zeitraum und Abteilung', 'Unter <strong>Zeitraum</strong> das Quartal oder – wenn du monatlich abrechnest – den Monat wählen, dazu die Abteilung. Dein <strong>Stundensatz</strong> ergibt sich aus deiner Lizenz – die trägt die Abteilungsleitung ein.'],
+            ['Trainingstage', 'Das Portal listet alle Tage des Zeitraums auf. Trag bei jedem Trainingstag einfach die <strong>Stunden</strong> ein (halbe Stunden als 1,5), leere Tage zählen nicht. Mit den Knöpfen <strong>Mo – So</strong> blendest du Wochentage aus, an denen du kein Training hast. Die Gruppe trägst du einmal für alle Tage ein.'],
             ['Mehrere Lizenzen?', 'Sind bei dir mehrere Lizenzen hinterlegt, wählst du <strong>pro Trainingstag</strong>, welche gilt – der passende Stundensatz wird automatisch genommen.'],
             ['Fahrtkosten (optional)', 'Haken bei <strong>„Fahrtkosten abrechnen“</strong>, Anzahl der Tage und einfache Strecke in km eintragen. Erstattet werden 0,30 € je km, wenn der Weg mehr als 10 km beträgt.'],
             ['Unterschreiben und einreichen', 'Mit Finger oder Maus unterschreiben (oder <strong>„Foto hochladen“</strong> mit einem Foto deiner Unterschrift), Angaben bestätigen und <strong>„Abrechnung einreichen“</strong>.'],
