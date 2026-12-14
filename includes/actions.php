@@ -905,7 +905,9 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
-        $daten['minijob']    = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab
+    }
+    if (tsvp_post('minijob_feld')) {
+        $daten['minijob'] = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab (auch Vorstand)
     }
     // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis) – Pflicht, außer bei Funktionskonten
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));

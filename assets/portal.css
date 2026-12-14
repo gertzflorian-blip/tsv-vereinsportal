@@ -1863,3 +1863,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 640px) {
     .tsvp .tsvp-abspeichern { flex-direction: column; align-items: stretch; }
 }
+/* Personen-Formular: Haken Minijobber unter „Zugang & Rolle“, bündig mit den Feldern */
+.tsvp .tsvp-form--person .tsvp-person-minijob { margin: 0 0 0 calc(200px + 1rem); }
+@media (max-width: 640px) { .tsvp .tsvp-form--person .tsvp-person-minijob { margin-left: 0; } }

@@ -1767,7 +1767,7 @@ function tsvp_view_personen($u)
                     <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
-                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob) && ($r->rolle ?? '') !== 'vorstand') : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
+                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
@@ -1954,6 +1954,8 @@ function tsvp_view_person_form($u, $id)
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>
             <?php endif; ?>
         </div>
+        <input type="hidden" name="minijob_feld" value="1">
+        <label class="tsvp-check tsvp-person-minijob"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?>> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
         </div>
         <?php tsvp_person_angaben_felder($p); ?>
         <div class="tsvp-person-fz">
@@ -1995,7 +1997,6 @@ function tsvp_view_person_form($u, $id)
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-weitere-neu>+ weitere Lizenz</button>
             <input type="hidden" name="rechnet_ab_feld" value="1">
             <label class="tsvp-check tsvp-rechnet-ab"><input type="checkbox" name="rechnet_ab" value="1"<?php checked((int) ($p->rechnet_ab ?? 1), 1); ?>> Rechnet Stunden ab <small class="tsvp-muted">– ohne Haken erscheint die Person nicht bei „Wer fehlt noch?“ und bekommt keine Erinnerung</small></label>
-            <label class="tsvp-check tsvp-rechnet-ab"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?>> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
             <?php tsvp_view_lizenz_nachweise($u, $p, false, true); ?>
         </div>
         <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>
