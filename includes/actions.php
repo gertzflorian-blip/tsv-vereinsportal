@@ -281,6 +281,13 @@ function tsvp_action_abrechnung_speichern($u)
     }
     $liste = $mini ? [] : tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin (nicht beim Minijob)
     $mehrere = count($liste) > 1;
+    // Gruppen aus dem Hallenplan: je Zeile die Gruppe – Name und Satz kommen von dort
+    $grs = (array) tsvp_post('gruppe', []);
+    $gruppen_u = ($grs && function_exists('tsvp_gruppen_aufgeloest'))
+        ? array_values(array_filter(tsvp_gruppen_aufgeloest($u), function ($g) { return empty($g['fehlt']); })) : [];
+    if ($gruppen_u && !$mini) {
+        $mehrere = true;   // Satz und Lizenz je Eintrag speichern
+    }
     $pos   = [];
     $summe = 0.0;
     $verguetung = 0.0;
@@ -318,13 +325,28 @@ function tsvp_action_abrechnung_speichern($u)
         if ($d < $von_q || $d > $bis_q) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'monat_passt']);
         }
+        $grp = null;
+        if ($gruppen_u && isset($grs[$i]) && $grs[$i] !== '') {
+            $grp = $gruppen_u[(int) $grs[$i]] ?? null;
+            if (!$grp) {
+                tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
+            }
+            $txt = $grp['name'];
+        }
         $eintrag = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
+        if ($grp) {
+            $eintrag['gruppe'] = $grp['name'];
+        }
         if ($mini) {
             // Wann der Tag erfasst wurde (erstes Zwischenspeichern oder Einreichen) – Nachweis der 7-Tage-Frist
-            $eintrag['erfasst'] = $erfasst_alt[$d] ?? current_time('Y-m-d');
+            $eintrag['erfasst'] = $erfasst_alt[$d . ($grp ? '|' . (int) $grs[$i] : '')] ?? ($erfasst_alt[$d] ?? current_time('Y-m-d'));
         }
         $satz_i  = $satz;
-        if ($mehrere) {
+        if ($grp && !$mini) {
+            list($satz_i, $lz_label) = tsvp_gruppe_satz($u, $grp['lz']);
+            $eintrag['lizenz'] = $lz_label;
+            $eintrag['satz']   = $satz_i;
+        } elseif ($mehrere && !$grp) {
             $q = $liste[(int) ($quals[$i] ?? 0)] ?? $liste[0];
             $satz_i = (float) $q[2];
             $eintrag['lizenz'] = $q[1];
@@ -931,6 +953,21 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
+    }
+    if (tsvp_post('gruppen_feld') && function_exists('tsvp_hallen_tsv_gruppen')) {
+        // Gruppen aus dem Hallenplan (Lizenz je Gruppe nur bei mehreren Lizenzen)
+        $alle_gr = tsvp_hallen_tsv_gruppen();
+        $alt_gr  = $alt ? array_column(tsvp_person_gruppen($alt), 'b') : [];
+        $lzs     = (array) tsvp_post('gruppe_lz', []);
+        $gruppen = [];
+        foreach ((array) tsvp_post('gruppe_b', []) as $i => $gb) {
+            $gb = sanitize_text_field($gb);
+            if ($gb === '' || isset($gruppen[$gb]) || (!isset($alle_gr[$gb]) && !in_array($gb, $alt_gr, true))) {
+                continue;
+            }
+            $gruppen[$gb] = ['b' => $gb, 'lz' => sanitize_key($lzs[$i] ?? '')];
+        }
+        $daten['gruppen'] = $gruppen ? wp_json_encode(array_values($gruppen)) : null;
     }
     if (tsvp_post('minijob_feld')) {
         $daten['minijob'] = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab (auch Vorstand)

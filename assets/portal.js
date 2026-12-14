@@ -23,16 +23,22 @@
             var km = parseFloat(form.getAttribute('data-km')) || 0;
             var h = 0, tage = 0;
             var verg = 0;
-            form.querySelectorAll('[data-row]').forEach(function (r) {
+            var tageMit = {};
+            form.querySelectorAll(form.querySelector('[data-tage]') ? '[data-zelle]' : '[data-row]').forEach(function (r) {
                 var feldStd = r.querySelector('[data-tag-std]');
                 var std = feldStd ? zahl(feldStd.value) : stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
                 if (std < 0 || std > 12) std = 0;
-                if (feldStd) r.classList.toggle('tsvp-abtag--aktiv', std > 0);
                 var out = r.querySelector('[data-std]');
                 if (out) out.textContent = std ? std.toLocaleString('de-DE') : '–';
                 var q = r.querySelector('[data-qual]');
-                var s = q ? (parseFloat(q.options[q.selectedIndex].getAttribute('data-satz')) || 0) : satz;
-                if (std) { h += std; tage++; verg += std * s; }
+                var s = r.hasAttribute('data-satz') ? (parseFloat(r.getAttribute('data-satz')) || 0)
+                    : (q ? (parseFloat(q.options[q.selectedIndex].getAttribute('data-satz')) || 0) : satz);
+                if (std) {
+                    h += std; verg += std * s;
+                    var dt = r.querySelector('[data-tag-datum]');
+                    var key = dt ? dt.value : String(Math.random());
+                    if (!tageMit[key]) { tageMit[key] = true; tage++; }   // Fahrtkosten: Tage, nicht Gruppen
+                }
             });
             var fahrt = 0;
             var an = form.querySelector('[data-fahrt]');
@@ -95,6 +101,22 @@
     var WTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     var MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     function zwei(n) { return (n < 10 ? '0' : '') + n; }
+    function kalender(form) {
+        if (form._tsvpKal === undefined) {
+            try { form._tsvpKal = JSON.parse(form.getAttribute('data-kalender') || 'null'); } catch (err) { form._tsvpKal = null; }
+        }
+        return form._tsvpKal || { gruppen: [], sperrungen: [], absagen: [], feiertage: {}, ferien: [], heute: '' };
+    }
+    function zellKey(z) {
+        var g = z.querySelector('[data-tag-gruppe]');
+        return z.querySelector('[data-tag-datum]').value + (g ? '|' + g.value : '');
+    }
+    function ferienName(kal, ymd) {
+        for (var i = 0; i < (kal.ferien || []).length; i++) {
+            if (ymd >= kal.ferien[i][0] && ymd <= kal.ferien[i][1]) return kal.ferien[i][2];
+        }
+        return '';
+    }
     function baueTage(form) {
         var box = form.querySelector('[data-tage]');
         var vorlage = form.querySelector('template[data-tag-vorlage]');
@@ -108,17 +130,37 @@
                 var erster = Object.keys(form._tsvpTage).sort()[0];
                 var mo = ew.monat || (erster ? erster.substr(5, 2) : '');
                 if (mo) form.querySelector('[data-abmonat]').value = mo;
+                // Monate aus dem Entwurf nicht erneut vorausfüllen
+                form._tsvpVoll = {};
+                Object.keys(form._tsvpTage).forEach(function (k) { form._tsvpVoll[k.substr(0, 7)] = true; });
             } catch (err) { form._tsvpTage = {}; }
         }
         var jahr = parseInt(form.querySelector('[data-abjahr]').value, 10);
         if (!box || !vorlage || !jahr) return;
+        var kal = kalender(form), G = kal.gruppen || [], mini = form.hasAttribute('data-minijob');
         // Eingaben merken (auch über einen Jahreswechsel hinweg)
         var merk = form._tsvpTage || (form._tsvpTage = {});
-        box.querySelectorAll('[data-row]').forEach(function (r) {
-            var q = r.querySelector('[data-qual]'), tv = r.querySelector('[data-tag-von]'), tb = r.querySelector('[data-tag-bis]');
-            merk[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null, von: tv ? tv.value : '', bis: tb ? tb.value : '' };
+        box.querySelectorAll('[data-zelle]').forEach(function (z) {
+            var q = z.querySelector('[data-qual]'), tv = z.querySelector('[data-tag-von]'), tb = z.querySelector('[data-tag-bis]');
+            merk[zellKey(z)] = { std: z.querySelector('[data-tag-std]').value, qual: q ? q.value : null, von: tv ? tv.value : '', bis: tb ? tb.value : '' };
         });
         box.innerHTML = '';
+        // Mit Gruppen: zuerst nur die Wochentage der Gruppen anzeigen
+        if (G.length && !form._tsvpWt) {
+            form._tsvpWt = true;
+            var wts = {};
+            G.forEach(function (g) { if (g.tag >= 0) wts[(g.tag + 1) % 7] = true; });
+            if (Object.keys(wts).length) form.querySelectorAll('[data-wtag]').forEach(function (c) { c.checked = !!wts[c.value]; });
+        }
+        var spalten = G.length ? G.map(function (g, i) { return i; }) : [''];
+        var kopf = '';
+        if (G.length || mini) {
+            kopf = '<div class="tsvp-abtag tsvp-abtag--spalten"><span class="tsvp-abtag__datum">Tag</span>' + spalten.map(function (g) {
+                var name = g === '' ? '' : '<b>' + String(G[g].name).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</b>';
+                return mini ? '<span class="tsvp-abzelle tsvp-abzelle--zeit">' + (name ? name : '') + '<span>Beginn</span><span>Ende</span><span>Dauer</span></span>'
+                    : '<span class="tsvp-abzelle">' + name + '</span>';
+            }).join('') + '</div>';
+        }
         var d = new Date(Date.UTC(jahr, 0, 1)), monat = -1, gruppe = null;
         while (d.getUTCFullYear() === jahr) {
             if (d.getUTCMonth() !== monat) {
@@ -126,30 +168,101 @@
                 gruppe = document.createElement('div');
                 gruppe.className = 'tsvp-abtage__monat';
                 gruppe.setAttribute('data-monat', zwei(monat + 1));
-                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small></div>' +
-                    (form.hasAttribute('data-minijob') ? '<div class="tsvp-abtag tsvp-abtag--spalten"><span>Tag</span><span>Beginn</span><span>Ende</span><span>Dauer</span></div>' : '');
+                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small>' +
+                    '<button type="button" class="tsvp-linkbtn" data-monat-leeren>Monat leeren</button></div>' + kopf;
                 box.appendChild(gruppe);
             }
             var ymd = jahr + '-' + zwei(monat + 1) + '-' + zwei(d.getUTCDate());
-            var row = vorlage.content.firstElementChild.cloneNode(true);
             var wd = d.getUTCDay();
+            var row = document.createElement('div');
+            row.className = 'tsvp-abtag' + (wd === 0 || wd === 6 ? ' tsvp-abtag--we' : '');
+            row.setAttribute('data-row', '');
             row.setAttribute('data-wd', wd);
-            if (wd === 0 || wd === 6) row.classList.add('tsvp-abtag--we');
-            row.querySelector('[data-tag-text]').innerHTML = '<b>' + WTAG[wd] + '</b> ' + zwei(d.getUTCDate()) + '.' + zwei(monat + 1) + '.';
-            row.querySelector('[data-tag-datum]').value = ymd;
-            if (merk[ymd]) {
-                row.querySelector('[data-tag-std]').value = merk[ymd].std;
-                var rv = row.querySelector('[data-tag-von]'), rb = row.querySelector('[data-tag-bis]');
-                if (rv && merk[ymd].von) rv.value = merk[ymd].von;
-                if (rb && merk[ymd].bis) rb.value = merk[ymd].bis;
-                var q2 = row.querySelector('[data-qual]');
-                if (q2 && merk[ymd].qual !== null) q2.value = merk[ymd].qual;
-            }
+            row.setAttribute('data-datum', ymd);
+            var hinweis = '';
+            if (kal.feiertage && kal.feiertage[ymd]) hinweis += '<span class="tsvp-abhinweis tsvp-abhinweis--feiertag" title="' + kal.feiertage[ymd] + '">Feiertag</span>';
+            var fn = ferienName(kal, ymd);
+            if (fn) hinweis += '<span class="tsvp-abhinweis" title="' + fn + '">Ferien</span>';
+            row.innerHTML = '<span class="tsvp-abtag__datum"><b>' + WTAG[wd] + '</b> ' + zwei(d.getUTCDate()) + '.' + zwei(monat + 1) + '.' + (hinweis ? '<span class="tsvp-abtag__hinweise">' + hinweis + '</span>' : '') + '</span>';
+            spalten.forEach(function (g) {
+                var z = vorlage.content.firstElementChild.cloneNode(true);
+                z.querySelector('[data-tag-datum]').value = ymd;
+                var gf = z.querySelector('[data-tag-gruppe]');
+                if (gf) gf.value = g;
+                if (g !== '') {
+                    z.setAttribute('data-g', g);
+                    z.setAttribute('data-satz', G[g].satz || 0);
+                    z.querySelector('[data-zelle-name]').textContent = G[g].name;
+                }
+                var m = merk[ymd + (g === '' ? '' : '|' + g)];
+                if (m) {
+                    z.querySelector('[data-tag-std]').value = m.std || '';
+                    var rv = z.querySelector('[data-tag-von]'), rb = z.querySelector('[data-tag-bis]'), q2 = z.querySelector('[data-qual]');
+                    if (rv && m.von) rv.value = m.von;
+                    if (rb && m.bis) rb.value = m.bis;
+                    if (q2 && m.qual !== null && m.qual !== undefined) q2.value = m.qual;
+                }
+                row.appendChild(z);
+            });
             gruppe.appendChild(row);
             d.setUTCDate(d.getUTCDate() + 1);
         }
+        vorfuellen(form);
         filtereTage(form);
     }
+
+    /* Aus dem Hallenplan vorausfüllen: gewählter Monat, nur vergangene Tage, einmal je Monat */
+    function vorfuellen(form) {
+        var kal = kalender(form), G = kal.gruppen || [];
+        if (!G.length) return;
+        var jahr = form.querySelector('[data-abjahr]').value, mon = form.querySelector('[data-abmonat]').value;
+        var ym = jahr + '-' + mon;
+        form._tsvpVoll = form._tsvpVoll || {};
+        if (form._tsvpVoll[ym]) return;
+        form._tsvpVoll[ym] = true;
+        var g = form.querySelector('.tsvp-abtage__monat[data-monat="' + mon + '"]');
+        if (!g) return;
+        var schon = false;
+        g.querySelectorAll('[data-tag-std]').forEach(function (i) { if (zahl(i.value)) schon = true; });
+        if (schon) return;
+        var mini = form.hasAttribute('data-minijob');
+        var min = function (t) { var p = String(t || '0:00').split(':'); return parseInt(p[0], 10) * 60 + (parseInt(p[1], 10) || 0); };
+        g.querySelectorAll('[data-row]').forEach(function (r) {
+            var ymd = r.getAttribute('data-datum');
+            if (kal.heute && ymd > kal.heute) return;
+            var hallenTag = (parseInt(r.getAttribute('data-wd'), 10) + 6) % 7;
+            r.querySelectorAll('[data-zelle][data-g]').forEach(function (z) {
+                var gr = G[parseInt(z.getAttribute('data-g'), 10)];
+                if (!gr || gr.tag !== hallenTag || !gr.von || !gr.bis) return;
+                if (gr.saison) {
+                    var sp = gr.saison.split('/'), md = ymd.substr(5);
+                    var drin = sp[0] <= sp[1] ? (md >= sp[0] && md <= sp[1]) : (md >= sp[0] || md <= sp[1]);
+                    if (!drin) return;
+                }
+                var weg = '';
+                (kal.absagen || []).forEach(function (x) { if (x.belegung === gr.id && x.datum === ymd) weg = 'Abgesagt'; });
+                (kal.sperrungen || []).forEach(function (s) {
+                    if (weg || s.orte.indexOf(gr.ort) < 0 || ymd < s.von || ymd > (s.bis || s.von)) return;
+                    var a = min(gr.von), e = min(gr.bis), sv = s.zeitVon ? min(s.zeitVon) : 0, sb = s.zeitBis ? min(s.zeitBis) : 1440;
+                    var teileOk = !gr.teile.length || !s.teile.length || s.orte.length > 1 || gr.teile.some(function (t) { return s.teile.indexOf(t) >= 0; });
+                    if (a < sb && e > sv && teileOk) weg = 'Halle gesperrt' + (s.grund ? ': ' + s.grund : '');
+                });
+                if (weg) {
+                    z.classList.add('tsvp-abzelle--weg');
+                    z.title = weg;
+                    return;
+                }
+                var dauer = stundenAus(gr.von, gr.bis);
+                if (mini) {
+                    z.querySelector('[data-tag-von]').value = gr.von;
+                    z.querySelector('[data-tag-bis]').value = gr.bis;
+                }
+                z.querySelector('[data-tag-std]').value = dauer ? dauer.toLocaleString('de-DE') : '';
+            });
+        });
+        form.dataset.dirty = '1';
+    }
+
     function filtereTage(form) {
         var box = form.querySelector('[data-tage]');
         if (!box) return;
@@ -161,9 +274,15 @@
         box.querySelectorAll('.tsvp-abtage__monat').forEach(function (g) {
             var summe = 0;
             g.querySelectorAll('[data-row]').forEach(function (r) {
-                var h = zahl(r.querySelector('[data-tag-std]').value);
+                var h = 0;
+                r.querySelectorAll('[data-zelle]').forEach(function (z) {
+                    var x = zahl(z.querySelector('[data-tag-std]').value);
+                    z.classList.toggle('tsvp-abzelle--aktiv', x > 0);
+                    if (x > 0 && x <= 12) h += x;
+                });
+                r.classList.toggle('tsvp-abtag--aktiv', h > 0);
                 r.hidden = !an[r.getAttribute('data-wd')] && !h;
-                if (h > 0 && h <= 12) summe += h;
+                summe += h;
             });
             var m = g.getAttribute('data-monat');
             g.hidden = m !== sel.value;
@@ -302,6 +421,16 @@
             return;
         }
 
+        var leeren = t.closest('[data-monat-leeren]');
+        if (leeren) {
+            var lf = leeren.closest('form');
+            leeren.closest('.tsvp-abtage__monat').querySelectorAll('[data-zelle] input:not([type=hidden])').forEach(function (i) { i.value = ''; });
+            lf.dataset.dirty = '1';
+            filtereTage(lf);
+            updateSumme(lf);
+            return;
+        }
+
         var rm = t.closest('[data-remove]');
         if (rm) {
             var f = rm.closest('form');
@@ -371,7 +500,7 @@
         if (abf && !e.target.matches('[data-abmonat], [data-abjahr], [data-wtag]')) abf.dataset.dirty = '1';
         if (e.target.hasAttribute('data-tag-von') || e.target.hasAttribute('data-tag-bis')) {
             // Minijob: Dauer aus Beginn und Ende
-            var zr = e.target.closest('[data-row]');
+            var zr = e.target.closest('[data-zelle]');
             var dauer = stundenAus(zr.querySelector('[data-tag-von]').value, zr.querySelector('[data-tag-bis]').value);
             zr.querySelector('[data-tag-std]').value = dauer ? dauer.toLocaleString('de-DE') : '';
             filtereTage(e.target.closest('form'));
@@ -382,6 +511,7 @@
 
     root.addEventListener('change', function (e) {
         if (e.target.hasAttribute('data-quartal') || e.target.hasAttribute('data-abjahr')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
+        if (e.target.hasAttribute('data-abmonat')) { vorfuellen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
         if (e.target.hasAttribute('data-wtag') || e.target.hasAttribute('data-abmonat')) filtereTage(e.target.closest('form'));
         if (e.target.hasAttribute('data-minijob-haken')) {
             var ms = e.target.closest('form').querySelector('[data-minijob-satz]');
@@ -444,9 +574,9 @@
         if (form.dataset.sent) { e.preventDefault(); return; }
         if (form.hasAttribute('data-tsvp-abrechnung') && form.querySelector('[data-tage]')) {
             // Nur Tage mit Stunden mitschicken (spart über 700 leere Felder)
-            form.querySelectorAll('[data-tage] [data-row]').forEach(function (r) {
-                var leer = !zahl(r.querySelector('[data-tag-std]').value);
-                r.querySelectorAll('input, select').forEach(function (i) { i.disabled = leer; });
+            form.querySelectorAll('[data-tage] [data-zelle]').forEach(function (z) {
+                var leer = !zahl(z.querySelector('[data-tag-std]').value);
+                z.querySelectorAll('input, select').forEach(function (i) { i.disabled = leer; });
             });
             var ej = form.querySelector('[data-entwurf-jahr]'), em = form.querySelector('[data-entwurf-monat]');
             if (ej) ej.value = form.querySelector('[data-abjahr]').value;
@@ -686,6 +816,19 @@
         }
         var weg = e.target.closest('[data-weitere-weg]');
         if (weg) weg.closest('[data-weitere-zeile]').remove();
+        // Gruppen aus dem Hallenplan: Zeilen hinzufügen / entfernen
+        var gneu = e.target.closest('[data-pgruppe-neu]');
+        if (gneu) {
+            var gbox = gneu.closest('[data-pgruppen]');
+            var gv = gbox.querySelector('[data-pgruppe][data-vorlage]');
+            var gz = gv.cloneNode(true);
+            gz.removeAttribute('data-vorlage'); gz.hidden = false;
+            gz.querySelectorAll('select, input').forEach(function (i) { i.disabled = false; if (i.tagName === 'SELECT') i.selectedIndex = 0; });
+            gbox.querySelector('[data-pgruppen-zeilen]').insertBefore(gz, gv);
+            gz.querySelector('select').focus();
+        }
+        var gweg = e.target.closest('[data-pgruppe-weg]');
+        if (gweg) gweg.closest('[data-pgruppe]').remove();
     });
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“

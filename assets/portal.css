@@ -1893,3 +1893,57 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtage--zeit [data-tag-bis] { grid-column: 2; grid-row: 2; }
     .tsvp .tsvp-abtag--spalten { display: none; }
 }
+
+/* Abrechnung – Tagesliste mit Zellen (eine je Gruppe), ersetzt das frühere Raster */
+.tsvp .tsvp-abtag,
+.tsvp .tsvp-abtage--qual .tsvp-abtag,
+.tsvp .tsvp-abtage--zeit .tsvp-abtag { display: flex; align-items: center; gap: 12px; }
+.tsvp .tsvp-abtag__datum { flex: 0 0 150px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.tsvp .tsvp-abtag__hinweise { display: inline-flex; gap: 4px; }
+.tsvp .tsvp-abhinweis { font-size: .68rem; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 999px; background: #e8f0fc; color: #2b5ba5; cursor: help; }
+.tsvp .tsvp-abhinweis--feiertag { background: #fdecea; color: #a12a1c; }
+.tsvp .tsvp-abzelle { flex: 0 0 130px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tsvp .tsvp-abzelle__name { display: none; }
+.tsvp .tsvp-abtage--qual .tsvp-abzelle { flex: 1 1 auto; }
+.tsvp .tsvp-abtage--qual .tsvp-abzelle select { flex: 1 1 auto; min-width: 0; margin: 0; }
+.tsvp .tsvp-abzelle--zeit { flex: 0 0 auto; display: grid; grid-template-columns: 110px 110px 100px; gap: 8px; align-items: center; }
+.tsvp .tsvp-abtage--zeit [data-tag-von], .tsvp .tsvp-abtage--zeit [data-tag-bis],
+.tsvp .tsvp-abtage--zeit .tsvp-abtag__std { grid-column: auto; grid-row: auto; }
+.tsvp .tsvp-abtag--spalten .tsvp-abzelle { font-size: .78rem; font-weight: 600; color: #5b6b7f; }
+.tsvp .tsvp-abtag--spalten .tsvp-abzelle b { color: #173a6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsvp .tsvp-abtag--spalten .tsvp-abzelle--zeit b { grid-column: 1 / -1; }
+.tsvp .tsvp-abtage--gruppen .tsvp-abtag--spalten .tsvp-abzelle:not(.tsvp-abzelle--zeit) b { display: block; width: 100%; }
+.tsvp .tsvp-abzelle--weg input:not([type=hidden]) { background: repeating-linear-gradient(135deg, #f6f7f9 0 6px, #eceff3 6px 12px); }
+.tsvp .tsvp-abzelle--weg { cursor: help; }
+.tsvp .tsvp-abtage__kopf { gap: 12px; }
+.tsvp .tsvp-abtage__kopf small { margin-left: auto; }
+.tsvp .tsvp-abtage__kopf .tsvp-linkbtn { font-size: .78rem; font-weight: 500; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-abtag,
+    .tsvp .tsvp-abtage--qual .tsvp-abtag,
+    .tsvp .tsvp-abtage--zeit .tsvp-abtag { flex-wrap: wrap; row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abtag__datum,
+    .tsvp .tsvp-abtage--zeit .tsvp-abtag__datum,
+    .tsvp .tsvp-abtage--qual .tsvp-abtag__datum { flex: 1 1 100%; }
+    .tsvp .tsvp-abtag__datum { flex: 1 1 auto; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle { flex: 1 1 40%; flex-direction: column; align-items: stretch; gap: 3px; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle__name { display: block; font-size: .72rem; color: #5b6b7f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsvp .tsvp-abzelle--zeit { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 76px; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle--zeit .tsvp-abzelle__name { grid-column: 1 / -1; }
+    .tsvp .tsvp-abtag--spalten { display: none; }
+}
+@media (max-width: 640px) {
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle:not(.tsvp-abzelle--zeit) { flex: 1 1 0; min-width: 0; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle .tsvp-abtag__std { justify-content: flex-start; width: 100%; min-width: 0; }
+    .tsvp .tsvp-abtage--gruppen .tsvp-abzelle .tsvp-abtag__std input { flex: 1 1 0; width: 100%; min-width: 0; }
+}
+/* Personen-Formular: Gruppen aus dem Hallenplan */
+.tsvp .tsvp-pgruppen__zeile { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; align-items: center; margin: 0 0 8px; }
+.tsvp .tsvp-pgruppen__zeile--liz { grid-template-columns: minmax(0, 1fr) minmax(0, 240px) 36px; }
+.tsvp .tsvp-pgruppen__zeile[hidden] { display: none; }
+.tsvp .tsvp-pgruppen__zeile select { margin: 0; min-width: 0; width: 100%; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-pgruppen__zeile--liz { grid-template-columns: minmax(0, 1fr) 36px; }
+    .tsvp .tsvp-pgruppen__zeile--liz select[name="gruppe_lz[]"] { grid-column: 1; grid-row: 2; }
+    .tsvp .tsvp-pgruppen__zeile--liz .tsvp-iconbtn { grid-column: 2; grid-row: 1; }
+}

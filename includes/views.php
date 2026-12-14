@@ -901,7 +901,11 @@ function tsvp_view_abrechnung_form($u)
     $satz   = $nur_minijob ? 0.0 : ($mini ? (float) ($u->minijob_satz ?? 0) : (float) $u->stundensatz);
     $lizenz = $mini ? 'Minijob' : tsvp_lizenz_label($u->lizenz ?? '');
     $quals  = $mini ? [] : tsvp_person_lizenzen($u);
-    $mehrere = count($quals) > 1;
+    // Gruppen aus dem Hallenplan: je Gruppe eine Spalte, Stundensatz je Gruppe (Lizenz der Person)
+    $gruppen = function_exists('tsvp_gruppen_aufgeloest') ? array_values(array_filter(tsvp_gruppen_aufgeloest($u), function ($g) { return empty($g['fehlt']); })) : [];
+    $mit_gruppen = (bool) $gruppen;
+    $kalender = function_exists('tsvp_abr_kalender_daten') ? tsvp_abr_kalender_daten($u, $gruppen) : null;
+    $mehrere = !$mit_gruppen && count($quals) > 1;
     $qual_select = '';
     if ($mehrere) {
         foreach ($quals as $i => $q) {
@@ -923,12 +927,16 @@ function tsvp_view_abrechnung_form($u)
     if ($entwurf) : ?>
         <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
     <?php endif; ?>
-    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob data-grenzen="' . esc_attr(wp_json_encode(['2026' => tsvp_minijob_werte(2026), '2027' => tsvp_minijob_werte(2027)])) . '"' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
+    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob data-grenzen="' . esc_attr(wp_json_encode(['2026' => tsvp_minijob_werte(2026), '2027' => tsvp_minijob_werte(2027)])) . '"' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>"<?php echo $kalender ? ' data-kalender="' . esc_attr(wp_json_encode($kalender)) . '"' : ''; ?>>
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
-            <?php $j_jetzt = (int) current_time('Y'); $m_jetzt = (int) current_time('n'); ?>
+            <?php // Vorauswahl: der Vormonat (abgerechnet wird meist nach Monatsende)
+            $j_jetzt = (int) current_time('Y');
+            $vm = strtotime('first day of last month', strtotime(current_time('Y-m-d') . ' 12:00:00'));
+            $m_jetzt = (int) date('n', $vm);
+            $j_wahl  = (int) date('Y', $vm); ?>
             <label>Jahr<select data-abjahr>
-                <?php foreach ([$j_jetzt, $j_jetzt - 1] as $j) : ?><option value="<?php echo (int) $j; ?>"><?php echo (int) $j; ?></option><?php endforeach; ?>
+                <?php foreach ([$j_jetzt, $j_jetzt - 1] as $j) : ?><option value="<?php echo (int) $j; ?>"<?php selected($j, $j_wahl); ?>><?php echo (int) $j; ?></option><?php endforeach; ?>
             </select></label>
             <label>Monat<select data-abmonat aria-label="Monat">
                 <?php foreach (['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as $mi => $mn) : ?><option value="<?php echo sprintf('%02d', $mi + 1); ?>" data-name="<?php echo esc_attr($mn); ?>"<?php selected($mi + 1, $m_jetzt); ?>><?php echo esc_html($mn); ?></option><?php endforeach; ?>
@@ -938,7 +946,9 @@ function tsvp_view_abrechnung_form($u)
             <?php elseif (tsvp_abteilungen()) : ?>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options((int) ($entwurf['abteilung_id'] ?? 0)); ?></select></label>
             <?php endif; ?>
-            <?php if ($mehrere) : ?>
+            <?php if ($mit_gruppen && !$mini) : ?>
+                <div class="tsvp-field"><span>Deine Gruppen</span><strong><?php echo count($gruppen); ?> <?php echo count($gruppen) === 1 ? 'Gruppe' : 'Gruppen'; ?></strong><small class="tsvp-muted"><?php echo esc_html(implode(' · ', array_map(function ($g) use ($u) { return $g['name'] . ' ' . tsvp_money(tsvp_gruppe_satz($u, $g['lz'])[0]); }, $gruppen))); ?></small></div>
+            <?php elseif ($mehrere) : ?>
                 <div class="tsvp-field"><span>Deine Stundensätze</span><strong><?php echo count($quals); ?> Lizenzen</strong><small class="tsvp-muted">pro Trainingstag auswählen</small></div>
             <?php else : ?>
                 <div class="tsvp-field"><span>Dein Stundensatz</span><strong><?php echo esc_html(tsvp_money($satz)); ?></strong><?php if ($lizenz) : ?><small class="tsvp-muted"><?php echo esc_html($lizenz); ?></small><?php endif; ?></div>
@@ -946,7 +956,11 @@ function tsvp_view_abrechnung_form($u)
         </div>
 
         <h3 class="tsvp-sec">Trainingstage</h3>
-        <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen" value="<?php echo esc_attr($entwurf['taetigkeit'] ?? ''); ?>"></label>
+        <?php if ($mit_gruppen) : ?>
+            <p class="tsvp-muted tsvp-small">Deine Gruppen sind aus dem Hallenplan <strong>vorausgefüllt</strong> (nur vergangene Tage, ohne Hallensperrungen und Absagen). Bitte prüfen: Ausgefallene Tage leeren, abweichende Zeiten ändern.</p>
+        <?php else : ?>
+            <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen" value="<?php echo esc_attr($entwurf['taetigkeit'] ?? ''); ?>"></label>
+        <?php endif; ?>
         <div class="tsvp-wtage" data-wtage role="group" aria-label="Wochentage anzeigen">
             <span class="tsvp-wtage__label">Wochentage anzeigen:</span>
             <?php foreach (['1' => 'Mo', '2' => 'Di', '3' => 'Mi', '4' => 'Do', '5' => 'Fr', '6' => 'Sa', '0' => 'So'] as $wd => $wl) : ?>
@@ -957,7 +971,7 @@ function tsvp_view_abrechnung_form($u)
         <?php if ($mini) : list($mj_lohn, $mj_grenze) = tsvp_minijob_werte(); ?>
             <div class="tsvp-notice tsvp-abminijob">Für Minijobber verlangt das Mindestlohngesetz (§ 17) <strong>Beginn, Ende und Dauer</strong> jedes Arbeitstags – spätestens <strong>7 Tage</strong> nach dem Tag. Trag die Zeiten deshalb zeitnah ein und nutze „Zwischenspeichern“: Das Portal merkt sich, wann jeder Tag erfasst wurde.</div>
         <?php endif; ?>
-        <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?><?php echo $mini ? ' tsvp-abtage--zeit' : ''; ?>" data-tage></div>
+        <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?><?php echo $mini ? ' tsvp-abtage--zeit' : ''; ?><?php echo $mit_gruppen ? ' tsvp-abtage--gruppen' : ''; ?>" data-tage></div>
         <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
         <input type="hidden" name="entwurf_jahr" data-entwurf-jahr>
         <input type="hidden" name="entwurf_monat" data-entwurf-monat>
@@ -966,21 +980,22 @@ function tsvp_view_abrechnung_form($u)
             <span class="tsvp-muted tsvp-small">Speichert alle eingetragenen Monate. Du kannst die Seite dann schließen und später weitermachen – ohne Speichern gehen die Einträge verloren, sobald du die Seite verlässt.</span>
         </div>
         <template data-tag-vorlage>
-            <?php if ($mini) : // Minijob: Beginn und Ende je Tag, die Dauer rechnet das Portal ?>
-            <div class="tsvp-abtag tsvp-abtag--zeit" data-row>
-                <span class="tsvp-abtag__datum" data-tag-text></span>
-                <input type="hidden" name="datum[]" data-tag-datum>
+            <?php $gr_feld = $mit_gruppen ? '<input type="hidden" name="gruppe[]" data-tag-gruppe>' : ''; ?>
+            <?php if ($mini) : // Minijob: Beginn und Ende je Tag (und Gruppe), die Dauer rechnet das Portal ?>
+            <span class="tsvp-abzelle tsvp-abzelle--zeit" data-zelle>
+                <small class="tsvp-abzelle__name" data-zelle-name></small>
+                <input type="hidden" name="datum[]" data-tag-datum><?php echo $gr_feld; // phpcs:ignore ?>
                 <input type="time" name="von[]" aria-label="Beginn" data-tag-von>
                 <input type="time" name="bis[]" aria-label="Ende" data-tag-bis>
                 <span class="tsvp-abtag__std"><input type="text" name="stunden[]" readonly tabindex="-1" placeholder="–" aria-label="Dauer in Stunden" data-tag-std><small>Std.</small></span>
-            </div>
+            </span>
             <?php else : ?>
-            <div class="tsvp-abtag" data-row>
-                <span class="tsvp-abtag__datum" data-tag-text></span>
-                <input type="hidden" name="datum[]" data-tag-datum>
+            <span class="tsvp-abzelle" data-zelle>
+                <small class="tsvp-abzelle__name" data-zelle-name></small>
+                <input type="hidden" name="datum[]" data-tag-datum><?php echo $gr_feld; // phpcs:ignore ?>
                 <span class="tsvp-abtag__std"><input type="text" name="stunden[]" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Stunden" data-tag-std><small>Std.</small></span>
                 <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
-            </div>
+            </span>
             <?php endif; ?>
         </template>
 
@@ -2033,6 +2048,9 @@ function tsvp_view_person_form($u, $id)
             <label class="tsvp-check tsvp-rechnet-ab"><input type="checkbox" name="rechnet_ab" value="1"<?php checked((int) ($p->rechnet_ab ?? 1), 1); ?>> Rechnet Stunden ab <small class="tsvp-muted">– ohne Haken erscheint die Person nicht bei „Wer fehlt noch?“ und bekommt keine Erinnerung</small></label>
             <?php tsvp_view_lizenz_nachweise($u, $p, false, true); ?>
         </div>
+        <?php if (function_exists('tsvp_view_person_gruppen')) {
+            tsvp_view_person_gruppen($p);
+        } ?>
         <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>
             <p class="tsvp-muted tsvp-small">Passwort hat die Person bei der Registrierung selbst festgelegt – eine Einladung ist nicht nötig.</p>
         <?php elseif ($p) : ?>
