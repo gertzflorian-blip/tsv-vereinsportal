@@ -957,7 +957,7 @@ function tsvp_view_abrechnung_form($u)
 
         <h3 class="tsvp-sec">Trainingstage</h3>
         <?php if ($mit_gruppen) : ?>
-            <p class="tsvp-muted tsvp-small">Deine Gruppen sind aus dem Hallenplan <strong>vorausgefüllt</strong> (nur vergangene Tage, ohne Hallensperrungen und Absagen). Bitte prüfen: Ausgefallene Tage leeren, abweichende Zeiten ändern.</p>
+            <p class="tsvp-muted tsvp-small">Für deine Gruppen steht links der <strong>Vorschlag</strong> aus dem Hallenplan (ohne Hallensperrungen und Absagen). Passt er, setz den Haken <strong>„Stimmt“</strong> – sonst trag rechts ein, was <strong>tatsächlich</strong> war. Gezählt werden nur bestätigte oder eingetragene Stunden.</p>
         <?php else : ?>
             <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen" value="<?php echo esc_attr($entwurf['taetigkeit'] ?? ''); ?>"></label>
         <?php endif; ?>
@@ -980,11 +980,14 @@ function tsvp_view_abrechnung_form($u)
             <span class="tsvp-muted tsvp-small">Speichert alle eingetragenen Monate. Du kannst die Seite dann schließen und später weitermachen – ohne Speichern gehen die Einträge verloren, sobald du die Seite verlässt.</span>
         </div>
         <template data-tag-vorlage>
-            <?php $gr_feld = $mit_gruppen ? '<input type="hidden" name="gruppe[]" data-tag-gruppe>' : ''; ?>
+            <?php $gr_feld = $mit_gruppen ? '<input type="hidden" name="gruppe[]" data-tag-gruppe><input type="hidden" name="vorschlag[]" data-tag-vorschlag><input type="hidden" name="ok[]" value="0" data-tag-okfeld>' : '';
+            // Mit Gruppen: Vorschlag aus dem Hallenplan + Haken „Stimmt“, daneben der tatsächliche Wert
+            $vs_feld = $mit_gruppen ? '<span class="tsvp-abvorschlag" data-vorschlag-text>–</span><label class="tsvp-abstimmt is-aus" data-stimmt><input type="checkbox" data-tag-ok><span>Stimmt</span></label>' : ''; ?>
             <?php if ($mini) : // Minijob: Beginn und Ende je Tag (und Gruppe), die Dauer rechnet das Portal ?>
             <span class="tsvp-abzelle tsvp-abzelle--zeit" data-zelle>
                 <small class="tsvp-abzelle__name" data-zelle-name></small>
                 <input type="hidden" name="datum[]" data-tag-datum><?php echo $gr_feld; // phpcs:ignore ?>
+                <?php echo $vs_feld; // phpcs:ignore ?>
                 <input type="time" name="von[]" aria-label="Beginn" data-tag-von>
                 <input type="time" name="bis[]" aria-label="Ende" data-tag-bis>
                 <span class="tsvp-abtag__std"><input type="text" name="stunden[]" readonly tabindex="-1" placeholder="–" aria-label="Dauer in Stunden" data-tag-std><small>Std.</small></span>
@@ -992,7 +995,8 @@ function tsvp_view_abrechnung_form($u)
             <?php else : ?>
             <span class="tsvp-abzelle" data-zelle>
                 <small class="tsvp-abzelle__name" data-zelle-name></small>
-                <input type="hidden" name="datum[]" data-tag-datum><?php echo $gr_feld; // phpcs:ignore ?>
+ <input type="hidden" name="datum[]" data-tag-datum><?php echo $gr_feld; // phpcs:ignore ?>
+                <?php echo $vs_feld; // phpcs:ignore ?>
                 <span class="tsvp-abtag__std"><input type="text" name="stunden[]" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Stunden" data-tag-std><small>Std.</small></span>
                 <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
             </span>
@@ -1067,19 +1071,20 @@ function tsvp_view_abrechnung_detail($u, $id)
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
             <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); });
             $mit_zeit = (bool) array_filter($pos, function ($p) { return !empty($p['von']); }); // neue Abrechnungen: nur Stunden je Tag
-            $mit_erfasst = (bool) array_filter($pos, function ($p) { return !empty($p['erfasst']); }); // Minijob: Tag der Erfassung ?>
-            <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><?php if ($mit_erfasst) : ?><th>Erfasst am</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
+            $mit_erfasst = (bool) array_filter($pos, function ($p) { return !empty($p['erfasst']); }); // Minijob: Tag der Erfassung
+            $mit_vs = (bool) array_filter($pos, function ($p) { return isset($p['vorschlag']); }); // Vorschlag aus dem Hallenplan ?>
+            <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><?php if ($mit_erfasst) : ?><th>Erfasst am</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><?php if ($mit_vs) : ?><th class="num">Vorschlag</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><?php if ($mit_erfasst) : ?><td><?php echo !empty($p['erfasst']) ? esc_html(tsvp_datum($p['erfasst'])) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><?php if ($mit_erfasst) : ?><td><?php echo !empty($p['erfasst']) ? esc_html(tsvp_datum($p['erfasst'])) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><?php if ($mit_vs) : $abw = isset($p['vorschlag']) && abs((float) $p['vorschlag'] - (float) ($p['stunden'] ?? 0)) > 0.001; ?><td class="num tsvp-muted"><?php echo isset($p['vorschlag']) ? esc_html(tsvp_num($p['vorschlag'])) : '–'; ?></td><?php endif; ?><td class="num<?php echo !empty($abw) ? ' tsvp-abweichung' : ''; ?>"<?php echo !empty($abw) ? ' title="Weicht vom Vorschlag aus dem Hallenplan ab"' : ''; ?>><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0) + ($mit_vs ? 1 : 0); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
                 <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
-                    <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
+                    <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0) + ($mit_vs ? 1 : 0); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
                 <?php endif; ?>
-                <tr class="tsvp-table__total"><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
+                <tr class="tsvp-table__total"><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0) + ($mit_vs ? 1 : 0); ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
             </tfoot>
         </table></div>
 

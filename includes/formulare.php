@@ -802,6 +802,7 @@ function tsvp_abr_entwurf_speichern($u)
     $vons  = (array) tsvp_post('von', []);
     $biss  = (array) tsvp_post('bis', []);
     $grs   = (array) tsvp_post('gruppe', []);   // Gruppen aus dem Hallenplan: Schlüssel „Datum|Gruppe“
+    $oks   = (array) tsvp_post('ok', []);       // Haken „Stimmt“ (Vorschlag übernommen)
     $mini  = !empty($u->minijob);
     $alt   = tsvp_abr_entwurf($u->id);
     $tage  = [];
@@ -821,7 +822,7 @@ function tsvp_abr_entwurf_speichern($u)
             continue;
         }
         $key = $d . (isset($grs[$i]) && $grs[$i] !== '' ? '|' . absint($grs[$i]) : '');
-        $tage[$key] = ['std' => str_replace('.', ',', (string) $h), 'qual' => isset($quals[$i]) ? (string) absint($quals[$i]) : null];
+        $tage[$key] = ['std' => str_replace('.', ',', (string) $h), 'qual' => isset($quals[$i]) ? (string) absint($quals[$i]) : null, 'ok' => !empty($oks[$i])];
         if ($mini) {
             // Beginn/Ende und der Tag der ersten Erfassung (Nachweis der 7-Tage-Frist nach § 17 MiLoG)
             $tage[$key] += ['von' => $v, 'bis' => $b, 'erfasst' => $alt['tage'][$key]['erfasst'] ?? current_time('Y-m-d')];

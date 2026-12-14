@@ -287,6 +287,7 @@ function tsvp_action_abrechnung_speichern($u)
     $mehrere = count($liste) > 1;
     // Gruppen aus dem Hallenplan: je Zeile die Gruppe – Name und Satz kommen von dort
     $grs = (array) tsvp_post('gruppe', []);
+    $vss = (array) tsvp_post('vorschlag', []);   // Vorschlag aus dem Hallenplan je Zeile (Stunden)
     $gruppen_u = ($grs && function_exists('tsvp_abr_spalten')) ? tsvp_abr_spalten($u) : [];   // Spalten wie im Formular
     if ($gruppen_u && !$mini) {
         $mehrere = true;   // Satz und Lizenz je Eintrag speichern
@@ -339,6 +340,10 @@ function tsvp_action_abrechnung_speichern($u)
         $eintrag = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
         if ($grp) {
             $eintrag['gruppe'] = $grp['name'];
+            $vs = tsvp_parse_amount($vss[$i] ?? '');
+            if ($vs > 0 && $vs <= 12) {
+                $eintrag['vorschlag'] = $vs;   // zum Vergleich in der Abrechnung (abweichend = tatsächlicher Wert)
+            }
         }
         if ($mini) {
             // Wann der Tag erfasst wurde (erstes Zwischenspeichern oder Einreichen) – Nachweis der 7-Tage-Frist

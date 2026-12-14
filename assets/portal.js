@@ -142,7 +142,8 @@
         var merk = form._tsvpTage || (form._tsvpTage = {});
         box.querySelectorAll('[data-zelle]').forEach(function (z) {
             var q = z.querySelector('[data-qual]'), tv = z.querySelector('[data-tag-von]'), tb = z.querySelector('[data-tag-bis]');
-            merk[zellKey(z)] = { std: z.querySelector('[data-tag-std]').value, qual: q ? q.value : null, von: tv ? tv.value : '', bis: tb ? tb.value : '' };
+            var okb = z.querySelector('[data-tag-ok]');
+            merk[zellKey(z)] = { std: z.querySelector('[data-tag-std]').value, qual: q ? q.value : null, von: tv ? tv.value : '', bis: tb ? tb.value : '', ok: okb ? okb.checked : false };
         });
         box.innerHTML = '';
         // Mit Gruppen: zuerst nur die Wochentage der Gruppen anzeigen
@@ -157,6 +158,10 @@
         if (G.length || mini) {
             kopf = '<div class="tsvp-abtag tsvp-abtag--spalten"><span class="tsvp-abtag__datum">Tag</span>' + spalten.map(function (g) {
                 var name = g === '' ? '' : '<b>' + String(G[g].name).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</b>';
+                if (g !== '') {
+                    return '<span class="tsvp-abzelle tsvp-abzelle--kopf' + (mini ? ' tsvp-abzelle--zeit' : '') + '">' + name + '<span>Vorschlag</span><span></span>' +
+                        (mini ? '<span>Beginn</span><span>Ende</span><span>Dauer</span>' : '<span>Tatsächlich</span>') + '</span>';
+                }
                 return mini ? '<span class="tsvp-abzelle tsvp-abzelle--zeit">' + (name ? name : '') + '<span>Beginn</span><span>Ende</span><span>Dauer</span></span>'
                     : '<span class="tsvp-abzelle">' + name + '</span>';
             }).join('') + '</div>';
@@ -169,6 +174,7 @@
                 gruppe.className = 'tsvp-abtage__monat';
                 gruppe.setAttribute('data-monat', zwei(monat + 1));
                 gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small>' +
+                    (G.length ? '<button type="button" class="tsvp-linkbtn" data-monat-alle>Alle Vorschläge übernehmen</button>' : '') +
                     '<button type="button" class="tsvp-linkbtn" data-monat-leeren>Monat leeren</button></div>' + kopf;
                 box.appendChild(gruppe);
             }
@@ -202,72 +208,81 @@
                     if (rb && m.bis) rb.value = m.bis;
                     if (q2 && m.qual !== null && m.qual !== undefined) q2.value = m.qual;
                 }
+                if (g !== '') vorschlagSetzen(z, G[g], kal, ymd, wd, mini, m && (m.ok === true || m.ok === '1'));
                 row.appendChild(z);
             });
             gruppe.appendChild(row);
             d.setUTCDate(d.getUTCDate() + 1);
         }
-        vorfuellen(form);
         filtereTage(form);
     }
 
-    /* Aus dem Hallenplan vorausfüllen: gewählter Monat, nur vergangene Tage, einmal je Monat */
-    function vorfuellen(form) {
-        var kal = kalender(form), G = kal.gruppen || [];
-        if (!G.length) return;
-        var jahr = form.querySelector('[data-abjahr]').value, mon = form.querySelector('[data-abmonat]').value;
-        var ym = jahr + '-' + mon;
-        form._tsvpVoll = form._tsvpVoll || {};
-        if (form._tsvpVoll[ym]) return;
-        form._tsvpVoll[ym] = true;
-        var g = form.querySelector('.tsvp-abtage__monat[data-monat="' + mon + '"]');
-        if (!g) return;
-        var schon = false;
-        g.querySelectorAll('[data-tag-std]').forEach(function (i) { if (zahl(i.value)) schon = true; });
-        if (schon) return;
-        var mini = form.hasAttribute('data-minijob');
+    /* Vorschlag aus dem Hallenplan für eine Zelle (vergangene Tage, passende Saison, ohne Sperrung/Absage) */
+    function vorschlagFuer(sp, kal, ymd, wd) {
+        if (kal.heute && ymd > kal.heute) return null;
+        var hallenTag = (wd + 6) % 7, md = ymd.substr(5), treffer = null, grund = '';
         var min = function (t) { var p = String(t || '0:00').split(':'); return parseInt(p[0], 10) * 60 + (parseInt(p[1], 10) || 0); };
-        g.querySelectorAll('[data-row]').forEach(function (r) {
-            var ymd = r.getAttribute('data-datum');
-            if (kal.heute && ymd > kal.heute) return;
-            var hallenTag = (parseInt(r.getAttribute('data-wd'), 10) + 6) % 7;
-            r.querySelectorAll('[data-zelle][data-g]').forEach(function (z) {
-                var sp = G[parseInt(z.getAttribute('data-g'), 10)];
-                if (!sp) return;
-                // Passende Zeit der Gruppe an diesem Tag (z. B. Sommer- oder Winterzeit)
-                var md = ymd.substr(5), treffer = null, grund = '';
-                (sp.zeiten || []).forEach(function (gr) {
-                    if (treffer || gr.tag !== hallenTag || !gr.von || !gr.bis) return;
-                    if (gr.saison) {
-                        var sz = gr.saison.split('/');
-                        var drin = sz[0] <= sz[1] ? (md >= sz[0] && md <= sz[1]) : (md >= sz[0] || md <= sz[1]);
-                        if (!drin) return;
-                    }
-                    var weg = '';
-                    (kal.absagen || []).forEach(function (x) { if (x.belegung === gr.id && x.datum === ymd) weg = 'Abgesagt'; });
-                    (kal.sperrungen || []).forEach(function (s) {
-                        if (weg || s.orte.indexOf(gr.ort) < 0 || ymd < s.von || ymd > (s.bis || s.von)) return;
-                        var a = min(gr.von), e = min(gr.bis), sv = s.zeitVon ? min(s.zeitVon) : 0, sb = s.zeitBis ? min(s.zeitBis) : 1440;
-                        var teileOk = !gr.teile.length || !s.teile.length || s.orte.length > 1 || gr.teile.some(function (t) { return s.teile.indexOf(t) >= 0; });
-                        if (a < sb && e > sv && teileOk) weg = 'Halle gesperrt' + (s.grund ? ': ' + s.grund : '');
-                    });
-                    if (weg) { grund = grund || weg; return; }
-                    treffer = gr;
-                });
-                if (!treffer) {
-                    if (grund) { z.classList.add('tsvp-abzelle--weg'); z.title = grund; }
-                    return;
-                }
-                var dauer = stundenAus(treffer.von, treffer.bis);
-                if (mini) {
-                    z.querySelector('[data-tag-von]').value = treffer.von;
-                    z.querySelector('[data-tag-bis]').value = treffer.bis;
-                }
-                z.querySelector('[data-tag-std]').value = dauer ? dauer.toLocaleString('de-DE') : '';
+        (sp.zeiten || []).forEach(function (gr) {
+            if (treffer || gr.tag !== hallenTag || !gr.von || !gr.bis) return;
+            if (gr.saison) {
+                var sz = gr.saison.split('/');
+                var drin = sz[0] <= sz[1] ? (md >= sz[0] && md <= sz[1]) : (md >= sz[0] || md <= sz[1]);
+                if (!drin) return;
+            }
+            var weg = '';
+            (kal.absagen || []).forEach(function (x) { if (x.belegung === gr.id && x.datum === ymd) weg = 'Abgesagt'; });
+            (kal.sperrungen || []).forEach(function (s) {
+                if (weg || s.orte.indexOf(gr.ort) < 0 || ymd < s.von || ymd > (s.bis || s.von)) return;
+                var a = min(gr.von), e = min(gr.bis), sv = s.zeitVon ? min(s.zeitVon) : 0, sb = s.zeitBis ? min(s.zeitBis) : 1440;
+                var teileOk = !gr.teile.length || !s.teile.length || s.orte.length > 1 || gr.teile.some(function (t) { return s.teile.indexOf(t) >= 0; });
+                if (a < sb && e > sv && teileOk) weg = 'Halle gesperrt' + (s.grund ? ': ' + s.grund : '');
             });
+            if (weg) { grund = grund || weg; return; }
+            treffer = gr;
         });
-        form.dataset.dirty = '1';
+        if (treffer) return { von: treffer.von, bis: treffer.bis, dauer: stundenAus(treffer.von, treffer.bis) };
+        return grund ? { weg: grund } : null;
     }
+    function vorschlagSetzen(z, sp, kal, ymd, wd, mini, ok) {
+        var v = vorschlagFuer(sp, kal, ymd, wd);
+        var txt = z.querySelector('[data-vorschlag-text]'), st = z.querySelector('[data-stimmt]'), hv = z.querySelector('[data-tag-vorschlag]');
+        if (!txt) return;
+        if (v && v.weg) {
+            txt.textContent = 'fällt aus';
+            txt.title = v.weg;
+            z.classList.add('tsvp-abzelle--weg');
+            return;
+        }
+        if (!v || !v.dauer) return;
+        z.setAttribute('data-vs-dauer', v.dauer);
+        z.setAttribute('data-vs-von', v.von);
+        z.setAttribute('data-vs-bis', v.bis);
+        txt.textContent = mini ? v.von + '–' + v.bis : v.dauer.toLocaleString('de-DE') + ' Std.';
+        txt.title = v.von + '–' + v.bis + ' Uhr laut Hallenplan';
+        if (hv) hv.value = v.dauer;
+        st.classList.remove('is-aus');
+        if (ok) { st.querySelector('[data-tag-ok]').checked = true; stimmtAnwenden(z, true); }
+    }
+    /* Haken „Stimmt“: Vorschlag übernehmen (Feld gesperrt) – ohne Haken zählt der tatsächliche Wert */
+    function stimmtAnwenden(z, an) {
+        var std = z.querySelector('[data-tag-std]'), tv = z.querySelector('[data-tag-von]'), tb = z.querySelector('[data-tag-bis]'), okf = z.querySelector('[data-tag-okfeld]');
+        var d = parseFloat(z.getAttribute('data-vs-dauer')) || 0;
+        if (an) {
+            if (tv) { tv.value = z.getAttribute('data-vs-von'); tv.readOnly = true; }
+            if (tb) { tb.value = z.getAttribute('data-vs-bis'); tb.readOnly = true; }
+            std.value = d ? d.toLocaleString('de-DE') : '';
+            if (!tv) std.readOnly = true;
+        } else {
+            if (tv) { tv.readOnly = false; tv.value = ''; }
+            if (tb) { tb.readOnly = false; tb.value = ''; }
+            if (!tv) std.readOnly = false;
+            std.value = '';
+        }
+        if (okf) okf.value = an ? '1' : '0';
+        z.classList.toggle('tsvp-abzelle--ok', an);
+    }
+
+    function vorfuellen() { /* ersetzt durch Vorschlag + „Stimmt“ */ }
 
     function filtereTage(form) {
         var box = form.querySelector('[data-tage]');
@@ -425,10 +440,23 @@
             return;
         }
 
+        var alleOk = t.closest('[data-monat-alle]');
+        if (alleOk) {
+            var af = alleOk.closest('form');
+            alleOk.closest('.tsvp-abtage__monat').querySelectorAll('[data-zelle][data-vs-dauer]').forEach(function (z) {
+                var c = z.querySelector('[data-tag-ok]');
+                if (c && !c.checked && !zahl(z.querySelector('[data-tag-std]').value)) { c.checked = true; stimmtAnwenden(z, true); }
+            });
+            af.dataset.dirty = '1';
+            filtereTage(af);
+            updateSumme(af);
+            return;
+        }
         var leeren = t.closest('[data-monat-leeren]');
         if (leeren) {
             var lf = leeren.closest('form');
-            leeren.closest('.tsvp-abtage__monat').querySelectorAll('[data-zelle] input:not([type=hidden])').forEach(function (i) { i.value = ''; });
+            leeren.closest('.tsvp-abtage__monat').querySelectorAll('[data-tag-ok]:checked').forEach(function (c) { c.checked = false; stimmtAnwenden(c.closest('[data-zelle]'), false); });
+            leeren.closest('.tsvp-abtage__monat').querySelectorAll('[data-zelle] input:not([type=hidden]):not([type=checkbox])').forEach(function (i) { i.value = ''; });
             lf.dataset.dirty = '1';
             filtereTage(lf);
             updateSumme(lf);
@@ -517,6 +545,14 @@
         if (e.target.hasAttribute('data-quartal') || e.target.hasAttribute('data-abjahr')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
         if (e.target.hasAttribute('data-abmonat')) { vorfuellen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
         if (e.target.hasAttribute('data-wtag') || e.target.hasAttribute('data-abmonat')) filtereTage(e.target.closest('form'));
+        if (e.target.hasAttribute('data-tag-ok')) {
+            var okForm = e.target.closest('form');
+            stimmtAnwenden(e.target.closest('[data-zelle]'), e.target.checked);
+            if (!e.target.checked) { var f1 = e.target.closest('[data-zelle]').querySelector('[data-tag-von], [data-tag-std]'); if (f1) f1.focus(); }
+            okForm.dataset.dirty = '1';
+            filtereTage(okForm);
+            updateSumme(okForm);
+        }
         if (e.target.hasAttribute('data-minijob-haken')) {
             var ms = e.target.closest('form').querySelector('[data-minijob-satz]');
             if (ms) ms.hidden = !e.target.checked;
