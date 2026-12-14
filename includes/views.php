@@ -113,7 +113,8 @@ function tsvp_notice()
         'keine_rechte'      => ['err', 'Dafür fehlen dir die Rechte.'],
         'pflicht'           => ['err', 'Bitte fülle alle Pflichtfelder aus.'],
         'positionen'        => ['err', 'Bitte trag bei mindestens einem Trainingstag die Stunden ein (höchstens 12 Stunden pro Tag).'],
-        'monat_passt'       => ['err', 'Alle Trainingstage müssen im gewählten Zeitraum liegen.'],
+        'monat_passt'       => ['err', 'Abrechnen kannst du Tage ab Januar des Vorjahres bis zum Ende des laufenden Quartals.'],
+        'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
         'positionen_antrag' => ['err', 'Bitte gib für jeden Beleg einen Verwendungszweck und einen Betrag an.'],
@@ -914,17 +915,12 @@ function tsvp_view_abrechnung_form($u)
     <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
-            <label>Zeitraum<select name="quartal" required data-quartal>
-                <optgroup label="Quartal">
-                <?php foreach (tsvp_quartal_auswahl() as $k => $l) : list($v, $b) = tsvp_zeitraum_grenzen($k); ?>
-                    <option value="<?php echo esc_attr($k); ?>" data-von="<?php echo esc_attr($v); ?>" data-bis="<?php echo esc_attr($b); ?>"><?php echo esc_html($l); ?></option>
-                <?php endforeach; ?>
-                </optgroup>
-                <optgroup label="Monat">
-                <?php foreach (tsvp_monat_auswahl() as $k => $l) : list($v, $b) = tsvp_zeitraum_grenzen($k); ?>
-                    <option value="<?php echo esc_attr($k); ?>" data-von="<?php echo esc_attr($v); ?>" data-bis="<?php echo esc_attr($b); ?>"><?php echo esc_html($l); ?></option>
-                <?php endforeach; ?>
-                </optgroup>
+            <?php $j_jetzt = (int) current_time('Y'); $m_jetzt = (int) current_time('n'); ?>
+            <label>Jahr<select data-abjahr>
+                <?php foreach ([$j_jetzt, $j_jetzt - 1] as $j) : ?><option value="<?php echo (int) $j; ?>"><?php echo (int) $j; ?></option><?php endforeach; ?>
+            </select></label>
+            <label>Monat<select data-abmonat aria-label="Monat">
+                <?php foreach (['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as $mi => $mn) : ?><option value="<?php echo sprintf('%02d', $mi + 1); ?>" data-name="<?php echo esc_attr($mn); ?>"<?php selected($mi + 1, $m_jetzt); ?>><?php echo esc_html($mn); ?></option><?php endforeach; ?>
             </select></label>
             <?php if ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
@@ -940,15 +936,15 @@ function tsvp_view_abrechnung_form($u)
 
         <h3 class="tsvp-sec">Trainingstage</h3>
         <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen"></label>
-        <label class="tsvp-abmonat" data-abmonat-feld hidden>Monat<select data-abmonat aria-label="Monat anzeigen"></select></label>
         <div class="tsvp-wtage" data-wtage role="group" aria-label="Wochentage anzeigen">
             <span class="tsvp-wtage__label">Wochentage anzeigen:</span>
             <?php foreach (['1' => 'Mo', '2' => 'Di', '3' => 'Mi', '4' => 'Do', '5' => 'Fr', '6' => 'Sa', '0' => 'So'] as $wd => $wl) : ?>
                 <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen.</p>
+        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene bleibt erhalten und kommt in eine Abrechnung.</p>
         <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?>" data-tage></div>
+        <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
         <template data-tag-vorlage>
             <div class="tsvp-abtag" data-row>
                 <span class="tsvp-abtag__datum" data-tag-text></span>

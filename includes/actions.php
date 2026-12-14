@@ -237,12 +237,11 @@ function tsvp_action_abrechnung_speichern($u)
     global $wpdb;
     $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
 
-    // Zeitraum: Quartal (JJJJ-Qn) oder einzelner Monat (JJJJ-MM)
-    $quartal = sanitize_text_field(tsvp_post('quartal'));
-    if (!tsvp_ist_quartal($quartal) && !tsvp_ist_monat_zeitraum($quartal)) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
-    }
-    list($von_q, $bis_q) = tsvp_zeitraum_grenzen($quartal);
+    // Zeitraum ergibt sich aus den Tagen mit Stunden: ein Monat (JJJJ-MM)
+    // oder mehrere Monate eines Quartals (JJJJ-Qn). Erlaubt: Vorjahr bis Ende des laufenden Quartals.
+    $quartal = '';
+    $von_q   = ((int) current_time('Y') - 1) . '-01-01';
+    $bis_q   = tsvp_quartal_grenzen(tsvp_quartal_aktuell())[1];
 
     $satz = (float) $u->stundensatz;
     if ($satz <= 0) {
@@ -309,6 +308,12 @@ function tsvp_action_abrechnung_speichern($u)
     if (!$pos) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
     }
+    $monate   = array_values(array_unique(array_map(function ($p) { return substr($p['datum'], 0, 7); }, $pos)));
+    $quartale = array_values(array_unique(array_map(function ($m) { return substr($m, 0, 4) . '-Q' . (int) ceil((int) substr($m, 5, 2) / 3); }, $monate)));
+    if (count($quartale) > 1) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'quartal_mischen']);
+    }
+    $quartal = count($monate) === 1 ? $monate[0] : $quartale[0];
     usort($pos, function ($a, $b) {
         return strcmp($a['datum'] . $a['von'], $b['datum'] . $b['von']);
     });

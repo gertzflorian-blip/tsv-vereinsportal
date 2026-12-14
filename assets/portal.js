@@ -68,74 +68,57 @@
     }
 
     function setMonatsgrenzen(form) {
+        if (form && form.querySelector('[data-abjahr]')) { baueTage(form); return; }
         var q = form && form.querySelector('[data-quartal]');
         if (!q) return;
         var o = q.options[q.selectedIndex];
-        if (form.querySelector('[data-tage]')) { baueTage(form, o.getAttribute('data-von'), o.getAttribute('data-bis')); return; }
         form.querySelectorAll('input[name="datum[]"]').forEach(function (i) {
             i.min = o.getAttribute('data-von');
             i.max = o.getAttribute('data-bis');
         });
     }
 
-    /* Abrechnung: alle Tage des Zeitraums auflisten – nur noch Stunden eintragen */
+    /* Abrechnung: Jahr + Monat wählen, Tage des Monats zeigen – nur Stunden eintragen.
+       Alle Tage des Jahres stehen im Formular, sichtbar ist nur der gewählte Monat. */
     var WTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     var MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     function zwei(n) { return (n < 10 ? '0' : '') + n; }
-    function baueTage(form, von, bis) {
+    function baueTage(form) {
         var box = form.querySelector('[data-tage]');
         var vorlage = form.querySelector('template[data-tag-vorlage]');
-        if (!box || !vorlage || !von || !bis) return;
-        // Eingaben merken, damit beim Wechsel des Zeitraums nichts verloren geht
-        var alt = {};
+        var jahr = parseInt(form.querySelector('[data-abjahr]').value, 10);
+        if (!box || !vorlage || !jahr) return;
+        // Eingaben merken (auch über einen Jahreswechsel hinweg)
+        var merk = form._tsvpTage || (form._tsvpTage = {});
         box.querySelectorAll('[data-row]').forEach(function (r) {
             var q = r.querySelector('[data-qual]');
-            alt[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null };
+            merk[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null };
         });
         box.innerHTML = '';
-        var a = von.split('-'), b = bis.split('-');
-        var d = new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])), ende = new Date(Date.UTC(+b[0], +b[1] - 1, +b[2]));
-        var monat = -1, gruppe = null;
-        while (d <= ende) {
+        var d = new Date(Date.UTC(jahr, 0, 1)), monat = -1, gruppe = null;
+        while (d.getUTCFullYear() === jahr) {
             if (d.getUTCMonth() !== monat) {
                 monat = d.getUTCMonth();
                 gruppe = document.createElement('div');
                 gruppe.className = 'tsvp-abtage__monat';
-                gruppe.setAttribute('data-monat', d.getUTCFullYear() + '-' + zwei(monat + 1));
-                gruppe.setAttribute('data-monat-name', MONAT[monat] + ' ' + d.getUTCFullYear());
-                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + d.getUTCFullYear() + '</span><small data-monat-summe></small></div>';
+                gruppe.setAttribute('data-monat', zwei(monat + 1));
+                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small></div>';
                 box.appendChild(gruppe);
             }
-            var ymd = d.getUTCFullYear() + '-' + zwei(d.getUTCMonth() + 1) + '-' + zwei(d.getUTCDate());
+            var ymd = jahr + '-' + zwei(monat + 1) + '-' + zwei(d.getUTCDate());
             var row = vorlage.content.firstElementChild.cloneNode(true);
             var wd = d.getUTCDay();
             row.setAttribute('data-wd', wd);
             if (wd === 0 || wd === 6) row.classList.add('tsvp-abtag--we');
-            row.querySelector('[data-tag-text]').innerHTML = '<b>' + WTAG[wd] + '</b> ' + zwei(d.getUTCDate()) + '.' + zwei(d.getUTCMonth() + 1) + '.';
+            row.querySelector('[data-tag-text]').innerHTML = '<b>' + WTAG[wd] + '</b> ' + zwei(d.getUTCDate()) + '.' + zwei(monat + 1) + '.';
             row.querySelector('[data-tag-datum]').value = ymd;
-            if (alt[ymd]) {
-                row.querySelector('[data-tag-std]').value = alt[ymd].std;
+            if (merk[ymd]) {
+                row.querySelector('[data-tag-std]').value = merk[ymd].std;
                 var q2 = row.querySelector('[data-qual]');
-                if (q2 && alt[ymd].qual !== null) q2.value = alt[ymd].qual;
+                if (q2 && merk[ymd].qual !== null) q2.value = merk[ymd].qual;
             }
             gruppe.appendChild(row);
             d.setUTCDate(d.getUTCDate() + 1);
-        }
-        // Quartal: Monat per Dropdown wählen, damit die Liste übersichtlich bleibt
-        var feld = form.querySelector('[data-abmonat-feld]'), sel = form.querySelector('[data-abmonat]');
-        if (feld && sel) {
-            var gruppen = box.querySelectorAll('.tsvp-abtage__monat');
-            var vorher = sel.value, heute = new Date(), jetzt = heute.getFullYear() + '-' + zwei(heute.getMonth() + 1);
-            sel.innerHTML = '';
-            gruppen.forEach(function (g) {
-                var o = document.createElement('option');
-                o.value = g.getAttribute('data-monat');
-                o.textContent = g.getAttribute('data-monat-name');
-                sel.appendChild(o);
-            });
-            var werte = Array.prototype.map.call(sel.options, function (o) { return o.value; });
-            sel.value = werte.indexOf(vorher) >= 0 ? vorher : (werte.indexOf(jetzt) >= 0 ? jetzt : werte[0]);
-            feld.hidden = gruppen.length < 2;
         }
         filtereTage(form);
     }
@@ -145,24 +128,39 @@
         var an = {};
         form.querySelectorAll('[data-wtag]').forEach(function (c) { an[c.value] = c.checked; });
         var sel = form.querySelector('[data-abmonat]');
-        var nurMonat = sel && !form.querySelector('[data-abmonat-feld]').hidden ? sel.value : '';
+        var jahr = form.querySelector('[data-abjahr]').value;
+        var mitStunden = [];
         box.querySelectorAll('.tsvp-abtage__monat').forEach(function (g) {
-            var sichtbar = 0, summe = 0;
+            var summe = 0;
             g.querySelectorAll('[data-row]').forEach(function (r) {
                 var h = zahl(r.querySelector('[data-tag-std]').value);
                 r.hidden = !an[r.getAttribute('data-wd')] && !h;
-                if (!r.hidden) sichtbar++;
                 if (h > 0 && h <= 12) summe += h;
             });
-            g.hidden = !sichtbar || (nurMonat && g.getAttribute('data-monat') !== nurMonat);
+            var m = g.getAttribute('data-monat');
+            g.hidden = m !== sel.value;
             var s = g.querySelector('[data-monat-summe]');
             if (s) s.textContent = summe ? summe.toLocaleString('de-DE') + ' Std.' : '';
-            // Stunden je Monat auch im Dropdown zeigen
-            if (sel) {
-                var o = sel.querySelector('option[value="' + g.getAttribute('data-monat') + '"]');
-                if (o) o.textContent = g.getAttribute('data-monat-name') + (summe ? ' – ' + summe.toLocaleString('de-DE') + ' Std.' : '');
-            }
+            var o = sel.querySelector('option[value="' + m + '"]');
+            if (o) o.textContent = o.getAttribute('data-name') + (summe ? ' – ' + summe.toLocaleString('de-DE') + ' Std.' : '');
+            if (summe) mitStunden.push(parseInt(m, 10));
         });
+        // Anzeige, wofür eingereicht wird: ein Monat oder ein Quartal
+        var info = form.querySelector('[data-abzeitraum]');
+        if (info) {
+            var qs = {};
+            mitStunden.forEach(function (m) { qs[Math.ceil(m / 3)] = true; });
+            var anzQ = Object.keys(qs).length;
+            info.hidden = !mitStunden.length;
+            info.classList.toggle('tsvp-abzeitraum--fehler', anzQ > 1);
+            if (anzQ > 1) {
+                info.textContent = 'Du hast Stunden in Monaten aus verschiedenen Quartalen eingetragen. Eine Abrechnung kann nur Monate aus einem Quartal enthalten.';
+            } else if (mitStunden.length === 1) {
+                info.innerHTML = 'Diese Abrechnung gilt für <strong>' + MONAT[mitStunden[0] - 1] + ' ' + jahr + '</strong>.';
+            } else if (mitStunden.length > 1) {
+                info.innerHTML = 'Diese Abrechnung gilt für das <strong>' + Object.keys(qs)[0] + '. Quartal ' + jahr + '</strong> (' + mitStunden.map(function (m) { return MONAT[m - 1]; }).join(', ') + ').';
+            }
+        }
     }
 
     /* Unterschriftenfelder */
@@ -343,7 +341,7 @@
     });
 
     root.addEventListener('change', function (e) {
-        if (e.target.hasAttribute('data-quartal')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
+        if (e.target.hasAttribute('data-quartal') || e.target.hasAttribute('data-abjahr')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
         if (e.target.hasAttribute('data-wtag') || e.target.hasAttribute('data-abmonat')) filtereTage(e.target.closest('form'));
         if (e.target.hasAttribute('data-fahrt')) updateSumme(e.target.closest('form'));
         if (e.target.hasAttribute('data-lizenz')) {
