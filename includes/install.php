@@ -389,7 +389,39 @@ function tsvp_install()
         $wpdb->query('UPDATE ' . tsvp_t('mitglieder') . ' SET eintritt = NULL');
         delete_option('tsvp_mitglieder_statistik');
     }
+    // Bis 0.70.8 wurde „Letzter Login“ bei gespeicherter Anmeldung nicht aktualisiert –
+    // einmalig aus dem nachholen, was die Person selbst im Portal getan hat
+    if ($alt !== '0' && version_compare($alt, '0.70.10', '<')) {
+        tsvp_migration_letzter_login();
+    }
     update_option('tsvp_db_version', TSVP_VERSION);
+}
+
+/** „Letzter Login“ rückwirkend: jüngste eigene Aktivität (eingereicht, geschrieben, gelesen, hochgeladen). */
+function tsvp_migration_letzter_login()
+{
+    global $wpdb;
+    $quellen = [
+        [tsvp_t('abrechnungen'), 'benutzer_id', 'created_at'],
+        [tsvp_t('antraege'), 'benutzer_id', 'created_at'],
+        [tsvp_t('kurse'), 'benutzer_id', 'created_at'],
+        [tsvp_t('anliegen'), 'benutzer_id', 'created_at'],
+        [tsvp_t('anliegen_beitraege'), 'benutzer_id', 'created_at'],
+        [tsvp_t('anliegen_gelesen'), 'benutzer_id', 'am'],
+        [tsvp_t('todo_beitraege'), 'benutzer_id', 'created_at'],
+        [tsvp_t('dokumente'), 'benutzer_id', 'created_at'],
+        [tsvp_t('sessions'), 'benutzer_id', 'created_at'],
+    ];
+    $teile = [];
+    foreach ($quellen as $q) {
+        $teile[] = "SELECT {$q[1]} AS bid, MAX({$q[2]}) AS zuletzt FROM {$q[0]} WHERE {$q[1]} > 0 GROUP BY {$q[1]}";
+    }
+    $b = tsvp_t('benutzer');
+    $wpdb->query(
+        "UPDATE $b u JOIN (SELECT bid, MAX(zuletzt) AS zuletzt FROM (" . implode(' UNION ALL ', $teile) . ") x GROUP BY bid) a ON a.bid = u.id
+         SET u.last_login = a.zuletzt
+         WHERE a.zuletzt IS NOT NULL AND a.zuletzt <= UTC_TIMESTAMP() AND (u.last_login IS NULL OR u.last_login < a.zuletzt)"
+    );
 }
 
 /**
