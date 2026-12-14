@@ -86,6 +86,18 @@
     function baueTage(form) {
         var box = form.querySelector('[data-tage]');
         var vorlage = form.querySelector('template[data-tag-vorlage]');
+        // Zwischengespeicherte Abrechnung wiederherstellen (einmalig beim Laden)
+        if (!form._tsvpTage && form.getAttribute('data-entwurf')) {
+            try {
+                var ew = JSON.parse(form.getAttribute('data-entwurf'));
+                form._tsvpTage = ew.tage || {};
+                var js = form.querySelector('[data-abjahr]');
+                if (ew.jahr && js.querySelector('option[value="' + ew.jahr + '"]')) js.value = String(ew.jahr);
+                var erster = Object.keys(form._tsvpTage).sort()[0];
+                var mo = ew.monat || (erster ? erster.substr(5, 2) : '');
+                if (mo) form.querySelector('[data-abmonat]').value = mo;
+            } catch (err) { form._tsvpTage = {}; }
+        }
         var jahr = parseInt(form.querySelector('[data-abjahr]').value, 10);
         if (!box || !vorlage || !jahr) return;
         // Eingaben merken (auch über einen Jahreswechsel hinweg)
@@ -336,6 +348,8 @@
 
     root.addEventListener('input', function (e) {
         if (e.target.hasAttribute('data-fahrt-tage')) e.target.dataset.manuell = '1';
+        var abf = e.target.closest('[data-tsvp-abrechnung]');
+        if (abf && !e.target.matches('[data-abmonat], [data-abjahr], [data-wtag]')) abf.dataset.dirty = '1';
         if (e.target.hasAttribute('data-tag-std')) filtereTage(e.target.closest('form'));
         updateSumme(e.target.closest('form'));
     });
@@ -398,8 +412,25 @@
     root.addEventListener('submit', function (e) {
         var form = e.target;
         if (form.dataset.sent) { e.preventDefault(); return; }
+        if (form.hasAttribute('data-tsvp-abrechnung') && form.querySelector('[data-tage]')) {
+            // Nur Tage mit Stunden mitschicken (spart über 700 leere Felder)
+            form.querySelectorAll('[data-tage] [data-row]').forEach(function (r) {
+                var leer = !zahl(r.querySelector('[data-tag-std]').value);
+                r.querySelectorAll('input, select').forEach(function (i) { i.disabled = leer; });
+            });
+            var ej = form.querySelector('[data-entwurf-jahr]'), em = form.querySelector('[data-entwurf-monat]');
+            if (ej) ej.value = form.querySelector('[data-abjahr]').value;
+            if (em) em.value = form.querySelector('[data-abmonat]').value;
+            delete form.dataset.dirty;
+        }
         form.dataset.sent = '1';
         setTimeout(function () { delete form.dataset.sent; }, 4000);
+    });
+
+    // Ungespeicherte Stunden: beim Verlassen der Seite nachfragen
+    window.addEventListener('beforeunload', function (e) {
+        var f = root.querySelector('[data-tsvp-abrechnung][data-dirty]');
+        if (f && f.querySelector('[data-tage]')) { e.preventDefault(); e.returnValue = ''; }
     });
 
     root.querySelectorAll('[data-tsvp-abrechnung], [data-tsvp-antrag], [data-tsvp-kurs]').forEach(function (f) {

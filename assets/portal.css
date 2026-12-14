@@ -1854,3 +1854,12 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abzeitraum { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; background: #eef5ff; color: #173a6b; font-size: .95rem; }
 .tsvp .tsvp-abzeitraum[hidden] { display: none; }
 .tsvp .tsvp-abzeitraum--fehler { background: #fdecea; color: #8a1f14; }
+/* Abrechnung: Zwischenspeichern */
+.tsvp .tsvp-abspeichern { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.tsvp .tsvp-abspeichern .tsvp-btn { flex: none; }
+.tsvp .tsvp-abentwurf { background: #eef5ff; border-color: #c9d6e8; color: #173a6b; }
+.tsvp .tsvp-abentwurf--liste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tsvp .tsvp-abentwurf--liste .tsvp-btn { flex: none; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-abspeichern { flex-direction: column; align-items: stretch; }
+}

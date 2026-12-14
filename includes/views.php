@@ -114,6 +114,8 @@ function tsvp_notice()
         'pflicht'           => ['err', 'Bitte fülle alle Pflichtfelder aus.'],
         'positionen'        => ['err', 'Bitte trag bei mindestens einem Trainingstag die Stunden ein (höchstens 12 Stunden pro Tag).'],
         'monat_passt'       => ['err', 'Abrechnen kannst du Tage ab Januar des Vorjahres bis zum Ende des laufenden Quartals.'],
+        'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
+        'entwurf_weg'       => ['ok', 'Die angefangene Abrechnung wurde verworfen.'],
         'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
@@ -783,6 +785,9 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
         );
     }
     echo '</div>';
+    if ($aktiv === 'abrechnungen' && function_exists('tsvp_abr_entwurf_hinweis')) {
+        tsvp_abr_entwurf_hinweis($u);
+    }
 }
 
 function tsvp_view_abrechnungen($u)
@@ -912,7 +917,11 @@ function tsvp_view_abrechnung_form($u)
     <?php if ($satz <= 0) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand deine Lizenz eingetragen hat.</div>
     <?php endif; ?>
-    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
+    <?php $entwurf = function_exists('tsvp_abr_entwurf') ? tsvp_abr_entwurf($u->id) : null;
+    if ($entwurf) : ?>
+        <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
+    <?php endif; ?>
+    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
             <?php $j_jetzt = (int) current_time('Y'); $m_jetzt = (int) current_time('n'); ?>
@@ -925,7 +934,7 @@ function tsvp_view_abrechnung_form($u)
             <?php if ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
             <?php elseif (tsvp_abteilungen()) : ?>
-                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options(0); ?></select></label>
+                <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options((int) ($entwurf['abteilung_id'] ?? 0)); ?></select></label>
             <?php endif; ?>
             <?php if ($mehrere) : ?>
                 <div class="tsvp-field"><span>Deine Stundensätze</span><strong><?php echo count($quals); ?> Lizenzen</strong><small class="tsvp-muted">pro Trainingstag auswählen</small></div>
@@ -935,16 +944,22 @@ function tsvp_view_abrechnung_form($u)
         </div>
 
         <h3 class="tsvp-sec">Trainingstage</h3>
-        <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen"></label>
+        <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen" value="<?php echo esc_attr($entwurf['taetigkeit'] ?? ''); ?>"></label>
         <div class="tsvp-wtage" data-wtage role="group" aria-label="Wochentage anzeigen">
             <span class="tsvp-wtage__label">Wochentage anzeigen:</span>
             <?php foreach (['1' => 'Mo', '2' => 'Di', '3' => 'Mi', '4' => 'Do', '5' => 'Fr', '6' => 'Sa', '0' => 'So'] as $wd => $wl) : ?>
                 <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene bleibt erhalten und kommt in eine Abrechnung.</p>
+        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.</p>
         <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?>" data-tage></div>
         <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
+        <input type="hidden" name="entwurf_jahr" data-entwurf-jahr>
+        <input type="hidden" name="entwurf_monat" data-entwurf-monat>
+        <div class="tsvp-abspeichern">
+            <button type="submit" name="entwurf" value="1" class="tsvp-btn tsvp-btn--ghost" formnovalidate data-entwurf-btn>Zwischenspeichern</button>
+            <span class="tsvp-muted tsvp-small">Speichert alle eingetragenen Monate. Du kannst die Seite dann schließen und später weitermachen – ohne Speichern gehen die Einträge verloren, sobald du die Seite verlässt.</span>
+        </div>
         <template data-tag-vorlage>
             <div class="tsvp-abtag" data-row>
                 <span class="tsvp-abtag__datum" data-tag-text></span>
@@ -955,12 +970,12 @@ function tsvp_view_abrechnung_form($u)
         </template>
 
         <h3 class="tsvp-sec">Fahrtkosten</h3>
-        <label class="tsvp-check"><input type="checkbox" name="fahrt" value="1" data-fahrt> Fahrtkosten abrechnen</label>
+        <label class="tsvp-check"><input type="checkbox" name="fahrt" value="1" data-fahrt<?php checked(!empty($entwurf['fahrt'])); ?>> Fahrtkosten abrechnen</label>
         <div class="tsvp-fahrt" data-fahrt-felder hidden>
             <p class="tsvp-muted tsvp-small">Erstattet werden <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> € je km (einfache Strecke), wenn der Weg vom Wohnort zum Übungsort mehr als 10 km beträgt.</p>
             <div class="tsvp-grid">
-                <label>Anzahl Trainingstage<input type="number" name="fahrt_tage" min="1" max="92" data-fahrt-tage></label>
-                <label>Einfache Strecke (km)<input type="number" name="fahrt_km" min="0" max="300" step="0.5" inputmode="decimal" placeholder="z. B. 15" data-fahrt-km></label>
+                <label>Anzahl Trainingstage<input type="number" name="fahrt_tage" min="1" max="92" data-fahrt-tage<?php echo !empty($entwurf['fahrt_tage']) ? ' value="' . (int) $entwurf['fahrt_tage'] . '" data-manuell="1"' : ''; ?>></label>
+                <label>Einfache Strecke (km)<input type="number" name="fahrt_km" min="0" max="300" step="0.5" inputmode="decimal" placeholder="z. B. 15" data-fahrt-km value="<?php echo esc_attr($entwurf['fahrt_km'] ?? ''); ?>"></label>
             </div>
         </div>
 
@@ -969,10 +984,11 @@ function tsvp_view_abrechnung_form($u)
             <strong class="tsvp-total__eur" data-sum-eur><?php echo esc_html(tsvp_money(0)); ?></strong>
         </div>
 
-        <label>Bemerkung <small>optional</small><textarea name="bemerkung" rows="3" placeholder="z. B. Vertretung für …"></textarea></label>
+        <label>Bemerkung <small>optional</small><textarea name="bemerkung" rows="3" placeholder="z. B. Vertretung für …"><?php echo esc_textarea($entwurf['bemerkung'] ?? ''); ?></textarea></label>
         <?php tsvp_sig_feld('Unterschrift Übungsleitung – ' . $u->name); ?>
         <label class="tsvp-check"><input type="checkbox" required> Ich bestätige, dass meine Angaben vollständig und richtig sind.</label>
-        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht<?php disabled($satz <= 0); ?>>Abrechnung einreichen</button></div>
+        <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht<?php disabled($satz <= 0); ?>>Abrechnung einreichen</button>
+            <?php if ($entwurf) : ?><button type="submit" name="entwurf_verwerfen" value="1" class="tsvp-btn tsvp-btn--ghost" formnovalidate data-confirm="Angefangene Abrechnung wirklich verwerfen? Alle Einträge werden gelöscht.">Entwurf verwerfen</button><?php endif; ?></div>
     </form>
     <?php
 }

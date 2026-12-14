@@ -771,3 +771,77 @@ function tsvp_view_kurs_detail($u, $id)
     <?php
     tsvp_status_box($u, $row, 'kurs');
 }
+
+/* ------------------------------------------------------------------ */
+/* Übungsleiter-Abrechnung: Zwischenspeichern (Entwurf)                */
+/* ------------------------------------------------------------------ */
+
+function tsvp_abr_entwurf($uid)
+{
+    $e = get_option('tsvp_abr_entwurf_' . (int) $uid);
+    return is_array($e) && !empty($e['tage']) ? $e : null;
+}
+
+function tsvp_abr_entwurf_loeschen($uid)
+{
+    delete_option('tsvp_abr_entwurf_' . (int) $uid);
+}
+
+/** Formular zwischenspeichern: nur Tage mit Stunden, dazu die übrigen Angaben. */
+function tsvp_abr_entwurf_speichern($u)
+{
+    $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
+    if (tsvp_post('entwurf_verwerfen')) {
+        tsvp_abr_entwurf_loeschen($u->id);
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'entwurf_weg']);
+    }
+    $daten = (array) tsvp_post('datum', []);
+    $stds  = (array) tsvp_post('stunden', []);
+    $quals = (array) tsvp_post('qual', []);
+    $tage  = [];
+    foreach ($daten as $i => $d) {
+        $d  = sanitize_text_field($d);
+        $st = trim(sanitize_text_field($stds[$i] ?? ''));
+        if (!tsvp_ist_datum($d) || $st === '' || count($tage) >= 400) {
+            continue;
+        }
+        $h = tsvp_parse_amount($st);
+        if ($h <= 0 || $h > 12) {
+            continue;
+        }
+        $tage[$d] = ['std' => str_replace('.', ',', (string) $h), 'qual' => isset($quals[$i]) ? (string) absint($quals[$i]) : null];
+    }
+    if (!$tage) {
+        tsvp_abr_entwurf_loeschen($u->id);
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
+    }
+    $jahr  = absint(tsvp_post('entwurf_jahr'));
+    $monat = sanitize_text_field(tsvp_post('entwurf_monat'));
+    update_option('tsvp_abr_entwurf_' . (int) $u->id, [
+        'tage'         => $tage,
+        'jahr'         => $jahr ?: (int) current_time('Y'),
+        'monat'        => preg_match('/^(0[1-9]|1[0-2])$/', $monat) ? $monat : '',
+        'taetigkeit'   => mb_substr(sanitize_text_field(tsvp_post('taetigkeit_alle')), 0, 120),
+        'abteilung_id' => absint(tsvp_post('abteilung_id', 0)),
+        'fahrt'        => tsvp_post('fahrt') ? 1 : 0,
+        'fahrt_tage'   => absint(tsvp_post('fahrt_tage')),
+        'fahrt_km'     => sanitize_text_field(tsvp_post('fahrt_km')),
+        'bemerkung'    => sanitize_textarea_field(tsvp_post('bemerkung')),
+        'am'           => current_time('mysql'),
+    ], false);
+    tsvp_redirect($zurueck + ['tsvp_msg' => 'entwurf']);
+}
+
+/** Hinweis in der Abrechnungsliste: angefangene Abrechnung fortsetzen. */
+function tsvp_abr_entwurf_hinweis($u)
+{
+    $e = tsvp_abr_entwurf($u->id);
+    if (!$e) {
+        return;
+    }
+    $std = 0;
+    foreach ($e['tage'] as $t) {
+        $std += tsvp_parse_amount($t['std']);
+    }
+    echo '<div class="tsvp-notice tsvp-abentwurf tsvp-abentwurf--liste"><span>Du hast eine <strong>angefangene Abrechnung</strong> (' . esc_html(tsvp_num($std)) . ' Std., zwischengespeichert am ' . esc_html(mysql2date('d.m.Y, H:i', $e['am'])) . ' Uhr).</span> <a class="tsvp-btn tsvp-btn--sm" href="' . esc_url(tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1])) . '">Weitermachen</a></div>';
+}

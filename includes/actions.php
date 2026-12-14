@@ -236,6 +236,9 @@ function tsvp_action_abrechnung_speichern($u)
 {
     global $wpdb;
     $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
+    if (tsvp_post('entwurf') || tsvp_post('entwurf_verwerfen')) {
+        tsvp_abr_entwurf_speichern($u);   // „Zwischenspeichern“ – leitet selbst weiter
+    }
 
     // Zeitraum ergibt sich aus den Tagen mit Stunden: ein Monat (JJJJ-MM)
     // oder mehrere Monate eines Quartals (JJJJ-Qn). Erlaubt: Vorjahr bis Ende des laufenden Quartals.
@@ -377,6 +380,7 @@ function tsvp_action_abrechnung_speichern($u)
         'freigabe_am'           => tsvp_now(),
     ] : []));
     $id = (int) $wpdb->insert_id;
+    tsvp_abr_entwurf_loeschen($u->id);
 
     $link   = tsvp_page_url(['bereich' => 'abrechnungen', 'id' => $id]);
     $fakten = [
