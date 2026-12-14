@@ -283,8 +283,7 @@ function tsvp_action_abrechnung_speichern($u)
     $mehrere = count($liste) > 1;
     // Gruppen aus dem Hallenplan: je Zeile die Gruppe – Name und Satz kommen von dort
     $grs = (array) tsvp_post('gruppe', []);
-    $gruppen_u = ($grs && function_exists('tsvp_gruppen_aufgeloest'))
-        ? array_values(array_filter(tsvp_gruppen_aufgeloest($u), function ($g) { return empty($g['fehlt']); })) : [];
+    $gruppen_u = ($grs && function_exists('tsvp_abr_spalten')) ? tsvp_abr_spalten($u) : [];   // Spalten wie im Formular
     if ($gruppen_u && !$mini) {
         $mehrere = true;   // Satz und Lizenz je Eintrag speichern
     }

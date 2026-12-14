@@ -149,7 +149,7 @@
         if (G.length && !form._tsvpWt) {
             form._tsvpWt = true;
             var wts = {};
-            G.forEach(function (g) { if (g.tag >= 0) wts[(g.tag + 1) % 7] = true; });
+            G.forEach(function (g) { (g.zeiten || []).forEach(function (zt) { if (zt.tag >= 0) wts[(zt.tag + 1) % 7] = true; }); });
             if (Object.keys(wts).length) form.querySelectorAll('[data-wtag]').forEach(function (c) { c.checked = !!wts[c.value]; });
         }
         var spalten = G.length ? G.map(function (g, i) { return i; }) : [''];
@@ -232,30 +232,36 @@
             if (kal.heute && ymd > kal.heute) return;
             var hallenTag = (parseInt(r.getAttribute('data-wd'), 10) + 6) % 7;
             r.querySelectorAll('[data-zelle][data-g]').forEach(function (z) {
-                var gr = G[parseInt(z.getAttribute('data-g'), 10)];
-                if (!gr || gr.tag !== hallenTag || !gr.von || !gr.bis) return;
-                if (gr.saison) {
-                    var sp = gr.saison.split('/'), md = ymd.substr(5);
-                    var drin = sp[0] <= sp[1] ? (md >= sp[0] && md <= sp[1]) : (md >= sp[0] || md <= sp[1]);
-                    if (!drin) return;
-                }
-                var weg = '';
-                (kal.absagen || []).forEach(function (x) { if (x.belegung === gr.id && x.datum === ymd) weg = 'Abgesagt'; });
-                (kal.sperrungen || []).forEach(function (s) {
-                    if (weg || s.orte.indexOf(gr.ort) < 0 || ymd < s.von || ymd > (s.bis || s.von)) return;
-                    var a = min(gr.von), e = min(gr.bis), sv = s.zeitVon ? min(s.zeitVon) : 0, sb = s.zeitBis ? min(s.zeitBis) : 1440;
-                    var teileOk = !gr.teile.length || !s.teile.length || s.orte.length > 1 || gr.teile.some(function (t) { return s.teile.indexOf(t) >= 0; });
-                    if (a < sb && e > sv && teileOk) weg = 'Halle gesperrt' + (s.grund ? ': ' + s.grund : '');
+                var sp = G[parseInt(z.getAttribute('data-g'), 10)];
+                if (!sp) return;
+                // Passende Zeit der Gruppe an diesem Tag (z. B. Sommer- oder Winterzeit)
+                var md = ymd.substr(5), treffer = null, grund = '';
+                (sp.zeiten || []).forEach(function (gr) {
+                    if (treffer || gr.tag !== hallenTag || !gr.von || !gr.bis) return;
+                    if (gr.saison) {
+                        var sz = gr.saison.split('/');
+                        var drin = sz[0] <= sz[1] ? (md >= sz[0] && md <= sz[1]) : (md >= sz[0] || md <= sz[1]);
+                        if (!drin) return;
+                    }
+                    var weg = '';
+                    (kal.absagen || []).forEach(function (x) { if (x.belegung === gr.id && x.datum === ymd) weg = 'Abgesagt'; });
+                    (kal.sperrungen || []).forEach(function (s) {
+                        if (weg || s.orte.indexOf(gr.ort) < 0 || ymd < s.von || ymd > (s.bis || s.von)) return;
+                        var a = min(gr.von), e = min(gr.bis), sv = s.zeitVon ? min(s.zeitVon) : 0, sb = s.zeitBis ? min(s.zeitBis) : 1440;
+                        var teileOk = !gr.teile.length || !s.teile.length || s.orte.length > 1 || gr.teile.some(function (t) { return s.teile.indexOf(t) >= 0; });
+                        if (a < sb && e > sv && teileOk) weg = 'Halle gesperrt' + (s.grund ? ': ' + s.grund : '');
+                    });
+                    if (weg) { grund = grund || weg; return; }
+                    treffer = gr;
                 });
-                if (weg) {
-                    z.classList.add('tsvp-abzelle--weg');
-                    z.title = weg;
+                if (!treffer) {
+                    if (grund) { z.classList.add('tsvp-abzelle--weg'); z.title = grund; }
                     return;
                 }
-                var dauer = stundenAus(gr.von, gr.bis);
+                var dauer = stundenAus(treffer.von, treffer.bis);
                 if (mini) {
-                    z.querySelector('[data-tag-von]').value = gr.von;
-                    z.querySelector('[data-tag-bis]').value = gr.bis;
+                    z.querySelector('[data-tag-von]').value = treffer.von;
+                    z.querySelector('[data-tag-bis]').value = treffer.bis;
                 }
                 z.querySelector('[data-tag-std]').value = dauer ? dauer.toLocaleString('de-DE') : '';
             });

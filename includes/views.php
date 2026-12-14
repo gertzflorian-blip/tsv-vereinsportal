@@ -902,7 +902,7 @@ function tsvp_view_abrechnung_form($u)
     $lizenz = $mini ? 'Minijob' : tsvp_lizenz_label($u->lizenz ?? '');
     $quals  = $mini ? [] : tsvp_person_lizenzen($u);
     // Gruppen aus dem Hallenplan: je Gruppe eine Spalte, Stundensatz je Gruppe (Lizenz der Person)
-    $gruppen = function_exists('tsvp_gruppen_aufgeloest') ? array_values(array_filter(tsvp_gruppen_aufgeloest($u), function ($g) { return empty($g['fehlt']); })) : [];
+    $gruppen = function_exists('tsvp_abr_spalten') ? tsvp_abr_spalten($u) : [];   // gleiche Gruppe (Sommer/Winter) = eine Spalte
     $mit_gruppen = (bool) $gruppen;
     $kalender = function_exists('tsvp_abr_kalender_daten') ? tsvp_abr_kalender_daten($u, $gruppen) : null;
     $mehrere = !$mit_gruppen && count($quals) > 1;

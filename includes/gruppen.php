@@ -77,6 +77,26 @@ function tsvp_gruppen_aufgeloest($p, $alle = null)
     return $out;
 }
 
+/**
+ * Spalten für die Abrechnung: Belegungen mit gleichem Gruppennamen (z. B. Sommer- und Winterzeit)
+ * werden zu einer Spalte zusammengefasst. Je Spalte: name, lz, zeiten (Belegungen).
+ */
+function tsvp_abr_spalten($p)
+{
+    $spalten = [];
+    foreach (tsvp_gruppen_aufgeloest($p) as $g) {
+        if (!empty($g['fehlt'])) {
+            continue;
+        }
+        $key = mb_strtolower(trim($g['name']));
+        if (!isset($spalten[$key])) {
+            $spalten[$key] = ['name' => $g['name'], 'lz' => $g['lz'], 'zeiten' => []];
+        }
+        $spalten[$key]['zeiten'][] = $g;
+    }
+    return array_values($spalten);
+}
+
 /** Stundensatz und Lizenz-Bezeichnung für eine Gruppe der Person. */
 function tsvp_gruppe_satz($p, $lz)
 {
@@ -147,19 +167,21 @@ function tsvp_abr_kalender_daten($u, $gruppen)
     $d     = function_exists('tsvp_hallen_daten') ? tsvp_hallen_daten() : null;
     $jahr  = (int) current_time('Y');
     $out   = ['gruppen' => [], 'sperrungen' => [], 'absagen' => [], 'feiertage' => [], 'ferien' => tsvp_schulferien_nrw(), 'heute' => current_time('Y-m-d')];
-    foreach ($gruppen as $i => $g) {
-        $satz = !empty($u->minijob) ? (float) ($u->minijob_satz ?? 0) : tsvp_gruppe_satz($u, $g['lz'])[0];
-        $out['gruppen'][] = [
-            'name'   => $g['name'],
-            'id'     => (string) ($g['id'] ?? ''),
-            'tag'    => isset($g['tag']) ? (int) $g['tag'] : -1,
-            'von'    => (string) ($g['von'] ?? ''),
-            'bis'    => (string) ($g['bis'] ?? ''),
-            'ort'    => (string) ($g['ort'] ?? ''),
-            'teile'  => array_values((array) ($g['teile'] ?? [])),
-            'saison' => (string) ($g['saison'] ?? ''),
-            'satz'   => $satz,
-        ];
+    foreach ($gruppen as $sp) {
+        $satz = !empty($u->minijob) ? (float) ($u->minijob_satz ?? 0) : tsvp_gruppe_satz($u, $sp['lz'])[0];
+        $zeiten = [];
+        foreach ($sp['zeiten'] as $g) {
+            $zeiten[] = [
+                'id'     => (string) ($g['id'] ?? ''),
+                'tag'    => isset($g['tag']) ? (int) $g['tag'] : -1,
+                'von'    => (string) ($g['von'] ?? ''),
+                'bis'    => (string) ($g['bis'] ?? ''),
+                'ort'    => (string) ($g['ort'] ?? ''),
+                'teile'  => array_values((array) ($g['teile'] ?? [])),
+                'saison' => (string) ($g['saison'] ?? ''),
+            ];
+        }
+        $out['gruppen'][] = ['name' => $sp['name'], 'satz' => $satz, 'zeiten' => $zeiten];
     }
     if ($d) {
         foreach ($d['sperrungen'] as $s) {
