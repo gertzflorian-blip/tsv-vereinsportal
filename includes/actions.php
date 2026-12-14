@@ -271,6 +271,14 @@ function tsvp_action_abrechnung_speichern($u)
     $stds  = (array) tsvp_post('stunden', []);
     $alle  = sanitize_text_field(tsvp_post('taetigkeit_alle'));
     $quals = (array) tsvp_post('qual', []);
+    $erfasst_alt = [];
+    if ($mini && ($ew = tsvp_abr_entwurf($u->id))) {
+        foreach ($ew['tage'] as $tag => $t) {
+            if (!empty($t['erfasst'])) {
+                $erfasst_alt[$tag] = $t['erfasst'];
+            }
+        }
+    }
     $liste = $mini ? [] : tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin (nicht beim Minijob)
     $mehrere = count($liste) > 1;
     $pos   = [];
@@ -282,7 +290,16 @@ function tsvp_action_abrechnung_speichern($u)
         $b   = sanitize_text_field($biss[$i] ?? '');
         $txt = sanitize_text_field($texte[$i] ?? '') ?: $alle;
         $st  = trim(sanitize_text_field($stds[$i] ?? ''));
-        if ($st !== '' || isset($stds[$i])) {
+        if ($mini && ($st !== '' || isset($stds[$i]))) {
+            // Minijob (§ 17 MiLoG): Beginn, Ende und Dauer je Arbeitstag – Dauer aus den Zeiten
+            if ($v === '' && $b === '') {
+                continue;
+            }
+            $h = tsvp_stunden_aus_zeit($v, $b);
+            if ($h <= 0) {
+                tsvp_redirect($zurueck + ['tsvp_msg' => 'minijob_zeiten']);
+            }
+        } elseif ($st !== '' || isset($stds[$i])) {
             // Tagesliste: nur Tage mit Stunden zählen
             if ($st === '' || tsvp_parse_amount($st) == 0) {
                 continue;
@@ -302,6 +319,10 @@ function tsvp_action_abrechnung_speichern($u)
             tsvp_redirect($zurueck + ['tsvp_msg' => 'monat_passt']);
         }
         $eintrag = ['datum' => $d, 'von' => $v, 'bis' => $b, 'stunden' => $h, 'taetigkeit' => mb_substr($txt, 0, 120)];
+        if ($mini) {
+            // Wann der Tag erfasst wurde (erstes Zwischenspeichern oder Einreichen) – Nachweis der 7-Tage-Frist
+            $eintrag['erfasst'] = $erfasst_alt[$d] ?? current_time('Y-m-d');
+        }
         $satz_i  = $satz;
         if ($mehrere) {
             $q = $liste[(int) ($quals[$i] ?? 0)] ?? $liste[0];

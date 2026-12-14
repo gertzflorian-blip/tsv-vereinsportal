@@ -117,6 +117,7 @@ function tsvp_notice()
         'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
         'entwurf_weg'       => ['ok', 'Die angefangene Abrechnung wurde verworfen.'],
         'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
+        'minijob_zeiten'    => ['err', 'Bitte prüfe die Zeiten: Bei jedem Arbeitstag braucht es Beginn und Ende, und das Ende muss nach dem Beginn liegen.'],
         'nur_minijob'       => ['err', 'Als Vorstandsmitglied kannst du nur als Minijobber abrechnen.'],
         'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
@@ -925,7 +926,7 @@ function tsvp_view_abrechnung_form($u)
     if ($entwurf) : ?>
         <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
     <?php endif; ?>
-    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
+    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob data-grenzen="' . esc_attr(wp_json_encode(['2026' => tsvp_minijob_werte(2026), '2027' => tsvp_minijob_werte(2027)])) . '"' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
             <?php $j_jetzt = (int) current_time('Y'); $m_jetzt = (int) current_time('n'); ?>
@@ -955,8 +956,11 @@ function tsvp_view_abrechnung_form($u)
                 <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen.<?php echo !empty($u->minijob) ? ' Als <strong>Minijobber</strong> rechnest du monatlich ab: eine Abrechnung je Monat.' : ' Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.'; ?></p>
-        <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?>" data-tage></div>
+        <p class="tsvp-muted tsvp-small"><?php echo !empty($u->minijob) ? 'Trag bei jedem Arbeitstag Beginn und Ende ein, die Dauer rechnet das Portal. Als <strong>Minijobber</strong> rechnest du monatlich ab: eine Abrechnung je Monat.' : 'Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.'; ?></p>
+        <?php if ($mini) : list($mj_lohn, $mj_grenze) = tsvp_minijob_werte(); ?>
+            <div class="tsvp-notice tsvp-abminijob">Für Minijobber verlangt das Mindestlohngesetz (§ 17) <strong>Beginn, Ende und Dauer</strong> jedes Arbeitstags – spätestens <strong>7 Tage</strong> nach dem Tag. Trag die Zeiten deshalb zeitnah ein und nutze „Zwischenspeichern“: Das Portal merkt sich, wann jeder Tag erfasst wurde.</div>
+        <?php endif; ?>
+        <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?><?php echo $mini ? ' tsvp-abtage--zeit' : ''; ?>" data-tage></div>
         <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
         <input type="hidden" name="entwurf_jahr" data-entwurf-jahr>
         <input type="hidden" name="entwurf_monat" data-entwurf-monat>
@@ -965,12 +969,22 @@ function tsvp_view_abrechnung_form($u)
             <span class="tsvp-muted tsvp-small">Speichert alle eingetragenen Monate. Du kannst die Seite dann schließen und später weitermachen – ohne Speichern gehen die Einträge verloren, sobald du die Seite verlässt.</span>
         </div>
         <template data-tag-vorlage>
+            <?php if ($mini) : // Minijob: Beginn und Ende je Tag, die Dauer rechnet das Portal ?>
+            <div class="tsvp-abtag tsvp-abtag--zeit" data-row>
+                <span class="tsvp-abtag__datum" data-tag-text></span>
+                <input type="hidden" name="datum[]" data-tag-datum>
+                <input type="time" name="von[]" aria-label="Beginn" data-tag-von>
+                <input type="time" name="bis[]" aria-label="Ende" data-tag-bis>
+                <span class="tsvp-abtag__std"><input type="text" name="stunden[]" readonly tabindex="-1" placeholder="–" aria-label="Dauer in Stunden" data-tag-std><small>Std.</small></span>
+            </div>
+            <?php else : ?>
             <div class="tsvp-abtag" data-row>
                 <span class="tsvp-abtag__datum" data-tag-text></span>
                 <input type="hidden" name="datum[]" data-tag-datum>
                 <span class="tsvp-abtag__std"><input type="text" name="stunden[]" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Stunden" data-tag-std><small>Std.</small></span>
                 <?php echo $qual_select; // phpcs:ignore -- oben escaped ?>
             </div>
+            <?php endif; ?>
         </template>
 
         <h3 class="tsvp-sec">Fahrtkosten</h3>
@@ -983,6 +997,9 @@ function tsvp_view_abrechnung_form($u)
             </div>
         </div>
 
+        <?php if ($mini) : ?>
+            <div class="tsvp-abzeitraum tsvp-abzeitraum--fehler" data-minijob-grenze-hinweis hidden></div>
+        <?php endif; ?>
         <div class="tsvp-total tsvp-total--mehr">
             <div><span><strong data-sum-h>0</strong> Std.<?php echo $mehrere ? '' : ' × ' . esc_html(tsvp_money($satz)); ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
             <strong class="tsvp-total__eur" data-sum-eur><?php echo esc_html(tsvp_money(0)); ?></strong>
@@ -1037,19 +1054,20 @@ function tsvp_view_abrechnung_detail($u, $id)
 
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
             <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); });
-            $mit_zeit = (bool) array_filter($pos, function ($p) { return !empty($p['von']); }); // neue Abrechnungen: nur Stunden je Tag ?>
-            <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
+            $mit_zeit = (bool) array_filter($pos, function ($p) { return !empty($p['von']); }); // neue Abrechnungen: nur Stunden je Tag
+            $mit_erfasst = (bool) array_filter($pos, function ($p) { return !empty($p['erfasst']); }); // Minijob: Tag der Erfassung ?>
+            <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><?php if ($mit_erfasst) : ?><th>Erfasst am</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><th class="num">Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><?php if ($mit_erfasst) : ?><td><?php echo !empty($p['erfasst']) ? esc_html(tsvp_datum($p['erfasst'])) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
                 <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
-                    <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
+                    <tr><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
                 <?php endif; ?>
-                <tr class="tsvp-table__total"><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1); ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
+                <tr class="tsvp-table__total"><td colspan="<?php echo ($je_termin ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($row->betrag)); ?></td></tr>
             </tfoot>
         </table></div>
 
@@ -1966,6 +1984,8 @@ function tsvp_view_person_form($u, $id)
         <label class="tsvp-check tsvp-person-minijob"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?> data-minijob-haken> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
         <div class="tsvp-zeilen" data-minijob-satz<?php echo empty($p->minijob) ? ' hidden' : ''; ?>>
             <label><span>Stundensatz Minijob</span><span class="tsvp-eurofeld"><input type="text" name="minijob_satz" inputmode="decimal" placeholder="z. B. 13,90" value="<?php echo (float) ($p->minijob_satz ?? 0) > 0 ? esc_attr(number_format((float) $p->minijob_satz, 2, ',', '')) : ''; ?>"><small>€ / Std.</small></span></label>
+            <?php list($ml26, $gz26) = tsvp_minijob_werte(2026); list($ml27, $gz27) = tsvp_minijob_werte(2027); ?>
+            <p class="tsvp-muted tsvp-small tsvp-person-minijob">Mindestlohn 2026: <?php echo esc_html(tsvp_money($ml26)); ?>, ab 2027: <?php echo esc_html(tsvp_money($ml27)); ?> · Minijob-Grenze <?php echo (int) $gz26; ?> € bzw. <?php echo (int) $gz27; ?> € im Monat</p>
         </div>
         </div>
         <?php tsvp_person_angaben_felder($p); ?>

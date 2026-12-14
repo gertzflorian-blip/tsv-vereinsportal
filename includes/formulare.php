@@ -799,10 +799,19 @@ function tsvp_abr_entwurf_speichern($u)
     $daten = (array) tsvp_post('datum', []);
     $stds  = (array) tsvp_post('stunden', []);
     $quals = (array) tsvp_post('qual', []);
+    $vons  = (array) tsvp_post('von', []);
+    $biss  = (array) tsvp_post('bis', []);
+    $mini  = !empty($u->minijob);
+    $alt   = tsvp_abr_entwurf($u->id);
     $tage  = [];
     foreach ($daten as $i => $d) {
         $d  = sanitize_text_field($d);
         $st = trim(sanitize_text_field($stds[$i] ?? ''));
+        $v  = sanitize_text_field($vons[$i] ?? '');
+        $b  = sanitize_text_field($biss[$i] ?? '');
+        if ($mini) {
+            $st = (string) tsvp_stunden_aus_zeit($v, $b);   // Minijob: Dauer aus Beginn und Ende
+        }
         if (!tsvp_ist_datum($d) || $st === '' || count($tage) >= 400) {
             continue;
         }
@@ -811,6 +820,10 @@ function tsvp_abr_entwurf_speichern($u)
             continue;
         }
         $tage[$d] = ['std' => str_replace('.', ',', (string) $h), 'qual' => isset($quals[$i]) ? (string) absint($quals[$i]) : null];
+        if ($mini) {
+            // Beginn/Ende und der Tag der ersten Erfassung (Nachweis der 7-Tage-Frist nach § 17 MiLoG)
+            $tage[$d] += ['von' => $v, 'bis' => $b, 'erfasst' => $alt['tage'][$d]['erfasst'] ?? current_time('Y-m-d')];
+        }
     }
     if (!$tage) {
         tsvp_abr_entwurf_loeschen($u->id);
@@ -854,4 +867,19 @@ function tsvp_person_satz($p)
         return (float) ($p->minijob_satz ?? 0);
     }
     return ($p->rolle ?? '') === 'vorstand' ? 0.0 : (float) ($p->stundensatz ?? 0);
+}
+
+/** Mindestlohn und Minijob-Verdienstgrenze (monatlich) für ein Jahr. */
+function tsvp_minijob_werte($jahr = null)
+{
+    $jahr  = (int) ($jahr ?: current_time('Y'));
+    $werte = apply_filters('tsvp_minijob_werte', [
+        2026 => [13.90, 603],
+        2027 => [14.60, 633],
+    ]);
+    if (isset($werte[$jahr])) {
+        return $werte[$jahr];
+    }
+    ksort($werte);
+    return $jahr < array_key_first($werte) ? reset($werte) : end($werte);
 }

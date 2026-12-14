@@ -50,6 +50,18 @@
             var fz = form.querySelector('[data-sum-fahrt-zeile]');
             if (fz) { fz.hidden = !fahrt; form.querySelector('[data-sum-fahrt]').textContent = euro(fahrt); }
             form.querySelector('[data-sum-eur]').textContent = euro(verg + fahrt);
+            // Minijob: Mindestlohn und monatliche Verdienstgrenze prüfen (nur Hinweis)
+            var mjh = form.querySelector('[data-minijob-grenze-hinweis]');
+            if (mjh) {
+                var gz = {}; try { gz = JSON.parse(form.getAttribute('data-grenzen') || '{}'); } catch (err) {}
+                var jsel = form.querySelector('[data-abjahr]');
+                var w = gz[jsel ? jsel.value : ''] || gz[Object.keys(gz).pop()] || [0, 0];
+                var txt = [];
+                if (w[0] && satz && satz < w[0]) txt.push('Der Stundensatz von ' + euro(satz) + ' liegt unter dem Mindestlohn von ' + euro(w[0]) + ' (' + (jsel ? jsel.value : '') + ').');
+                if (w[1] && verg > w[1]) txt.push('Der Monatsbetrag von ' + euro(verg) + ' liegt über der Minijob-Grenze von ' + euro(w[1]) + '.');
+                mjh.hidden = !txt.length;
+                mjh.textContent = txt.join(' ');
+            }
         }
         if (form.hasAttribute('data-tsvp-antrag')) {
             var summe = 0;
@@ -103,8 +115,8 @@
         // Eingaben merken (auch über einen Jahreswechsel hinweg)
         var merk = form._tsvpTage || (form._tsvpTage = {});
         box.querySelectorAll('[data-row]').forEach(function (r) {
-            var q = r.querySelector('[data-qual]');
-            merk[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null };
+            var q = r.querySelector('[data-qual]'), tv = r.querySelector('[data-tag-von]'), tb = r.querySelector('[data-tag-bis]');
+            merk[r.querySelector('[data-tag-datum]').value] = { std: r.querySelector('[data-tag-std]').value, qual: q ? q.value : null, von: tv ? tv.value : '', bis: tb ? tb.value : '' };
         });
         box.innerHTML = '';
         var d = new Date(Date.UTC(jahr, 0, 1)), monat = -1, gruppe = null;
@@ -114,7 +126,8 @@
                 gruppe = document.createElement('div');
                 gruppe.className = 'tsvp-abtage__monat';
                 gruppe.setAttribute('data-monat', zwei(monat + 1));
-                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small></div>';
+                gruppe.innerHTML = '<div class="tsvp-abtage__kopf"><span>' + MONAT[monat] + ' ' + jahr + '</span><small data-monat-summe></small></div>' +
+                    (form.hasAttribute('data-minijob') ? '<div class="tsvp-abtag tsvp-abtag--spalten"><span>Tag</span><span>Beginn</span><span>Ende</span><span>Dauer</span></div>' : '');
                 box.appendChild(gruppe);
             }
             var ymd = jahr + '-' + zwei(monat + 1) + '-' + zwei(d.getUTCDate());
@@ -126,6 +139,9 @@
             row.querySelector('[data-tag-datum]').value = ymd;
             if (merk[ymd]) {
                 row.querySelector('[data-tag-std]').value = merk[ymd].std;
+                var rv = row.querySelector('[data-tag-von]'), rb = row.querySelector('[data-tag-bis]');
+                if (rv && merk[ymd].von) rv.value = merk[ymd].von;
+                if (rb && merk[ymd].bis) rb.value = merk[ymd].bis;
                 var q2 = row.querySelector('[data-qual]');
                 if (q2 && merk[ymd].qual !== null) q2.value = merk[ymd].qual;
             }
@@ -353,6 +369,13 @@
         if (e.target.hasAttribute('data-fahrt-tage')) e.target.dataset.manuell = '1';
         var abf = e.target.closest('[data-tsvp-abrechnung]');
         if (abf && !e.target.matches('[data-abmonat], [data-abjahr], [data-wtag]')) abf.dataset.dirty = '1';
+        if (e.target.hasAttribute('data-tag-von') || e.target.hasAttribute('data-tag-bis')) {
+            // Minijob: Dauer aus Beginn und Ende
+            var zr = e.target.closest('[data-row]');
+            var dauer = stundenAus(zr.querySelector('[data-tag-von]').value, zr.querySelector('[data-tag-bis]').value);
+            zr.querySelector('[data-tag-std]').value = dauer ? dauer.toLocaleString('de-DE') : '';
+            filtereTage(e.target.closest('form'));
+        }
         if (e.target.hasAttribute('data-tag-std')) filtereTage(e.target.closest('form'));
         updateSumme(e.target.closest('form'));
     });

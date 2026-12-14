@@ -1877,3 +1877,19 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-ptabelle__person small { word-break: normal; white-space: nowrap; }
 }
 .tsvp .tsvp-satz-minijob { display: block; font-size: .72rem; }
+/* Abrechnung Minijob: Beginn und Ende je Tag */
+.tsvp .tsvp-abtage--zeit .tsvp-abtag { grid-template-columns: 110px 120px 120px 120px; }
+.tsvp .tsvp-abtag input[type="time"] { margin: 0; padding: 6px 8px; height: 36px; min-height: 0; width: 100%; }
+.tsvp .tsvp-abtag__std input[readonly] { background: #f3f6fb; border-color: transparent; }
+.tsvp .tsvp-abminijob { background: #fff8e6; border-color: #f0d78c; color: #5c4400; font-size: .92rem; }
+.tsvp .tsvp-abtag--spalten { font-size: .78rem; font-weight: 600; color: #5b6b7f; padding-top: 6px; padding-bottom: 6px; }
+.tsvp .tsvp-abtag--spalten span:last-child { padding-left: 4px; }
+@media (max-width: 640px) {
+    /* Handy: oben Tag und Dauer, darunter Beginn | Ende */
+    .tsvp .tsvp-abtage--zeit .tsvp-abtag { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+    .tsvp .tsvp-abtage--zeit .tsvp-abtag__datum { grid-column: 1; grid-row: 1; }
+    .tsvp .tsvp-abtage--zeit .tsvp-abtag__std { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+    .tsvp .tsvp-abtage--zeit [data-tag-von] { grid-column: 1; grid-row: 2; }
+    .tsvp .tsvp-abtage--zeit [data-tag-bis] { grid-column: 2; grid-row: 2; }
+    .tsvp .tsvp-abtag--spalten { display: none; }
+}
