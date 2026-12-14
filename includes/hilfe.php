@@ -216,7 +216,7 @@ function tsvp_view_hilfe($u)
             ['Auszahlungsanträge', 'Unterschreiben und <strong>„Genehmigen“</strong> – auch direkt, wenn die Abteilungsleitung noch nicht befürwortet hat. Nach der Überweisung <strong>„Als ausgezahlt markieren“</strong>.'],
             ['Kursabrechnungen', 'Sind die Einnahmen auf dem Vereinskonto: <strong>„Als verbucht markieren“</strong>.'],
             ['Ablehnen', 'Mit Kommentar <strong>„Ablehnen“</strong> – die Person bekommt den Grund per E-Mail.'],
-            ['Eigene Einreichungen', 'Deine eigene Übungsleiter-Abrechnung gibt die Abteilungsleitung oder ein anderes Vorstandsmitglied frei. Eigene Auszahlungsanträge darfst du selbst genehmigen.'],
+            ['Eigene Einreichungen', 'Deine eigenen Übungsleiter- und Kursabrechnungen darfst du als Vorstand selbst freigeben und unterschreiben, eigene Auszahlungsanträge selbst genehmigen.'],
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Versendete E-Mails', [

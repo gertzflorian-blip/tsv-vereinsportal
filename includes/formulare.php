@@ -432,7 +432,8 @@ function tsvp_kann_kurs_status($u, $row, $neu)
         return false;
     }
     if (in_array($neu, ['freigegeben', 'abgelehnt'], true)) {
-        if ($row->status !== 'eingereicht' || (int) $row->benutzer_id === (int) $u->id) {
+        // Vorstand darf auch eigene Kursabrechnungen freigeben
+        if ($row->status !== 'eingereicht' || ((int) $row->benutzer_id === (int) $u->id && !tsvp_is_vorstand($u))) {
             return false;
         }
         return tsvp_is_vorstand($u) || (tsvp_is_al($u) && $u->abteilung_id && (int) $row->abteilung_id === (int) $u->abteilung_id);

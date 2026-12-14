@@ -486,11 +486,11 @@ function tsvp_view_start($u)
     // Zu prüfen
     $pruefen = [];
     if (tsvp_is_vorstand($u)) {
-        $pruefen = $wpdb->get_results($wpdb->prepare(
+        // Vorstand: alle offenen, auch die eigenen
+        $pruefen = $wpdb->get_results(
             "SELECT x.*, b.name AS person FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id
-             WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 50",
-            $u->id
-        ));
+             WHERE x.status = 'eingereicht' ORDER BY x.created_at ASC LIMIT 50"
+        );
     } elseif (tsvp_is_al($u) && $u->abteilung_id) {
         $pruefen = $wpdb->get_results($wpdb->prepare(
             "SELECT x.*, b.name AS person FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id
@@ -515,10 +515,9 @@ function tsvp_view_start($u)
             $u->id
         ));
     } elseif (tsvp_is_vorstand($u)) {
-        $kurse_pruefen = $wpdb->get_results($wpdb->prepare(
-            "SELECT x.* FROM $kur x WHERE x.status = 'eingereicht' AND x.benutzer_id <> %d ORDER BY x.created_at ASC LIMIT 20",
-            $u->id
-        ));
+        $kurse_pruefen = $wpdb->get_results(
+            "SELECT x.* FROM $kur x WHERE x.status = 'eingereicht' ORDER BY x.created_at ASC LIMIT 20"
+        );
     }
     // Verträge: Unterschrift für den Verein (Abteilungsleitung; Vorstand nur, wo es keine Leitung gibt)
     $ver = tsvp_t('vertraege');
@@ -559,12 +558,8 @@ function tsvp_view_start($u)
         $b = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(betrag),0) s FROM $ant WHERE status = 'genehmigt'");
         $auszahlen_n     = (int) $a->n + (int) $b->n;
         $auszahlen_summe = (float) $a->s + (float) $b->s;
-        // Offene Abrechnungen, die (noch) nicht vom Vorstand selbst freigegeben werden dürfen: eigene
-        $eigene_offen = $wpdb->get_results($wpdb->prepare(
-            "SELECT x.*, b.name AS person FROM $abr x LEFT JOIN $ben b ON b.id = x.benutzer_id
-             WHERE x.status = 'eingereicht' AND x.benutzer_id = %d ORDER BY x.created_at ASC LIMIT 20",
-            $u->id
-        ));
+        // Eigene Abrechnungen darf der Vorstand selbst freigeben – sie stehen oben bei „Prüfen“
+        $eigene_offen = [];
         // Freigegeben, wartet auf Auszahlung
         $zur_auszahlung = $wpdb->get_results(
             "SELECT 'abrechnung' AS art, x.id, x.betrag, x.monat, x.abteilung_id, x.stunden, '' AS zweck, b.name AS person, x.created_at

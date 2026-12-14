@@ -354,7 +354,8 @@ function tsvp_kann_abrechnung_status($u, $row, $neu)
     }
     $eigene = (int) $row->benutzer_id === (int) $u->id;
     if (in_array($neu, ['freigegeben', 'abgelehnt'], true)) {
-        if ($row->status !== 'eingereicht' || $eigene) {
+        // Vorstand darf auch eigene Abrechnungen freigeben und unterschreiben
+        if ($row->status !== 'eingereicht' || ($eigene && !tsvp_is_vorstand($u))) {
             return false;
         }
         if (tsvp_is_vorstand($u)) {
