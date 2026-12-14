@@ -1871,3 +1871,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-eurofeld { display: flex; align-items: center; gap: 8px; }
 .tsvp .tsvp-eurofeld input { width: 140px; margin: 0; text-align: right; }
 .tsvp .tsvp-eurofeld small { color: #5b6b7f; white-space: nowrap; }
+/* Personenliste: E-Mail-Adresse in einer Zeile, „Minijob“ unter dem Satz */
+@media (min-width: 861px) {
+    .tsvp .tsvp-ptabelle__person > div { min-width: 270px; }
+    .tsvp .tsvp-ptabelle__person small { word-break: normal; white-space: nowrap; }
+}
+.tsvp .tsvp-satz-minijob { display: block; font-size: .72rem; }

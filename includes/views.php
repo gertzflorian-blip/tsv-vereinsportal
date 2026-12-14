@@ -1779,7 +1779,7 @@ function tsvp_view_personen($u)
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
-                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
+                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
                 <?php endforeach; ?>
@@ -2328,7 +2328,7 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
                     <span><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
-                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
+                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.', 'zugang' => 'Zugang'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
                 <?php endforeach; ?>
@@ -2388,7 +2388,7 @@ function tsvp_abteilung_zeile($id, $name, $leute)
                         <tr class="is-klickbar<?php echo (int) $p->aktiv ? '' : ' is-inaktiv'; ?>" data-href="<?php echo $link; ?>">
                             <td><a href="<?php echo $link; ?>"><strong><?php echo esc_html($p->name); ?></strong></a></td>
                             <td data-label="Rolle" class="tsvp-abttabelle__rolle"><?php echo $p->rolle === 'uebungsleiter' ? 'Übungsleitung' : ($p->rolle === 'al_ul' ? 'Leitung &amp; Übungsleitung' : 'Leitung'); ?></td>
-                            <td class="num tsvp-abttabelle__satz" data-label="Satz"><?php echo tsvp_person_satz($p) > 0 ? esc_html(tsvp_money(tsvp_person_satz($p))) . (!empty($p->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
+                            <td class="num tsvp-abttabelle__satz" data-label="Satz"><?php echo tsvp_person_satz($p) > 0 ? esc_html(tsvp_money(tsvp_person_satz($p))) . (!empty($p->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
                             <td data-label="Vertrag" class="tsvp-abttabelle__st"><span data-kurz="Vertrag" class="tsvp-st tsvp-st--<?php echo esc_attr($st['vertrag'][0]); ?>" title="<?php echo esc_attr($st['vertrag'][2] ?? ''); ?>"><?php echo esc_html($st['vertrag'][1]); ?></span></td>
                             <td data-label="Führungszeugnis" class="tsvp-abttabelle__st"><span data-kurz="FZ" class="tsvp-st tsvp-st--<?php echo esc_attr($st['fz'][0]); ?>" title="<?php echo esc_attr($st['fz'][2] ?? ''); ?>"><?php echo esc_html($st['fz'][1]); ?></span></td>
                             <td data-label="Zugang" class="tsvp-abttabelle__st"><span data-kurz="Zugang" class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span></td>
