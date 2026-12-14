@@ -1973,3 +1973,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtage__kopf > span { flex: 1 1 auto; }
     .tsvp .tsvp-abtage__kopf .tsvp-linkbtn { order: 3; }
 }
+@media print { .tsvp .tsvp-vs-spalte { display: none !important; } .tsvp .tsvp-abweichung { color: inherit !important; background: none !important; font-weight: inherit !important; } }
