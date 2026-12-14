@@ -269,6 +269,9 @@ function tsvp_view_login()
 function tsvp_menu($u)
 {
     $m = ['start' => 'Start'];
+    if (tsvp_darf_dokumente($u)) {
+        $m['dokumente'] = 'Protokolle';
+    }
     if (tsvp_is_vorstand($u)) {
         $m['abteilungen'] = 'Abteilungen';
     }
@@ -277,9 +280,6 @@ function tsvp_menu($u)
     $m['abrechnungen'] = 'Abrechnungen';
     if (tsvp_darf_aufnahmen($u)) {
         $m['aufnahmen'] = 'Aufnahmen';
-    }
-    if (tsvp_darf_dokumente($u)) {
-        $m['dokumente'] = 'Protokolle';
     }
     if (tsvp_darf_anliegen($u)) {
         $m['anliegen'] = 'Anliegen';
