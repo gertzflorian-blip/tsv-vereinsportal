@@ -165,7 +165,7 @@ function tsvp_notice()
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
         'selbst'            => ['err', 'Du kannst dich nicht selbst deaktivieren oder deine eigene Rolle ändern.'],
-        'ansicht_an'        => ['ok', 'Du siehst das Portal jetzt wie diese Person. Oben kannst du jederzeit zurückwechseln.'],
+        'ansicht_an'        => ['ok', 'Du bist jetzt als diese Person angemeldet und kannst alles tun, was sie kann. Oben kommst du jederzeit zurück.'],
         'ansicht_aus'       => ['ok', 'Du bist wieder in der Vorstandsansicht.'],
         'ansicht_gesperrt'  => ['err', 'In der Vorschau kannst du nichts ändern. Wechsle zurück zur Vorstandsansicht, um zu speichern.'],
         'aufnahme_frei'     => ['ok', 'Antrag vollständig freigegeben – der Vorstand (info@tsv-much.de) wurde per E-Mail informiert.'],
@@ -1964,10 +1964,10 @@ function tsvp_view_person_form($u, $id)
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
         <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
             <?php if ($p) : ?><br>Letzter Login: <strong><?php echo !empty($p->last_login) ? esc_html(tsvp_datum_utc($p->last_login, 'd.m.Y \u\m H:i') . ' Uhr') : 'noch nie angemeldet'; ?></strong><?php endif; ?></p></div>
-        <?php if ($p && !$selbst && empty($p->geloescht) && tsvp_ist_echter_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
+        <?php if ($p && !$selbst && empty($p->geloescht) && tsvp_ist_echter_vorstand($u) && !tsvp_in_ansicht($u) && empty($u->ansicht_person)) : ?>
             <div class="tsvp-pagehead__actions">
                 <form method="post"><?php tsvp_form_fields('ansicht'); ?><input type="hidden" name="person_id" value="<?php echo (int) $p->id; ?>">
-                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="Portal so ansehen, wie diese Person es sieht – nur lesen">Als <?php echo esc_html(strtok($p->name, ' ')); ?> ansehen</button></form>
+                    <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="Im Portal als diese Person arbeiten – alles wird protokolliert">Als <?php echo esc_html(strtok($p->name, ' ')); ?> anmelden</button></form>
             </div>
         <?php endif; ?></div>
     <?php tsvp_registrierung_box($p);
@@ -2078,6 +2078,9 @@ function tsvp_view_person_form($u, $id)
     }
     echo $GLOBALS['tsvp_lnw_forms'] ?? ''; // Upload-Formulare der Lizenz-Kopien (Felder stehen oben im Formular)
     tsvp_view_person_vertrag($u, $p);
+    if (tsvp_is_vorstand($u) && function_exists('tsvp_ansicht_protokoll_box')) {
+        tsvp_ansicht_protokoll_box($p);
+    }
     if (function_exists('tsvp_person_loeschen_box')) {
         tsvp_person_loeschen_box($u, $p);
     }

@@ -298,9 +298,10 @@ function tsvp_view_hilfe($u)
             ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
         ], false, '', 'vorstand');
 
-        tsvp_hilfe_abschnitt('Als Person ansehen', [
-            ['Wechseln', 'Unter <strong>„Verwaltung“</strong> die Person öffnen und oben rechts <strong>„Als … ansehen“</strong> – du siehst das Portal mit allen Einträgen dieser Person.'],
-            ['Zurück', 'Über den gelben Balken oben: <strong>„← Zurück zur Vorstandsansicht“</strong>. In der Vorschau lässt sich nichts ändern.'],
+        tsvp_hilfe_abschnitt('Als Person anmelden', [
+            ['Wechseln', 'Unter <strong>„Verwaltung“</strong> die Person öffnen und oben rechts <strong>„Als … anmelden“</strong> – du siehst das Portal wie diese Person und kannst alles tun, was sie kann.'],
+            ['Protokoll', 'Jede Aktion wird mit deinem Namen festgehalten. Bei der Person in der Verwaltung steht unter „Im Namen von … erledigt“, was wann von wem getan wurde.'],
+            ['Zurück', 'Über den gelben Balken oben: <strong>„← Zurück zur Vorstandsansicht“</strong>.'],
         ], false, '', 'vorstand');
         ?>
     </section>

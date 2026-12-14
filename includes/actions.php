@@ -84,6 +84,10 @@ function tsvp_handle_requests()
         wp_safe_redirect(add_query_arg('tsvp_msg', 'ansicht_gesperrt', remove_query_arg('tsvp_msg', $ziel)));
         exit;
     }
+    // Vorstand ist als Person angemeldet: erlaubt, aber protokolliert
+    if (!empty($u->ansicht_person) && function_exists('tsvp_ansicht_protokollieren')) {
+        tsvp_ansicht_protokollieren($u, $action);
+    }
     call_user_func('tsvp_action_' . $action, $u);
     exit;
 }

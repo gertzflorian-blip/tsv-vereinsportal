@@ -125,8 +125,8 @@ function tsvp_anliegen_download($u, $id)
 function tsvp_anliegen_gelesen_setzen($u, $aid)
 {
     global $wpdb;
-    if (function_exists('tsvp_in_ansicht') && tsvp_in_ansicht($u)) {
-        return;   // Vorschau: nichts als gelesen markieren
+    if ((function_exists('tsvp_in_ansicht') && tsvp_in_ansicht($u)) || !empty($u->ansicht_person)) {
+        return;   // Vorschau / als Person angemeldet: nicht als gelesen markieren
     }
     $tab = tsvp_t('anliegen_gelesen');
     $wpdb->query($wpdb->prepare(

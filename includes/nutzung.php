@@ -22,7 +22,7 @@ function tsvp_nutzung_text()
 /** Muss $u (noch) zustimmen? In der Vorschau-Ansicht nie. */
 function tsvp_braucht_zustimmung($u)
 {
-    return $u && empty($u->ansicht) && (int) ($u->zustimmung_version ?? 0) < tsvp_nutzung_version();
+    return $u && empty($u->ansicht) && empty($u->ansicht_person) && (int) ($u->zustimmung_version ?? 0) < tsvp_nutzung_version();
 }
 
 function tsvp_nutzung_standardtext()
