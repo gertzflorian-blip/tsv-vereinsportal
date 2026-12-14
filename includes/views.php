@@ -273,8 +273,8 @@ function tsvp_menu($u)
         $m['abteilungen'] = 'Abteilungen';
     }
     // Auszahlungsanträge liegen mit im Reiter „Abrechnungen“ (Umschalter oben).
-    $m['abrechnungen'] = 'Abrechnungen';
     $m['hallen'] = 'Hallen';
+    $m['abrechnungen'] = 'Abrechnungen';
     if (tsvp_darf_aufnahmen($u)) {
         $m['aufnahmen'] = 'Aufnahmen';
     }
