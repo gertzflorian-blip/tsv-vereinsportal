@@ -117,6 +117,7 @@ function tsvp_notice()
         'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
         'entwurf_weg'       => ['ok', 'Die angefangene Abrechnung wurde verworfen.'],
         'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
+        'nur_minijob'       => ['err', 'Als Vorstandsmitglied kannst du nur als Minijobber abrechnen.'],
         'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
@@ -896,9 +897,12 @@ function tsvp_view_abrechnungen($u)
 
 function tsvp_view_abrechnung_form($u)
 {
-    $satz   = (float) $u->stundensatz;
-    $lizenz = tsvp_lizenz_label($u->lizenz ?? '');
-    $quals  = tsvp_person_lizenzen($u);
+    // Minijobber: eigener Stundensatz; Vorstand rechnet nur als Minijobber ab
+    $mini   = !empty($u->minijob);
+    $nur_minijob = !$mini && tsvp_is_vorstand($u);
+    $satz   = $nur_minijob ? 0.0 : ($mini ? (float) ($u->minijob_satz ?? 0) : (float) $u->stundensatz);
+    $lizenz = $mini ? 'Minijob' : tsvp_lizenz_label($u->lizenz ?? '');
+    $quals  = $mini ? [] : tsvp_person_lizenzen($u);
     $mehrere = count($quals) > 1;
     $qual_select = '';
     if ($mehrere) {
@@ -910,7 +914,11 @@ function tsvp_view_abrechnung_form($u)
     tsvp_back('Abrechnungen', ['bereich' => 'abrechnungen']);
     ?>
     <div class="tsvp-pagehead"><div><h2>Neue Abrechnung</h2><p class="tsvp-muted">Zeitraum wählen, dann bei jedem Trainingstag die Stunden eintragen.</p></div></div>
-    <?php if ($satz <= 0) : ?>
+    <?php if ($nur_minijob) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Als Vorstandsmitglied kannst du nur als <strong>Minijobber</strong> abrechnen. Dafür muss bei dir in der Verwaltung der Haken „Minijobber“ und ein Stundensatz hinterlegt sein.</div>
+    <?php elseif ($mini && $satz <= 0) : ?>
+        <div class="tsvp-notice tsvp-notice--warn">Für deinen Minijob ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn der Vorstand ihn in der Verwaltung eingetragen hat.</div>
+    <?php elseif ($satz <= 0) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand deine Lizenz eingetragen hat.</div>
     <?php endif; ?>
     <?php $entwurf = function_exists('tsvp_abr_entwurf') ? tsvp_abr_entwurf($u->id) : null;
@@ -1771,7 +1779,7 @@ function tsvp_view_personen($u)
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
-                <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 && ($r->rolle ?? '') !== 'vorstand' ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
+                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
                 <?php endforeach; ?>
@@ -1955,7 +1963,10 @@ function tsvp_view_person_form($u, $id)
             <?php endif; ?>
         </div>
         <input type="hidden" name="minijob_feld" value="1">
-        <label class="tsvp-check tsvp-person-minijob"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?>> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
+        <label class="tsvp-check tsvp-person-minijob"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?> data-minijob-haken> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
+        <div class="tsvp-zeilen" data-minijob-satz<?php echo empty($p->minijob) ? ' hidden' : ''; ?>>
+            <label><span>Stundensatz Minijob</span><span class="tsvp-eurofeld"><input type="text" name="minijob_satz" inputmode="decimal" placeholder="z. B. 13,90" value="<?php echo (float) ($p->minijob_satz ?? 0) > 0 ? esc_attr(number_format((float) $p->minijob_satz, 2, ',', '')) : ''; ?>"><small>€ / Std.</small></span></label>
+        </div>
         </div>
         <?php tsvp_person_angaben_felder($p); ?>
         <div class="tsvp-person-fz">
@@ -2317,7 +2328,7 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
                     <span><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><small><?php echo esc_html($r->email); ?></small></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
-                <td class="num" data-label="Satz"><?php echo (float) $r->stundensatz > 0 && ($r->rolle ?? '') !== 'vorstand' ? esc_html(tsvp_money($r->stundensatz)) : '–'; ?></td>
+                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.', 'zugang' => 'Zugang'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
                 <?php endforeach; ?>
@@ -2377,7 +2388,7 @@ function tsvp_abteilung_zeile($id, $name, $leute)
                         <tr class="is-klickbar<?php echo (int) $p->aktiv ? '' : ' is-inaktiv'; ?>" data-href="<?php echo $link; ?>">
                             <td><a href="<?php echo $link; ?>"><strong><?php echo esc_html($p->name); ?></strong></a></td>
                             <td data-label="Rolle" class="tsvp-abttabelle__rolle"><?php echo $p->rolle === 'uebungsleiter' ? 'Übungsleitung' : ($p->rolle === 'al_ul' ? 'Leitung &amp; Übungsleitung' : 'Leitung'); ?></td>
-                            <td class="num tsvp-abttabelle__satz" data-label="Satz"><?php echo (float) $p->stundensatz > 0 && ($p->rolle ?? '') !== 'vorstand' ? esc_html(tsvp_money($p->stundensatz)) : '–'; ?></td>
+                            <td class="num tsvp-abttabelle__satz" data-label="Satz"><?php echo tsvp_person_satz($p) > 0 ? esc_html(tsvp_money(tsvp_person_satz($p))) . (!empty($p->minijob) ? ' <small class="tsvp-muted">Minijob</small>' : '') : '–'; ?></td>
                             <td data-label="Vertrag" class="tsvp-abttabelle__st"><span data-kurz="Vertrag" class="tsvp-st tsvp-st--<?php echo esc_attr($st['vertrag'][0]); ?>" title="<?php echo esc_attr($st['vertrag'][2] ?? ''); ?>"><?php echo esc_html($st['vertrag'][1]); ?></span></td>
                             <td data-label="Führungszeugnis" class="tsvp-abttabelle__st"><span data-kurz="FZ" class="tsvp-st tsvp-st--<?php echo esc_attr($st['fz'][0]); ?>" title="<?php echo esc_attr($st['fz'][2] ?? ''); ?>"><?php echo esc_html($st['fz'][1]); ?></span></td>
                             <td data-label="Zugang" class="tsvp-abttabelle__st"><span data-kurz="Zugang" class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span></td>
@@ -2472,7 +2483,7 @@ function tsvp_abteilung_person($p, $mit_satz = false)
     ?>
     <a class="tsvp-abt__person<?php echo (int) $p->aktiv ? '' : ' is-inaktiv'; ?>" href="<?php echo $url; ?>">
         <?php echo tsvp_avatar($p); ?>
-        <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($p->rolle === 'al_ul') : ?><small>Leitung &amp; Übungsleitung</small><?php endif; ?><?php if ($mit_satz && (float) $p->stundensatz > 0 && $p->rolle !== 'vorstand') : ?><small><?php echo esc_html(tsvp_money($p->stundensatz)); ?> pro Stunde</small><?php endif; ?></span>
+        <span class="tsvp-abt__name"><strong><?php echo esc_html($p->name); ?></strong><?php if ($p->rolle === 'al_ul') : ?><small>Leitung &amp; Übungsleitung</small><?php endif; ?><?php if ($mit_satz && tsvp_person_satz($p) > 0) : ?><small><?php echo esc_html(tsvp_money(tsvp_person_satz($p))); ?> pro Stunde<?php echo !empty($p->minijob) ? ' (Minijob)' : ''; ?></small><?php endif; ?></span>
         <?php if (!(int) $p->aktiv) : ?>
             <span class="tsvp-badge tsvp-badge--inaktiv">Deaktiviert</span>
         <?php elseif ($p->pass_hash === '' && !$p->wp_user_id && (!empty($p->eingeladen_am) || (string) ($p->token_hash ?? '') !== '')) : ?>

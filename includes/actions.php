@@ -246,7 +246,12 @@ function tsvp_action_abrechnung_speichern($u)
     $von_q   = ((int) current_time('Y') - 1) . '-01-01';
     $bis_q   = tsvp_quartal_grenzen(tsvp_quartal_aktuell())[1];
 
-    $satz = (float) $u->stundensatz;
+    // Minijobber: eigener (individueller) Stundensatz. Vorstand rechnet nur als Minijobber ab.
+    $mini = !empty($u->minijob);
+    if (!$mini && tsvp_is_vorstand($u)) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'nur_minijob']);
+    }
+    $satz = $mini ? (float) ($u->minijob_satz ?? 0) : (float) $u->stundensatz;
     if ($satz <= 0) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'kein_satz']);
     }
@@ -266,7 +271,7 @@ function tsvp_action_abrechnung_speichern($u)
     $stds  = (array) tsvp_post('stunden', []);
     $alle  = sanitize_text_field(tsvp_post('taetigkeit_alle'));
     $quals = (array) tsvp_post('qual', []);
-    $liste = tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin
+    $liste = $mini ? [] : tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin (nicht beim Minijob)
     $mehrere = count($liste) > 1;
     $pos   = [];
     $summe = 0.0;
@@ -366,7 +371,7 @@ function tsvp_action_abrechnung_speichern($u)
         'positionen'   => wp_json_encode($pos),
         'stunden'      => $summe,
         'stundensatz'  => $satz,
-        'lizenz'       => $mehrere ? mb_substr($lizenz_text, 0, 250) : tsvp_lizenz_label($u->lizenz ?? ''),
+        'lizenz'       => $mini ? 'Minijob' : ($mehrere ? mb_substr($lizenz_text, 0, 250) : tsvp_lizenz_label($u->lizenz ?? '')),
         'fahrt_tage'   => $fahrt_tage,
         'fahrt_km'     => $fahrt_km,
         'fahrt_betrag' => $fahrt_betrag,
@@ -908,6 +913,10 @@ function tsvp_action_benutzer_speichern($u)
     }
     if (tsvp_post('minijob_feld')) {
         $daten['minijob'] = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab (auch Vorstand)
+        $ms = tsvp_parse_amount(tsvp_post('minijob_satz'));
+        if ($ms >= 0 && $ms <= 200) {
+            $daten['minijob_satz'] = $ms;                     // individueller Stundensatz für den Minijob
+        }
     }
     // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis) – Pflicht, außer bei Funktionskonten
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));

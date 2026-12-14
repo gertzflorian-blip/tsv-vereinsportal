@@ -1866,3 +1866,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 /* Personen-Formular: Haken Minijobber unter „Zugang & Rolle“, bündig mit den Feldern */
 .tsvp .tsvp-form--person .tsvp-person-minijob { margin: 0 0 0 calc(200px + 1rem); }
 @media (max-width: 640px) { .tsvp .tsvp-form--person .tsvp-person-minijob { margin-left: 0; } }
+/* Personen-Formular: Stundensatz Minijob */
+.tsvp .tsvp-form--person [data-minijob-satz][hidden] { display: none; }
+.tsvp .tsvp-eurofeld { display: flex; align-items: center; gap: 8px; }
+.tsvp .tsvp-eurofeld input { width: 140px; margin: 0; text-align: right; }
+.tsvp .tsvp-eurofeld small { color: #5b6b7f; white-space: nowrap; }

@@ -846,3 +846,12 @@ function tsvp_abr_entwurf_hinweis($u)
     }
     echo '<div class="tsvp-notice tsvp-abentwurf tsvp-abentwurf--liste"><span>Du hast eine <strong>angefangene Abrechnung</strong> (' . esc_html(tsvp_num($std)) . ' Std., zwischengespeichert am ' . esc_html(mysql2date('d.m.Y, H:i', $e['am'])) . ' Uhr).</span> <a class="tsvp-btn tsvp-btn--sm" href="' . esc_url(tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1])) . '">Weitermachen</a></div>';
 }
+
+/** Stundensatz einer Person für Anzeigen: Minijob-Satz, sonst Lizenz-Satz (Vorstand ohne Minijob: keiner). */
+function tsvp_person_satz($p)
+{
+    if (!empty($p->minijob)) {
+        return (float) ($p->minijob_satz ?? 0);
+    }
+    return ($p->rolle ?? '') === 'vorstand' ? 0.0 : (float) ($p->stundensatz ?? 0);
+}

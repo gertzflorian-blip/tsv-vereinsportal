@@ -360,6 +360,10 @@
     root.addEventListener('change', function (e) {
         if (e.target.hasAttribute('data-quartal') || e.target.hasAttribute('data-abjahr')) { setMonatsgrenzen(e.target.closest('form')); updateSumme(e.target.closest('form')); }
         if (e.target.hasAttribute('data-wtag') || e.target.hasAttribute('data-abmonat')) filtereTage(e.target.closest('form'));
+        if (e.target.hasAttribute('data-minijob-haken')) {
+            var ms = e.target.closest('form').querySelector('[data-minijob-satz]');
+            if (ms) ms.hidden = !e.target.checked;
+        }
         if (e.target.hasAttribute('data-fahrt')) updateSumme(e.target.closest('form'));
         if (e.target.hasAttribute('data-lizenz')) {
             var o = e.target.options[e.target.selectedIndex];
