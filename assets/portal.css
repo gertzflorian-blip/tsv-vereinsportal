@@ -1846,3 +1846,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-wtage__label { flex-basis: 100%; margin: 0; }
     .tsvp .tsvp-wtag span { min-width: 38px; }
 }
+/* Abrechnung: Monat innerhalb des Quartals wählen */
+.tsvp .tsvp-abmonat[hidden] { display: none; }
+.tsvp .tsvp-abmonat select { max-width: 320px; }
+@media (max-width: 640px) { .tsvp .tsvp-abmonat select { max-width: none; } }

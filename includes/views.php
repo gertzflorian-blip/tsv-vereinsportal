@@ -940,6 +940,7 @@ function tsvp_view_abrechnung_form($u)
 
         <h3 class="tsvp-sec">Trainingstage</h3>
         <label>Gruppe / Tätigkeit <small>optional, gilt für alle Tage</small><input type="text" name="taetigkeit_alle" maxlength="120" placeholder="z. B. Kinderturnen"></label>
+        <label class="tsvp-abmonat" data-abmonat-feld hidden>Monat<select data-abmonat aria-label="Monat anzeigen"></select></label>
         <div class="tsvp-wtage" data-wtage role="group" aria-label="Wochentage anzeigen">
             <span class="tsvp-wtage__label">Wochentage anzeigen:</span>
             <?php foreach (['1' => 'Mo', '2' => 'Di', '3' => 'Mi', '4' => 'Do', '5' => 'Fr', '6' => 'Sa', '0' => 'So'] as $wd => $wl) : ?>
