@@ -104,13 +104,13 @@ function tsvp_mail_html($m)
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6fb;padding:16px 8px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2a37;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(16,42,84,.08);">
-    <tr><td style="background:#2b5ba5;padding:16px 20px;">
+    <tr><td bgcolor="#2b5ba5" style="background:#2b5ba5;background-color:#2b5ba5;padding:16px 20px;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
             <?php if ($logo) : ?><td style="padding-right:12px;"><img src="<?php echo esc_url($logo); ?>" width="33" height="45" alt="TSV Much" style="display:block;width:33px;height:45px;border:0;"></td><?php endif; ?>
             <td style="color:#ffffff;font-size:16px;font-weight:600;"><?php echo esc_html($verein); ?><br><span style="font-size:13px;font-weight:400;opacity:.85;">Vereinsportal</span></td>
         </tr></table>
     </td></tr>
-    <tr><td style="height:4px;background:<?php echo $balken; ?>;font-size:0;line-height:0;">&nbsp;</td></tr>
+    <tr><td bgcolor="<?php echo $balken; ?>" style="height:4px;background:<?php echo $balken; ?>;background-color:<?php echo $balken; ?>;font-size:0;line-height:0;">&nbsp;</td></tr>
     <tr><td style="padding:24px 20px 8px;">
         <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#173a6b;"><?php echo esc_html($m['titel']); ?></h1>
         <?php if (!empty($m['name'])) : ?><p style="margin:0 0 12px;font-size:15px;line-height:1.55;">Hallo <?php echo esc_html($m['name']); ?>,</p><?php endif; ?>
@@ -130,7 +130,7 @@ function tsvp_mail_html($m)
         <?php foreach ((array) ($m['bloecke'] ?? []) as $b) : ?>
             <?php if (!empty($b['sperre'])) : ?>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px;border-collapse:separate;">
-                    <tr><td style="padding:14px 16px;border-radius:10px;border:2px solid #d93b2b;background:#fdecea;">
+                    <tr><td bgcolor="#fdecea" style="padding:14px 16px;border-radius:10px;border:2px solid #d93b2b;background:#fdecea;background-color:#fdecea;">
                         <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#b02a1c;">⛔ GESPERRT</div>
                         <div style="font-size:19px;line-height:1.3;font-weight:700;color:#1f2a37;margin:3px 0 6px;"><?php echo esc_html($b['sperre']['halle']); ?></div>
                         <div style="font-size:15px;font-weight:600;color:#1f2a37;"><?php echo esc_html($b['sperre']['wann']); ?></div>
@@ -143,7 +143,7 @@ function tsvp_mail_html($m)
             <?php if (!empty($b['unter'])) : ?><p style="margin:10px 0 6px;font-size:13px;font-weight:600;color:#1f2a37;"><?php echo esc_html($b['unter']); ?></p><?php endif; ?>
             <?php foreach ((array) ($b['eintraege'] ?? []) as $x) : $h = !empty($x['hervor']); ?>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;border-collapse:separate;">
-                    <tr><td style="padding:10px 12px;border-radius:8px;border-left:4px solid <?php echo $h ? '#e0a106' : '#c9d6e8'; ?>;background:<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>;">
+                    <tr><td bgcolor="<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>" style="padding:10px 12px;border-radius:8px;border-left:4px solid <?php echo $h ? '#e0a106' : '#c9d6e8'; ?>;background:<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>;background-color:<?php echo $h ? '#fff6dc' : '#f5f8fd'; ?>;">
                         <div style="font-size:14.5px;font-weight:700;color:#1f2a37;"><?php echo esc_html($x['kopf']); ?>
                             <?php if (!empty($x['zusatz'])) : ?><span style="font-weight:400;color:#5b6b7f;"> · <?php echo esc_html($x['zusatz']); ?></span><?php endif; ?></div>
                         <?php foreach ((array) ($x['zeilen'] ?? []) as $zeile) : ?><div style="font-size:13.5px;line-height:1.5;color:#3a4756;margin-top:2px;"><?php echo $e($zeile); ?></div><?php endforeach; ?>
@@ -166,7 +166,7 @@ function tsvp_mail_html($m)
             </div>
         <?php endif; ?>
         <?php if (!empty($m['button'])) : ?>
-            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td style="background:#2b5ba5;border-radius:8px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td bgcolor="#2b5ba5" style="background:#2b5ba5;background-color:#2b5ba5;border-radius:8px;">
                 <a href="<?php echo esc_url($m['button'][1]); ?>" style="display:inline-block;padding:12px 22px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;"><?php echo esc_html($m['button'][0]); ?></a>
             </td></tr></table>
         <?php endif; ?>
@@ -178,7 +178,7 @@ function tsvp_mail_html($m)
     <tr><td style="padding:16px 20px 22px;">
         <?php if ($noreply) : ?>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border-collapse:separate;">
-            <tr><td style="padding:12px 14px;border-radius:10px;background:#fff4d6;border:1px solid #f0d78c;">
+            <tr><td bgcolor="#fff4d6" style="padding:12px 14px;border-radius:10px;background:#fff4d6;background-color:#fff4d6;border:1px solid #f0d78c;">
                 <div style="font-size:14px;font-weight:700;color:#7a5200;">✉ Bitte nicht auf diese E‑Mail antworten</div>
                 <div style="font-size:13px;line-height:1.5;color:#5c4400;margin-top:3px;">Diese Nachricht wurde automatisch verschickt. Antworten an diese Adresse kommen nicht an.
                     Bei Fragen wende dich bitte an deine Abteilungsleitung oder an <a href="mailto:<?php echo esc_attr($kontakt); ?>" style="color:#7a5200;font-weight:600;"><?php echo esc_html($kontakt); ?></a>.</div>
