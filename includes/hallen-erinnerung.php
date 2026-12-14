@@ -272,7 +272,7 @@ function tsvp_hallen_mail($d, $person, $faellig, $weitere, $test = false)
                 : 'zur Info: Demnächst ist folgende Halle gesperrt. Gruppen deiner Abteilung sind nach dem Hallenplan nicht betroffen.'),
         ],
         'bloecke' => $bloecke,
-        'button'  => ['Hallenplan öffnen', tsvp_page_url(['bereich' => 'hallen'])],
+        'ohne_link' => true, // nur Information – keine Links ins Portal
         'hinweis' => !$faellig ? 'Ab jetzt kommt die Erinnerung automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Sperrung.' : ($test ? 'Dies ist eine Test-Mail aus dem Vereinsportal. Echte Erinnerungen kommen automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Sperrung.' : 'Diese Erinnerung kommt automatisch ' . TSVP_HALLEN_VORLAUF . ' Tage vor jeder Hallensperrung.'),
         'ton'     => $faellig && $betrifft_mich ? 'warn' : 'info',
     ];

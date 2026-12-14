@@ -248,7 +248,7 @@ function tsvp_mail_klartext($m)
     $hinweis = tsvp_mail_einstellungen()['antwort'] === ''
         ? "\n\n*** BITTE NICHT AUF DIESE E-MAIL ANTWORTEN ***\nAntworten an diese Adresse kommen nicht an. Bei Fragen: deine Abteilungsleitung oder " . tsvp_mail_einstellungen()['kontakt']
         : '';
-    return $t . "Sportliche Grüße\n" . tsvp_mail_absender() . $hinweis . "\n\n—\nAutomatische E-Mail des Vereinsportals: " . tsvp_page_url();
+    return $t . "Sportliche Grüße\n" . tsvp_mail_absender() . $hinweis . "\n\n—\nAutomatische E-Mail des Vereinsportals" . (empty($m['ohne_link']) ? ': ' . tsvp_page_url() : '.');
 }
 
 /* ------------------------------------------------------------------ */
