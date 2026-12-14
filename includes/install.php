@@ -78,7 +78,7 @@ function tsvp_install()
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         benutzer_id bigint(20) unsigned NOT NULL,
         abteilung_id bigint(20) unsigned NOT NULL DEFAULT 0,
-        monat char(7) NOT NULL,
+        monat varchar(20) NOT NULL,
         positionen longtext NOT NULL,
         stunden decimal(8,2) NOT NULL DEFAULT 0,
         stundensatz decimal(8,2) NOT NULL DEFAULT 0,

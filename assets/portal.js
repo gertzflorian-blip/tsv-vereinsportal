@@ -301,20 +301,18 @@
         // Anzeige, wofür eingereicht wird: ein Monat oder ein Quartal
         var info = form.querySelector('[data-abzeitraum]');
         if (info) {
-            var qs = {};
-            mitStunden.forEach(function (m) { qs[Math.ceil(m / 3)] = true; });
-            var anzQ = Object.keys(qs).length;
             info.hidden = !mitStunden.length;
             var mini = form.hasAttribute('data-minijob') && mitStunden.length > 1;
-            info.classList.toggle('tsvp-abzeitraum--fehler', anzQ > 1 || mini);
+            info.classList.toggle('tsvp-abzeitraum--fehler', mini);
             if (mini) {
                 info.textContent = 'Als Minijobber rechnest du monatlich ab: Du hast Stunden in mehreren Monaten eingetragen. Bitte reich jeden Monat als eigene Abrechnung ein.';
-            } else if (anzQ > 1) {
-                info.textContent = 'Du hast Stunden in Monaten aus verschiedenen Quartalen eingetragen. Eine Abrechnung kann nur Monate aus einem Quartal enthalten.';
             } else if (mitStunden.length === 1) {
                 info.innerHTML = 'Diese Abrechnung gilt für <strong>' + MONAT[mitStunden[0] - 1] + ' ' + jahr + '</strong>.';
             } else if (mitStunden.length > 1) {
-                info.innerHTML = 'Diese Abrechnung gilt für das <strong>' + Object.keys(qs)[0] + '. Quartal ' + jahr + '</strong> (' + mitStunden.map(function (m) { return MONAT[m - 1]; }).join(', ') + ').';
+                var lueckenlos = mitStunden[mitStunden.length - 1] - mitStunden[0] + 1 === mitStunden.length;
+                info.innerHTML = 'Diese Abrechnung gilt für <strong>' + (lueckenlos
+                    ? MONAT[mitStunden[0] - 1] + ' – ' + MONAT[mitStunden[mitStunden.length - 1] - 1] + ' ' + jahr
+                    : mitStunden.map(function (m) { return MONAT[m - 1]; }).join(', ') + ' ' + jahr) + '</strong> (' + mitStunden.length + ' Monate).';
             }
         }
     }

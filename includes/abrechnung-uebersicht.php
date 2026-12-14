@@ -13,7 +13,7 @@ function tsvp_abr_quartal($monat)
     if (preg_match('/^(\d{4})-Q([1-4])$/', (string) $monat, $m)) {
         return [(int) $m[2], $m[1]];
     }
-    if (preg_match('/^(\d{4})-(\d{2})$/', (string) $monat, $m)) {
+    if (preg_match('/^(\d{4})-(\d{2})(:\d{4}-\d{2})?$/', (string) $monat, $m)) {   // auch Bereich: Quartal des ersten Monats
         return [(int) ceil((int) $m[2] / 3), $m[1]];
     }
     return [0, ''];

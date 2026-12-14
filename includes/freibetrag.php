@@ -260,9 +260,20 @@ function tsvp_qe_uebungsleitungen($abteilung_id = null)
 function tsvp_qe_fehlende($quartal, $abteilung_id = null)
 {
     global $wpdb;
-    // Quartal oder mindestens ein Monat daraus (wer monatlich abrechnet) gilt als eingereicht
-    $keys = tsvp_zeitraum_ueberschneidungen($quartal);
-    $da   = array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT DISTINCT benutzer_id FROM ' . tsvp_t('abrechnungen') . ' WHERE monat IN (' . implode(',', array_fill(0, count($keys), '%s')) . ") AND status <> 'abgelehnt'", $keys)));
+    // Quartal oder mindestens ein Monat daraus (auch in einer Abrechnung über mehrere Monate) gilt als eingereicht
+    $q_monate = tsvp_zeitraum_monate($quartal);
+    $da = [];
+    $jahre = array_unique([substr($quartal, 0, 4), (string) ((int) substr($quartal, 0, 4) - 1)]);
+    foreach ((array) $wpdb->get_results($wpdb->prepare(
+        'SELECT benutzer_id, monat FROM ' . tsvp_t('abrechnungen') . " WHERE status <> 'abgelehnt' AND (monat LIKE %s OR monat LIKE %s)",
+        $jahre[0] . '%',
+        ($jahre[1] ?? $jahre[0]) . '%'
+    )) as $r) {
+        if (array_intersect($q_monate, tsvp_zeitraum_monate($r->monat))) {
+            $da[] = (int) $r->benutzer_id;
+        }
+    }
+    $da = array_values(array_unique($da));
     $altNamen = [];
     if (function_exists('tsvp_alt_liste') && preg_match('/^(\d{4})-Q(\d)$/', $quartal, $m)) {
         foreach ((array) tsvp_alt_liste('abrechnung') as $e) {

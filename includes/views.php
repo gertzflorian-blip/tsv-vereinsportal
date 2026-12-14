@@ -126,7 +126,7 @@ function tsvp_notice()
         'kurs_datum'        => ['err', 'Das Kursende liegt vor dem Kursbeginn.'],
         'kurs_teilnehmer'   => ['err', 'Bitte gib mindestens eine teilnehmende Person an.'],
         'kein_satz'         => ['err', 'Für dich ist noch kein Stundensatz hinterlegt. Bitte wende dich an deine Abteilungsleitung.'],
-        'doppelt'           => ['err', 'Für diesen Zeitraum (oder einen Teil davon) hast du bereits eine Abrechnung eingereicht.'],
+        'doppelt'           => ['err', 'Für mindestens einen dieser Monate hast du bereits eine Abrechnung eingereicht.'],
         'kommentar'         => ['err', 'Bitte gib bei einer Ablehnung eine kurze Begründung an.'],
         'upload'            => ['err', 'Die Datei konnte nicht hochgeladen werden. Erlaubt sind PDF, Bilder und Office-Dateien bis 20 MB.'],
         'iban'              => ['err', 'Die IBAN ist nicht gültig. Bitte prüfe sie noch einmal.'],
@@ -967,7 +967,7 @@ function tsvp_view_abrechnung_form($u)
                 <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-muted tsvp-small"><?php echo !empty($u->minijob) ? 'Trag bei jedem Arbeitstag Beginn und Ende ein, die Dauer rechnet das Portal. Als <strong>Minijobber</strong> rechnest du monatlich ab: eine Abrechnung je Monat.' : 'Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.'; ?></p>
+        <p class="tsvp-muted tsvp-small"><?php echo !empty($u->minijob) ? 'Trag bei jedem Arbeitstag Beginn und Ende ein, die Dauer rechnet das Portal. Als <strong>Minijobber</strong> rechnest du monatlich ab: eine Abrechnung je Monat.' : 'Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Mehrere Monate auf einmal? Wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.'; ?></p>
         <?php if ($mini) : list($mj_lohn, $mj_grenze) = tsvp_minijob_werte(); ?>
             <div class="tsvp-notice tsvp-abminijob">Für Minijobber verlangt das Mindestlohngesetz (§ 17) <strong>Beginn, Ende und Dauer</strong> jedes Arbeitstags – spätestens <strong>7 Tage</strong> nach dem Tag. Trag die Zeiten deshalb zeitnah ein und nutze „Zwischenspeichern“: Das Portal merkt sich, wann jeder Tag erfasst wurde.</div>
         <?php endif; ?>

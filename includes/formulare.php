@@ -885,3 +885,39 @@ function tsvp_minijob_werte($jahr = null)
     ksort($werte);
     return $jahr < array_key_first($werte) ? reset($werte) : end($werte);
 }
+
+/** Alle Monate (JJJJ-MM) eines Zeitraums: Monat, Quartal oder Bereich „JJJJ-MM:JJJJ-MM“. */
+function tsvp_zeitraum_monate($zeitraum)
+{
+    $zeitraum = (string) $zeitraum;
+    if (tsvp_ist_monat_zeitraum($zeitraum)) {
+        return [$zeitraum];
+    }
+    if (tsvp_ist_quartal($zeitraum)) {
+        $m1 = ((int) substr($zeitraum, -1) - 1) * 3 + 1;
+        return [sprintf('%s-%02d', substr($zeitraum, 0, 4), $m1), sprintf('%s-%02d', substr($zeitraum, 0, 4), $m1 + 1), sprintf('%s-%02d', substr($zeitraum, 0, 4), $m1 + 2)];
+    }
+    if (preg_match('/^(\d{4}-\d{2}):(\d{4}-\d{2})$/', $zeitraum, $r) && $r[1] <= $r[2]) {
+        $out = [];
+        for ($t = strtotime($r[1] . '-01 12:00:00'), $n = 0; date('Y-m', $t) <= $r[2] && $n < 36; $t = strtotime('+1 month', $t), $n++) {
+            $out[] = date('Y-m', $t);
+        }
+        return $out;
+    }
+    return [];
+}
+
+/** Schlüssel für das Feld „monat“ aus den abgerechneten Monaten: Monat, Quartal oder Bereich. */
+function tsvp_zeitraum_aus_monaten($monate)
+{
+    $monate = array_values(array_unique($monate));
+    sort($monate);
+    if (count($monate) === 1) {
+        return $monate[0];
+    }
+    $q = array_unique(array_map(function ($m) { return substr($m, 0, 4) . '-Q' . (int) ceil((int) substr($m, 5, 2) / 3); }, $monate));
+    if (count($q) === 1) {
+        return reset($q);   // mehrere Monate aus einem Quartal (wie bisher)
+    }
+    return $monate[0] . ':' . end($monate);
+}

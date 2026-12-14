@@ -198,6 +198,13 @@ function tsvp_monat($ym)
     if (preg_match('/^(\d{4})-Q([1-4])$/', (string) $ym, $q)) {
         return $q[2] . '. Quartal ' . $q[1];
     }
+    // Mehrere Monate: „JJJJ-MM:JJJJ-MM“ → „Oktober – Dezember 2026“ bzw. „November 2026 – Januar 2027“
+    if (preg_match('/^(\d{4})-(\d{2}):(\d{4})-(\d{2})$/', (string) $ym, $r)) {
+        $n = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+        return $r[1] === $r[3]
+            ? $n[(int) $r[2]] . ' – ' . $n[(int) $r[4]] . ' ' . $r[1]
+            : $n[(int) $r[2]] . ' ' . $r[1] . ' – ' . $n[(int) $r[4]] . ' ' . $r[3];
+    }
     $ts = strtotime($ym . '-01 12:00:00');
     return $ts ? date_i18n('F Y', $ts) : $ym;
 }

@@ -363,14 +363,11 @@ function tsvp_action_abrechnung_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'positionen']);
     }
     $monate   = array_values(array_unique(array_map(function ($p) { return substr($p['datum'], 0, 7); }, $pos)));
-    $quartale = array_values(array_unique(array_map(function ($m) { return substr($m, 0, 4) . '-Q' . (int) ceil((int) substr($m, 5, 2) / 3); }, $monate)));
-    if (count($quartale) > 1) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'quartal_mischen']);
-    }
     if (!empty($u->minijob) && count($monate) > 1) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'minijob_monat']);   // Minijob: je Monat eine Abrechnung
     }
-    $quartal = count($monate) === 1 ? $monate[0] : $quartale[0];
+    // Beliebig viele Monate: ein Monat, ein Quartal oder ein Bereich „JJJJ-MM:JJJJ-MM“
+    $quartal = tsvp_zeitraum_aus_monaten($monate);
     usort($pos, function ($a, $b) {
         return strcmp($a['datum'] . $a['von'], $b['datum'] . $b['von']);
     });
@@ -392,14 +389,18 @@ function tsvp_action_abrechnung_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
     }
 
-    // Doppelt: gleicher Zeitraum oder Überschneidung (Quartal ↔ Monat darin)
-    $keys    = tsvp_zeitraum_ueberschneidungen($quartal);
-    $doppelt = $wpdb->get_var($wpdb->prepare(
-        'SELECT id FROM ' . tsvp_t('abrechnungen') . ' WHERE benutzer_id = %d AND monat IN (' . implode(',', array_fill(0, count($keys), '%s')) . ") AND abteilung_id = %d AND status <> 'abgelehnt'",
-        array_merge([$u->id], $keys, [$abteilung])
+    // Doppelt: ein Monat dieser Abrechnung steckt schon in einer anderen (nach den abgerechneten Tagen)
+    $bisher = $wpdb->get_results($wpdb->prepare(
+        'SELECT monat, positionen FROM ' . tsvp_t('abrechnungen') . " WHERE benutzer_id = %d AND abteilung_id = %d AND status <> 'abgelehnt'",
+        $u->id,
+        $abteilung
     ));
-    if ($doppelt) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'doppelt']);
+    foreach ((array) $bisher as $alt_abr) {
+        $alt_pos = (array) json_decode((string) $alt_abr->positionen, true);
+        $alt_m   = $alt_pos ? array_map(function ($p) { return substr((string) ($p['datum'] ?? ''), 0, 7); }, $alt_pos) : tsvp_zeitraum_monate($alt_abr->monat);
+        if (array_intersect($monate, $alt_m)) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'doppelt']);
+        }
     }
 
     $verguetung = round($verguetung, 2);
