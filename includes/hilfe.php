@@ -265,7 +265,7 @@ function tsvp_view_hilfe($u)
         ], false, '', 'vorstand');
 
         tsvp_hilfe_abschnitt('Abteilungen und Personen', [
-            ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> steht jede Abteilung als Kachel mit Leitung, Zahl der Übungsleitungen und offenen Punkten. Antippen öffnet die Liste aller Übungsleitungen mit Vertrag, Führungszeugnis, Lizenz, Nutzungsbedingungen und Zugang. Dort auch: <strong>„+ Übungsleitung“</strong>, <strong>„Als Leitung ansehen“</strong> und <strong>„Umbenennen“</strong>. Neue Abteilung: Kachel <strong>„+ Abteilung anlegen“</strong>.'],
+            ['Abteilungen', 'Unter <strong>„Abteilungen“</strong> steht jede Abteilung als Kachel mit Leitung, Zahl der Übungsleitungen und offenen Punkten. Antippen öffnet die Liste aller Übungsleitungen mit Vertrag, Führungszeugnis, Lizenz, Nutzungsbedingungen und Zugang. Dort auch: <strong>„+ Übungsleitung“</strong> und <strong>„Umbenennen“</strong>. Neue Abteilung: Kachel <strong>„+ Abteilung anlegen“</strong>.'],
             ['Personen', '<strong>Verwaltung → Personen</strong>: anlegen, Rolle wählen (Übungsleitung, Abteilungsleitung, Abteilungsleitung & Übungsleitung, Vorstand mit Funktion), Lizenzen, Führungszeugnis und Zugang pflegen. Sortieren und filtern über die Leiste oben.'],
             ['Verträge', 'Gibt es in einer Abteilung keine Leitung, unterschreibst du Verträge für den Verein.'],
         ], false, '', 'vorstand');
@@ -297,8 +297,8 @@ function tsvp_view_hilfe($u)
             ['Sichtbar für', 'Vorstand und Abteilungsleitungen – Übungsleitungen sehen keine Protokolle.'],
         ], false, '', 'vorstand');
 
-        tsvp_hilfe_abschnitt('Ansicht einer Abteilungsleitung', [
-            ['Wechseln', 'Auf der Startseite bei <strong>„Ansicht als Abteilungsleitung“</strong> eine Abteilung wählen oder unter „Abteilungen“ die Abteilung öffnen und <strong>„Als Leitung ansehen“</strong>.'],
+        tsvp_hilfe_abschnitt('Als Person ansehen', [
+            ['Wechseln', 'Unter <strong>„Verwaltung“</strong> die Person öffnen und oben rechts <strong>„Als … ansehen“</strong> – du siehst das Portal mit allen Einträgen dieser Person.'],
             ['Zurück', 'Über den gelben Balken oben: <strong>„← Zurück zur Vorstandsansicht“</strong>. In der Vorschau lässt sich nichts ändern.'],
         ], false, '', 'vorstand');
         ?>

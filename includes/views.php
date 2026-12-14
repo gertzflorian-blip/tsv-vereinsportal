@@ -165,7 +165,7 @@ function tsvp_notice()
         'sitzung_datum'     => ['err', 'Bitte gib das Datum der Sitzung an.'],
         'abteilung_waehlen' => ['err', 'Bitte wähle die Abteilung aus, die das Dokument sehen soll.'],
         'selbst'            => ['err', 'Du kannst dich nicht selbst deaktivieren oder deine eigene Rolle ändern.'],
-        'ansicht_an'        => ['ok', 'Du siehst das Portal jetzt wie die Abteilungsleitung. Oben kannst du jederzeit zurückwechseln.'],
+        'ansicht_an'        => ['ok', 'Du siehst das Portal jetzt wie diese Person. Oben kannst du jederzeit zurückwechseln.'],
         'ansicht_aus'       => ['ok', 'Du bist wieder in der Vorstandsansicht.'],
         'ansicht_gesperrt'  => ['err', 'In der Vorschau kannst du nichts ändern. Wechsle zurück zur Vorstandsansicht, um zu speichern.'],
         'aufnahme_frei'     => ['ok', 'Antrag vollständig freigegeben – der Vorstand (info@tsv-much.de) wurde per E-Mail informiert.'],
@@ -589,9 +589,6 @@ function tsvp_view_start($u)
             <a class="tsvp-btn" href="<?php echo tsvp_link(['bereich' => 'kurse', 'neu' => 1]); ?>">+ Kurs</a>
         </div>
     </div>
-    <?php if (tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
-        <div class="tsvp-ansicht-start"><?php tsvp_ansicht_auswahl(0, 'Ansehen'); ?></div>
-    <?php endif; ?>
     <?php if (function_exists('tsvp_willkommen')) { tsvp_willkommen($u); } ?>
     <?php if (function_exists('tsvp_todos_dringend_start')) { tsvp_todos_dringend_start($u); } ?>
 
@@ -2312,11 +2309,6 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
             <div class="tsvp-pagehead__actions tsvp-abtseite__aktionen">
                 <a class="tsvp-btn tsvp-btn--primary" href="<?php echo $neu('uebungsleiter'); ?>">+ Übungsleitung</a>
                 <?php if (!$leitung) : ?><a class="tsvp-btn" href="<?php echo $neu('abteilungsleiter'); ?>">+ Leitung festlegen</a><?php endif; ?>
-                <form method="post" class="tsvp-form--inline">
-                    <?php tsvp_form_fields('ansicht'); ?>
-                    <input type="hidden" name="abteilung_id" value="<?php echo (int) $id; ?>">
-                    <button type="submit" class="tsvp-btn" title="Das Portal so ansehen, wie es die Abteilungsleitung sieht">Als Leitung ansehen</button>
-                </form>
                 <?php if (!$umbenennen) : ?><a class="tsvp-btn tsvp-btn--ghost" href="<?php echo tsvp_link(['bereich' => 'abteilungen', 'abt' => $id, 'umbenennen' => 1]); ?>">Umbenennen</a><?php endif; ?>
             </div>
         <?php endif; ?>
@@ -2430,11 +2422,6 @@ function tsvp_abteilung_zeile($id, $name, $leute)
                     <a class="tsvp-btn tsvp-btn--sm tsvp-btn--primary" href="<?php echo $neu('uebungsleiter'); ?>">+ Übungsleiter anlegen</a>
                     <?php if (!$al) : ?><a class="tsvp-btn tsvp-btn--sm" href="<?php echo $neu('abteilungsleiter'); ?>">+ Leitung festlegen</a><?php endif; ?>
                     <a class="tsvp-btn tsvp-btn--sm tsvp-btn--ghost" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'abt' => $id]); ?>">In der Personenliste öffnen</a>
-                    <form method="post" class="tsvp-form--inline">
-                        <?php tsvp_form_fields('ansicht'); ?>
-                        <input type="hidden" name="abteilung_id" value="<?php echo (int) $id; ?>">
-                        <button type="submit" class="tsvp-btn tsvp-btn--sm tsvp-btn--ghost" title="Das Portal so ansehen, wie es die Abteilungsleitung sieht">Als Leitung ansehen</button>
-                    </form>
                 </div>
             <?php endif; ?>
         </div>
@@ -2492,11 +2479,6 @@ function tsvp_abteilung_karte($id, $name, $leute)
         </div>
 
         <?php if ($id) : ?>
-            <form method="post" class="tsvp-abt__ansicht">
-                <?php tsvp_form_fields('ansicht'); ?>
-                <input type="hidden" name="abteilung_id" value="<?php echo (int) $id; ?>">
-                <button type="submit" title="Das Portal so ansehen, wie es die Abteilungsleitung sieht"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> Als Leitung ansehen</button>
-            </form>
             <a class="tsvp-abt__add" href="<?php echo $link('uebungsleiter'); ?>"><span>+</span> Übungsleiter anlegen</a>
         <?php endif; ?>
     </section>
