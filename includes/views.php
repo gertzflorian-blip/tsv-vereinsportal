@@ -116,6 +116,7 @@ function tsvp_notice()
         'monat_passt'       => ['err', 'Abrechnen kannst du Tage ab Januar des Vorjahres bis zum Ende des laufenden Quartals.'],
         'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
         'entwurf_weg'       => ['ok', 'Die angefangene Abrechnung wurde verworfen.'],
+        'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
         'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
@@ -916,7 +917,7 @@ function tsvp_view_abrechnung_form($u)
     if ($entwurf) : ?>
         <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
     <?php endif; ?>
-    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>" data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
+    <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>">
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
         <div class="tsvp-grid">
             <?php $j_jetzt = (int) current_time('Y'); $m_jetzt = (int) current_time('n'); ?>
@@ -946,7 +947,7 @@ function tsvp_view_abrechnung_form($u)
                 <label class="tsvp-wtag"><input type="checkbox" value="<?php echo esc_attr($wd); ?>" checked data-wtag><span><?php echo esc_html($wl); ?></span></label>
             <?php endforeach; ?>
         </div>
-        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen. Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.</p>
+        <p class="tsvp-muted tsvp-small">Nur Tage mit Stunden werden abgerechnet. Halbe Stunden als 1,5 eintragen.<?php echo !empty($u->minijob) ? ' Als <strong>Minijobber</strong> rechnest du monatlich ab: eine Abrechnung je Monat.' : ' Rechnest du pro Quartal ab, wähl oben einfach den nächsten Monat – alles Eingetragene kommt in eine Abrechnung.'; ?></p>
         <div class="tsvp-abtage<?php echo $mehrere ? ' tsvp-abtage--qual' : ''; ?>" data-tage></div>
         <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
         <input type="hidden" name="entwurf_jahr" data-entwurf-jahr>
@@ -1766,7 +1767,7 @@ function tsvp_view_personen($u)
                     <?php echo tsvp_avatar($r); ?>
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
-                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?>
+                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob) && ($r->rolle ?? '') !== 'vorstand') : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
@@ -1994,6 +1995,7 @@ function tsvp_view_person_form($u, $id)
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-weitere-neu>+ weitere Lizenz</button>
             <input type="hidden" name="rechnet_ab_feld" value="1">
             <label class="tsvp-check tsvp-rechnet-ab"><input type="checkbox" name="rechnet_ab" value="1"<?php checked((int) ($p->rechnet_ab ?? 1), 1); ?>> Rechnet Stunden ab <small class="tsvp-muted">– ohne Haken erscheint die Person nicht bei „Wer fehlt noch?“ und bekommt keine Erinnerung</small></label>
+            <label class="tsvp-check tsvp-rechnet-ab"><input type="checkbox" name="minijob" value="1"<?php checked((int) ($p->minijob ?? 0), 1); ?>> Minijobber <small class="tsvp-muted">– rechnet monatlich ab (eine Abrechnung je Monat)</small></label>
             <?php tsvp_view_lizenz_nachweise($u, $p, false, true); ?>
         </div>
         <?php if ($p && tsvp_ist_registrierung_offen($p)) : ?>

@@ -164,8 +164,11 @@
             mitStunden.forEach(function (m) { qs[Math.ceil(m / 3)] = true; });
             var anzQ = Object.keys(qs).length;
             info.hidden = !mitStunden.length;
-            info.classList.toggle('tsvp-abzeitraum--fehler', anzQ > 1);
-            if (anzQ > 1) {
+            var mini = form.hasAttribute('data-minijob') && mitStunden.length > 1;
+            info.classList.toggle('tsvp-abzeitraum--fehler', anzQ > 1 || mini);
+            if (mini) {
+                info.textContent = 'Als Minijobber rechnest du monatlich ab: Du hast Stunden in mehreren Monaten eingetragen. Bitte reich jeden Monat als eigene Abrechnung ein.';
+            } else if (anzQ > 1) {
                 info.textContent = 'Du hast Stunden in Monaten aus verschiedenen Quartalen eingetragen. Eine Abrechnung kann nur Monate aus einem Quartal enthalten.';
             } else if (mitStunden.length === 1) {
                 info.innerHTML = 'Diese Abrechnung gilt für <strong>' + MONAT[mitStunden[0] - 1] + ' ' + jahr + '</strong>.';

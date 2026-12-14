@@ -316,6 +316,9 @@ function tsvp_action_abrechnung_speichern($u)
     if (count($quartale) > 1) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'quartal_mischen']);
     }
+    if (!empty($u->minijob) && count($monate) > 1) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'minijob_monat']);   // Minijob: je Monat eine Abrechnung
+    }
     $quartal = count($monate) === 1 ? $monate[0] : $quartale[0];
     usort($pos, function ($a, $b) {
         return strcmp($a['datum'] . $a['von'], $b['datum'] . $b['von']);
@@ -902,6 +905,7 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
+        $daten['minijob']    = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab
     }
     // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis) – Pflicht, außer bei Funktionskonten
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));

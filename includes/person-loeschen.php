@@ -70,7 +70,7 @@ function tsvp_action_person_loeschen($u)
             'aktiv' => 0, 'geloescht' => 1, 'wp_user_id' => 0, 'foto' => '', 'lizenz_nachweise' => null,
             'geburtsdatum' => null, 'anrede' => '', 'strasse' => '', 'plz' => '', 'ort' => '', 'iban' => '',
             'fz_gesehen' => 0, 'fz_am' => null, 'fz_bis' => null, 'registrierung' => '', 'reg_notiz' => '',
-            'rechnet_ab' => 0,
+            'rechnet_ab' => 0, 'minijob' => 0,
         ], ['id' => $id]);
         $msg = 'person_anonymisiert';
     } else {

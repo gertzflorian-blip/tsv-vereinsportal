@@ -38,6 +38,7 @@ function tsvp_install()
         fz_bis date NULL,
         funktionskonto tinyint(1) NOT NULL DEFAULT 0,
         rechnet_ab tinyint(1) NOT NULL DEFAULT 1,
+        minijob tinyint(1) NOT NULL DEFAULT 0,
         geloescht tinyint(1) NOT NULL DEFAULT 0,
         willkommen datetime NULL,
         geburtsdatum date NULL,
