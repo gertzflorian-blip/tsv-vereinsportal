@@ -965,7 +965,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
 
     <?php if (function_exists('tsvp_druck_kopf')) {
         tsvp_druck_kopf(['abrechnung' => 'Übungsleiter-Abrechnung', 'auszahlung' => 'Auszahlungsantrag', 'kurs' => 'Kursabrechnung'][$art], (string) ($eintrag['name'] ?: '–'), [
-            'Zeitraum' => $art === 'abrechnung' ? $eintrag['was'] : '', 'Abteilung' => $eintrag['abteilung'], 'Beleg-Nr.' => strtoupper($id),
+            'Zeitraum' => $art === 'abrechnung' ? (preg_match('/Q([1-4])\s*(\d{4})/', $eintrag['was'], $zq) ? tsvp_quartal_label($zq[2] . '-Q' . $zq[1]) : $eintrag['was']) : '', 'Abteilung' => $eintrag['abteilung'], 'Beleg-Nr.' => strtoupper($id),
             'Status' => ['wartet_auf_al' => 'Wartet auf Freigabe', 'offen' => 'Freigegeben', 'ueberwiesen' => $art === 'kurs' ? 'Verbucht' : 'Überwiesen'][$eintrag['status']] ?? '',
         ]);
     } ?>
@@ -1018,49 +1018,77 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
         $fk    = !empty($fahr['abrechnen']) ? (float) ($fahr['tage'] ?? 0) * (float) ($fahr['km'] ?? 0) * 0.3 : 0;
         $monate = ['1' => ['Januar', 'Februar', 'März'], '2' => ['April', 'Mai', 'Juni'], '3' => ['Juli', 'August', 'September'], '4' => ['Oktober', 'November', 'Dezember']][(string) ($q['quartal'] ?? '')] ?? [];
         ?>
+        <?php
+        // Tage als Positionen wie im neuen System: Schlüssel „Oktober_5“ → Datum
+        $mnr = [];
+        foreach ($monate as $i => $m) {
+            $mnr[$m] = ((int) ($q['quartal'] ?? 1) - 1) * 3 + $i + 1;
+        }
+        $jq = (int) ($q['jahr'] ?? 0);
+        $pos = [];
+        foreach ($zeiten as $k => $z) {
+            $teile = explode('_', (string) $k);
+            $mn = $mnr[$teile[0]] ?? 0;
+            $tag = (int) ($z['tag'] ?? ($teile[1] ?? 0));
+            $pos[] = [
+                'sort'    => $mn && $tag && $jq ? sprintf('%04d-%02d-%02d', $jq, $mn, $tag) : (string) $k,
+                'datum'   => $mn && $tag && $jq ? sprintf('%02d.%02d.%04d', $tag, $mn, $jq) : (string) $k,
+                'zeit'    => !empty($z['von']) ? $z['von'] . '–' . ($z['bis'] ?? '') : '–',
+                'stunden' => (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)),
+            ];
+        }
+        usort($pos, function ($a, $b) { return strcmp($a['sort'], $b['sort']); });
+        $pname = trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) ?: $eintrag['name'];
+        $mail  = trim((string) ($p['email'] ?? ''));
+        $ul_am = $wartet ? $eintrag['datum'] : ($daten['_eingereicht_am'] ?? '');
+        ?>
         <div class="tsvp-card">
             <dl class="tsvp-meta">
-                <div><dt>Name</dt><dd><?php echo esc_html(trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) ?: $eintrag['name']); ?></dd></div>
-                <?php $mail = trim((string) ($p['email'] ?? '')); if (is_email($mail)) : ?><div class="tsvp-meta__mail"><dt>E-Mail</dt><dd><a href="mailto:<?php echo esc_attr($mail); ?>"><?php echo esc_html($mail); ?></a></dd></div><?php endif; ?>
+                <div><dt>Person</dt><dd><?php echo esc_html($pname); ?></dd></div>
+                <?php if (is_email($mail)) : ?><div class="tsvp-meta__mail"><dt>E-Mail</dt><dd><a href="mailto:<?php echo esc_attr($mail); ?>"><?php echo esc_html($mail); ?></a></dd></div><?php endif; ?>
                 <div><dt>Abteilung</dt><dd><?php echo esc_html($p['abteilung'] ?? $eintrag['abteilung']); ?></dd></div>
-                <div><dt>Zeitraum</dt><dd><?php echo esc_html($eintrag['was']); ?></dd></div>
+                <div><dt><?php echo $wartet ? 'Eingereicht' : 'Freigegeben'; ?></dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) . ' Uhr' : '–'; ?></dd></div>
                 <div><dt>Stundensatz</dt><dd><?php echo esc_html(tsvp_money($satz)); ?></dd></div>
                 <div><dt>Stunden</dt><dd><?php echo esc_html(tsvp_num($std)); ?></dd></div>
                 <div><dt>Vergütung Stunden</dt><dd><?php echo esc_html(tsvp_money($std * $satz)); ?></dd></div>
-                <div><dt>Fahrtkosten</dt><dd><?php echo $fk ? esc_html(tsvp_money($fk) . ' (' . ($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km)') : '–'; ?></dd></div>
+                <div><dt>Fahrtkosten</dt><dd><?php echo $fk ? esc_html(tsvp_money($fk)) : '–'; ?></dd></div>
                 <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></strong></dd></div>
-                <?php if (!empty($p['kontoinhaber'])) : ?><div><dt>Kontoinhaber/in</dt><dd><?php echo esc_html($p['kontoinhaber']); ?></dd></div><?php endif; ?>
-                <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html($iban($p['iban'] ?? ($daten['iban'] ?? ''))); ?></dd></div>
+                <?php if (tsvp_is_vorstand($u) || tsvp_alt_ist_eigene($u, $eintrag)) : ?>
+                    <?php if (!empty($p['kontoinhaber'])) : ?><div><dt>Kontoinhaber/in</dt><dd><?php echo esc_html($p['kontoinhaber']); ?></dd></div><?php endif; ?>
+                    <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html($iban($p['iban'] ?? ($daten['iban'] ?? ''))); ?></dd></div>
+                <?php endif; ?>
                 <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
-                <div><dt><?php echo $wartet ? 'Eingereicht am' : 'Freigegeben am'; ?></dt><dd><?php echo $eintrag['datum'] ? esc_html(wp_date('d.m.Y, H:i', strtotime($eintrag['datum']))) : '–'; ?></dd></div>
             </dl>
-        </div>
-        <h3 class="tsvp-anl-verlauf-titel">Stundennachweis</h3>
-        <div class="tsvp-alt-monate">
-        <?php $hat = false;
-        foreach ($monate as $m) :
-            $tage = array_filter($zeiten, function ($k) use ($m) { return strpos((string) $k, $m . '_') === 0; }, ARRAY_FILTER_USE_KEY);
-            if (!$tage) { continue; }
-            $hat = true;
-            uksort($tage, function ($a, $b) { return (int) explode('_', $a)[1] - (int) explode('_', $b)[1]; }); ?>
-            <div class="tsvp-tablewrap tsvp-alt-monat"><table class="tsvp-table tsvp-table--plain">
-                <thead><tr><th><?php echo esc_html($m) . '<span class="tsvp-alt-jahr"> ' . esc_html($q['jahr'] ?? '') . '</span>'; ?></th><th>Beginn</th><th>Ende</th><th class="num">Std.</th></tr></thead>
-                <tbody><?php foreach ($tage as $z) : ?>
-                    <tr><td><?php echo esc_html(($z['tag'] ?? '') . '. ' . $m); ?></td><td><?php echo esc_html($z['von'] ?? '–'); ?></td><td><?php echo esc_html($z['bis'] ?? '–'); ?></td><td class="num"><?php echo esc_html(tsvp_num((float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)))); ?></td></tr>
-                <?php endforeach; ?></tbody>
-                <tfoot><tr><td colspan="3">Summe <?php echo esc_html($m); ?></td><td class="num"><?php echo esc_html(tsvp_num(array_sum(array_map(function ($z) { return (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)); }, $tage)))); ?></td></tr></tfoot>
+
+            <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
+                <thead><tr><th>Datum</th><th>Zeit</th><th class="num">Abgerechnete Stunden</th></tr></thead>
+                <tbody>
+                <?php foreach ($pos as $z) : ?>
+                    <tr><td><?php echo esc_html($z['datum']); ?></td><td><?php echo esc_html($z['zeit']); ?></td><td class="num"><?php echo esc_html(tsvp_num($z['stunden'])); ?></td></tr>
+                <?php endforeach; ?>
+                <?php if (!$pos) : ?><tr><td colspan="3" class="tsvp-muted">Keine Einträge.</td></tr><?php endif; ?>
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="2"><?php echo esc_html(tsvp_num($std)); ?> Std. × <?php echo esc_html(tsvp_money($satz)); ?></td><td class="num"><?php echo esc_html(tsvp_money($std * $satz)); ?></td></tr>
+                    <?php if ($fk) : ?><tr><td colspan="2">Fahrtkosten: <?php echo esc_html(($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km × 0,30 €'); ?></td><td class="num"><?php echo esc_html(tsvp_money($fk)); ?></td></tr><?php endif; ?>
+                    <tr class="tsvp-table__total"><td colspan="2">Auszahlungsbetrag</td><td class="num"><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></td></tr>
+                </tfoot>
             </table></div>
-        <?php endforeach;
-        if (!$hat) { echo '<p class="tsvp-muted">Keine Einträge.</p>'; } ?>
+
+            <h3 class="tsvp-sec">Unterschriften</h3>
+            <div class="tsvp-sigs">
+                <?php
+                $sig_ul = (string) ($daten['unterschriftUL'] ?? '');
+                tsvp_sig_anzeige($sig_ul, 'Übungsleitung', $pname . ($ul_am ? ', ' . wp_date('d.m.Y, H:i', strtotime($ul_am)) : ''));
+                if (!empty($daten['freigabe_vorstand']['name'])) {
+                    tsvp_sig_anzeige(TSVP_SIG_VORSTAND, 'Freigabe', $daten['freigabe_vorstand']['name'] . ', ' . wp_date('d.m.Y, H:i', strtotime($daten['freigabe_vorstand']['am'])));
+                } else {
+                    $sig_al = (string) ($daten['unterschriftAL'] ?? '');
+                    tsvp_sig_anzeige($sig_al, 'Freigabe', $wartet ? 'noch offen' : 'Abteilungsleitung' . ($eintrag['datum'] ? ', ' . wp_date('d.m.Y, H:i', strtotime($eintrag['datum'])) : ''));
+                }
+                ?>
+            </div>
         </div>
-        <div class="tsvp-card tsvp-alt-rechnung">
-            <div><span><?php echo esc_html(tsvp_num($std)); ?> Stunden × <?php echo esc_html(tsvp_money($satz)); ?></span><span><?php echo esc_html(tsvp_money($std * $satz)); ?></span></div>
-            <?php if ($fk) : ?><div><span>Fahrtkosten (<?php echo esc_html(($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km × 0,30 €'); ?>)</span><span><?php echo esc_html(tsvp_money($fk)); ?></span></div><?php endif; ?>
-            <div class="tsvp-alt-rechnung__summe"><span>Auszahlungsbetrag</span><span><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></span></div>
-        </div>
-        <div class="tsvp-card tsvp-alt-sigs"><?php echo tsvp_alt_sig($daten['unterschriftUL'] ?? '', 'Übungsleitung') . (!empty($daten['freigabe_vorstand']['name'])
-            ? '<div class="tsvp-alt-sig"><span>Freigabe</span><strong class="tsvp-alt-sig__vorstand">✓ Freigegeben durch den Vorstand</strong><small>' . esc_html($daten['freigabe_vorstand']['name'] . ', ' . wp_date('d.m.Y, H:i', strtotime($daten['freigabe_vorstand']['am'])) . ' Uhr · ohne Unterschrift, elektronisch im Vereinsportal') . '</small></div>'
-            : tsvp_alt_sig($daten['unterschriftAL'] ?? '', 'Abteilungsleitung')); ?></div>
 
     <?php elseif ($art === 'auszahlung') :
         $belege = array_filter((array) ($d['belege'] ?? []), function ($b) { return !empty($b['datum']) || !empty($b['verwendung']) || !empty($b['betrag']); }); ?>

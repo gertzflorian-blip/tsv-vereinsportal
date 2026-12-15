@@ -361,7 +361,7 @@ function tsvp_sig_oder_vorstand($u)
 function tsvp_sig_anzeige($sig, $label, $unter = '')
 {
     echo '<figure class="tsvp-sigbild"><figcaption>' . esc_html($label) . '</figcaption>';
-    if ($sig && strpos($sig, 'data:image/png;base64,') === 0) {
+    if ($sig && preg_match('#^data:image/(png|jpe?g);base64,#', $sig)) {
         echo '<img src="' . esc_attr($sig) . '" alt="' . esc_attr($label) . '">';
     } elseif ($sig === TSVP_SIG_VORSTAND) {
         echo '<span class="tsvp-sigbild__vorstand">✓ Freigegeben durch den Vorstand<small>ohne Unterschrift, elektronisch im Vereinsportal</small></span>';
