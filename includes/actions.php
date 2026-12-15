@@ -985,6 +985,13 @@ function tsvp_action_benutzer_speichern($u)
             $daten['minijob_satz'] = $ms;                     // individueller Stundensatz für den Minijob
         }
     }
+    // IBAN aus einer alten Abrechnung – nur beim Anlegen durch den Vorstand
+    if (!$id && tsvp_post('iban_feld') && tsvp_is_vorstand($u)) {
+        $ib = tsvp_normalize_iban(tsvp_post('iban'));
+        if ($ib !== '' && tsvp_iban_valid($ib)) {
+            $daten['iban'] = $ib;
+        }
+    }
     // Persönliche Angaben (für Bescheinigungen, z. B. Führungszeugnis) – Pflicht, außer bei Funktionskonten
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
     if (($geb !== '' && (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d'))) || (!$funktionskonto && ($geb === ''

@@ -2020,6 +2020,12 @@ function tsvp_view_person_form($u, $id)
         </div>
         </div>
         <?php tsvp_person_angaben_felder($p ?: $vl); ?>
+        <?php if (!empty($vl->iban)) : ?>
+            <input type="hidden" name="iban_feld" value="1">
+            <div class="tsvp-zeilen tsvp-person-iban">
+                <label><span>IBAN <small>aus der alten Abrechnung</small></span><input type="text" name="iban" maxlength="42" autocomplete="off" value="<?php echo esc_attr(tsvp_iban_format($vl->iban)); ?>"></label>
+            </div>
+        <?php endif; ?>
         <div class="tsvp-person-fz">
             <div class="tsvp-lizenzen__titel"><strong>Erweitertes Führungszeugnis</strong></div>
         <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>

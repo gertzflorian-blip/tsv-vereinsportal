@@ -1983,3 +1983,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-alt-importal { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #e6f4ea; color: #1e7a3c; font-size: .75rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
 @media (max-width: 640px) { .tsvp .tsvp-alt-person .tsvp-btn { width: 100%; } }
 @media print { .tsvp .tsvp-alt-person, .tsvp .tsvp-alt-importal { display: none !important; } }
+.tsvp .tsvp-form--person .tsvp-person-iban { margin-top: 10px; margin-bottom: 16px; }

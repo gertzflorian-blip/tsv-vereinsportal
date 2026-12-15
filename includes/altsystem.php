@@ -639,6 +639,7 @@ function tsvp_alt_person_vorlage($id)
         'plz'          => $t('plz'),
         'ort'          => $t('ort'),
         'geburtsdatum' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $geb) ? $geb : '',
+        'iban'         => tsvp_normalize_iban($t('iban')),
     ], function ($v) { return $v !== '' && $v !== null && $v !== 0; });
 }
 
@@ -658,7 +659,7 @@ function tsvp_alt_person_box($u, $id, $p)
     <?php else : ?>
         <div class="tsvp-card tsvp-alt-person">
             <div><strong>Noch nicht im Portal</strong>
-                <p class="tsvp-small tsvp-muted">Legt die Person mit den Angaben aus dieser Abrechnung an. Du siehst alles vorher und kannst Lizenz und Rolle ergänzen. Die IBAN trägt die Person später selbst ein.</p></div>
+                <p class="tsvp-small tsvp-muted">Legt die Person mit den Angaben aus dieser Abrechnung an. Du siehst alles vorher und kannst Lizenz und Rolle ergänzen.</p></div>
             <a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => 'neu', 'aus_alt' => $id]); ?>">+ Als Übungsleiter anlegen</a>
         </div>
     <?php endif;
