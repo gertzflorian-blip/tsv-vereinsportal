@@ -1083,7 +1083,7 @@ function tsvp_view_abrechnung_detail($u, $id)
     <div class="tsvp-card">
         <dl class="tsvp-meta">
             <div><dt>Person</dt><dd><?php echo esc_html($row->person); ?></dd></div>
-            <?php if (!empty($row->lizenz)) : ?><div><dt>Lizenz</dt><dd><?php echo esc_html($row->lizenz); ?></dd></div><?php endif; ?>
+            <?php if (!empty($row->person_email) && is_email($row->person_email)) : ?><div class="tsvp-meta__mail"><dt>E-Mail</dt><dd><a href="mailto:<?php echo esc_attr($row->person_email); ?>"><?php echo esc_html($row->person_email); ?></a></dd></div><?php endif; ?>
             <div><dt>Abteilung</dt><dd><?php echo esc_html(tsvp_abteilung_name($row->abteilung_id)); ?></dd></div>
             <div><dt>Eingereicht</dt><dd><?php echo esc_html(tsvp_datum_utc($row->created_at, 'd.m.Y, H:i')); ?> Uhr</dd></div>
             <div><dt>Stundensatz</dt><dd><?php echo (float) $row->stundensatz > 0 ? esc_html(tsvp_money($row->stundensatz)) : 'je Termin (siehe unten)'; ?></dd></div>
@@ -1091,6 +1091,7 @@ function tsvp_view_abrechnung_detail($u, $id)
             <div><dt>Vergütung Stunden</dt><dd><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></dd></div>
             <div><dt>Fahrtkosten</dt><dd><?php echo (float) ($row->fahrt_betrag ?? 0) > 0 ? esc_html(tsvp_money($row->fahrt_betrag)) : '–'; ?></dd></div>
             <div><dt>Gesamt</dt><dd><strong><?php echo esc_html(tsvp_money($row->betrag)); ?></strong></dd></div>
+            <?php if (!empty($row->lizenz)) : ?><div><dt>Lizenz</dt><dd><?php echo esc_html($row->lizenz); ?></dd></div><?php endif; ?>
             <?php if (tsvp_is_vorstand($u) && $row->person_iban) : ?>
                 <div class="tsvp-meta__iban"><dt>IBAN</dt><dd><?php echo esc_html(tsvp_iban_format($row->person_iban)); ?></dd></div>
             <?php endif; ?>
