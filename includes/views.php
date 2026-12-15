@@ -1655,7 +1655,11 @@ function tsvp_view_personen($u)
     if (tsvp_is_vorstand($u)) {
         $rows = $wpdb->get_results("SELECT * FROM $tab WHERE geloescht = 0 ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name");
     } else {
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE geloescht = 0 AND abteilung_id = %d ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
+        // eigene Abteilung + Übungsleiter anderer Abteilungen, die hier zusätzlich abrechnen
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $tab WHERE geloescht = 0 AND (abteilung_id = %d OR (abteilungen_weitere IS NOT NULL AND abteilungen_weitere <> '')) ORDER BY aktiv DESC, FIELD(rolle,'vorstand','abteilungsleiter','al_ul','uebungsleiter'), name", (int) $u->abteilung_id));
+        $rows = array_values(array_filter((array) $rows, function ($r) use ($u) {
+            return (int) $r->abteilung_id === (int) $u->abteilung_id || tsvp_person_auch_in($r, $u->abteilung_id);
+        }));
     }
     if (!$rows) {
         tsvp_empty('Noch niemand angelegt');
@@ -1694,7 +1698,7 @@ function tsvp_view_personen($u)
         if ($filter !== '' && (!(int) $x['p']->aktiv || !in_array($x['st'][$filter][0] ?? '', ['rot', 'gelb'], true))) {
             return false;
         }
-        if ($abt === 'vorstand' ? $x['p']->rolle !== 'vorstand' : ($abt && (int) $x['p']->abteilung_id !== $abt)) {
+        if ($abt === 'vorstand' ? $x['p']->rolle !== 'vorstand' : ($abt && (int) $x['p']->abteilung_id !== $abt && !tsvp_person_auch_in($x['p'], $abt))) {
             return false;
         }
         if ($suche !== '' && mb_stripos($x['p']->name . ' ' . $x['p']->email, $suche) === false) {
@@ -1708,9 +1712,12 @@ function tsvp_view_personen($u)
     $sort = isset($_GET['sort'], $sortierungen[$_GET['sort']]) ? sanitize_key($_GET['sort']) : 'abteilung';
     $rang_rolle = ['vorstand' => 0, 'abteilungsleiter' => 1, 'al_ul' => 2, 'uebungsleiter' => 3];
     // Vorstand wird wie eine eigene Abteilung geführt
-    $abt_name = function ($r) {
+    $abt_name = function ($r) use ($u) {
         if ($r->rolle === 'vorstand') {
             return '';
+        }
+        if (!tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id) {
+            return tsvp_abteilung_name($u->abteilung_id);   // Übungsleiter aus einer anderen Abteilung: bei uns einsortieren
         }
         return (int) $r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : 'Ohne Abteilung';
     };
@@ -1833,7 +1840,8 @@ function tsvp_view_personen($u)
                         <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
                         <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
                 </div></td>
-                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?></small><?php endif; ?></td>
+                <?php $fremd = !tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id; ?>
+                <td data-label="Rolle"><?php if ($fremd) : ?>Übungsleitung<small class="tsvp-block tsvp-muted">Hauptabteilung: <?php echo esc_html(tsvp_abteilung_name($r->abteilung_id)); ?></small><?php else : ?><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?><?php echo esc_html(tsvp_person_weitere_text($r)); ?></small><?php elseif (tsvp_person_weitere_text($r) !== '') : ?><small class="tsvp-block tsvp-muted"><?php echo esc_html(ltrim(tsvp_person_weitere_text($r), ' ·')); ?></small><?php endif; ?><?php endif; ?></td>
                 <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
                 <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
                     <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>

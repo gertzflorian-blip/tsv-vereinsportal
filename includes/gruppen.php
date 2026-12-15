@@ -98,6 +98,19 @@ function tsvp_person_abteilungen($p)
     return $out;
 }
 
+/** Rechnet die Person (zusätzlich) als Übungsleiter in dieser Abteilung ab? */
+function tsvp_person_auch_in($p, $abteilung)
+{
+    return $abteilung && in_array((int) $abteilung, array_map('intval', (array) json_decode((string) ($p->abteilungen_weitere ?? ''), true)), true);
+}
+
+/** „ · auch Turnen, Schwimmen“ für Listen (leer, wenn keine weiteren Abteilungen). */
+function tsvp_person_weitere_text($p)
+{
+    $w = array_slice(tsvp_person_abteilungen($p), empty($p->abteilung_id) ? 0 : 1);
+    return $w ? ' · auch ' . implode(', ', array_map('tsvp_abteilung_name', $w)) : '';
+}
+
 /** Zu welcher der Abteilungen der Person gehört eine Gruppe aus dem Hallenplan? (sonst Hauptabteilung) */
 function tsvp_gruppe_abteilung_id($g, $abts)
 {
