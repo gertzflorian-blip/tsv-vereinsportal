@@ -193,6 +193,9 @@ function tsvp_action_konto_speichern($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'iban']);
     }
     $daten = ['name' => $name, 'iban' => $iban];
+    if (tsvp_post('telefon_feld')) {
+        $daten['telefon'] = tsvp_telefon_sauber(tsvp_post('telefon'));
+    }
     // Persönliche Angaben (Pflicht)
     $geb = sanitize_text_field(tsvp_post('geburtsdatum'));
     if (!tsvp_ist_datum($geb) || $geb > current_time('Y-m-d')
@@ -1024,6 +1027,9 @@ function tsvp_action_benutzer_speichern($u)
             $gruppen[$gb] = ['b' => $gb, 'lz' => sanitize_key($lzs[$i] ?? '')];
         }
         $daten['gruppen'] = $gruppen ? wp_json_encode(array_values($gruppen)) : null;
+    }
+    if (tsvp_post('telefon_feld')) {
+        $daten['telefon'] = tsvp_telefon_sauber(tsvp_post('telefon'));
     }
     if (tsvp_post('minijob_feld')) {
         $daten['minijob'] = tsvp_post('minijob') ? 1 : 0;   // Minijob: rechnet monatlich ab (auch Vorstand)

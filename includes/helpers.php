@@ -275,6 +275,12 @@ function tsvp_abteilung_name($id)
     return $a[(int) $id] ?? 'Gesamtverein';
 }
 
+/** Telefonnummer bereinigen: nur Ziffern, +, Leerzeichen, / und - (max. 40 Zeichen). */
+function tsvp_telefon_sauber($t)
+{
+    return mb_substr(trim(preg_replace('/\s+/', ' ', preg_replace('#[^0-9+ /()\-]#', '', (string) $t))), 0, 40);
+}
+
 function tsvp_get_benutzer($id)
 {
     global $wpdb;

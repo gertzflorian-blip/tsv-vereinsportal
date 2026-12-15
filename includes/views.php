@@ -2040,6 +2040,8 @@ function tsvp_view_person_form($u, $id)
         <div class="tsvp-zeilen">
             <label><span>Name</span><input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($w->name ?? ''); ?>"></label>
             <label><span>E-Mail <small>= Anmeldename</small></span><input type="email" name="email" required value="<?php echo esc_attr($w->email ?? ''); ?>"></label>
+            <input type="hidden" name="telefon_feld" value="1">
+            <label><span>Telefon / Handy <small>freiwillig, für Vorstand und AL im Organigramm</small></span><input type="tel" name="telefon" maxlength="40" autocomplete="off" value="<?php echo esc_attr($w->telefon ?? ''); ?>"></label>
             <?php if (tsvp_is_vorstand($u)) : ?>
                 <label><span>Rolle</span><select name="rolle" data-rolle<?php disabled($selbst); ?>>
                     <?php foreach (tsvp_rollen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->rolle ?? $vor_rolle, $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
@@ -2667,6 +2669,8 @@ function tsvp_view_konto($u)
         <div class="tsvp-grid">
             <label>Name<input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($u->name); ?>"></label>
             <div class="tsvp-field"><span>E-Mail (Anmeldung)</span><strong><?php echo esc_html($u->email); ?></strong></div>
+            <input type="hidden" name="telefon_feld" value="1">
+            <label>Telefon / Handy <small class="tsvp-muted">freiwillig – bei Vorstand und Abteilungsleitung im Organigramm sichtbar</small><input type="tel" name="telefon" maxlength="40" autocomplete="tel" value="<?php echo esc_attr($u->telefon ?? ''); ?>" placeholder="z. B. 0171 1234567"></label>
         </div>
         <div class="tsvp-grid">
             <label>IBAN für Auszahlungen<input type="text" name="iban" maxlength="42" autocomplete="off" value="<?php echo esc_attr(tsvp_iban_format($u->iban)); ?>" placeholder="DE00 0000 0000 0000 0000 00"></label>

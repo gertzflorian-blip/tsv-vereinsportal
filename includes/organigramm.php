@@ -28,12 +28,17 @@ function tsvp_orga_aufgaben()
     ]);
 }
 
-function tsvp_orga_karte($p, $zeile2 = '', $klein = false, $aufgaben = [])
+function tsvp_orga_karte($p, $zeile2 = '', $klein = false, $aufgaben = [], $kontakt = false)
 {
+    $tel = trim((string) ($p->telefon ?? ''));
     ?>
-    <div class="tsvp-orga__person<?php echo $klein ? ' is-klein' : ''; ?><?php echo $aufgaben ? ' mit-aufgaben' : ''; ?>">
+    <div class="tsvp-orga__person<?php echo $klein ? ' is-klein' : ''; ?><?php echo $aufgaben || $kontakt ? ' mit-aufgaben' : ''; ?>">
         <?php echo tsvp_avatar($p); ?>
         <span><strong><?php echo esc_html($p->name); ?></strong><?php if ($zeile2 !== '') : ?><small><?php echo esc_html($zeile2); ?></small><?php endif; ?>
+            <?php if ($kontakt && (is_email($p->email) || $tel !== '')) : ?><span class="tsvp-orga__kontakt">
+                <?php if (is_email($p->email)) : ?><a href="mailto:<?php echo esc_attr($p->email); ?>"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><?php echo esc_html($p->email); ?></a><?php endif; ?>
+                <?php if ($tel !== '') : ?><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $tel)); ?>"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><?php echo esc_html($tel); ?></a><?php endif; ?>
+            </span><?php endif; ?>
             <?php if ($aufgaben) : ?><ul class="tsvp-orga__aufgaben"><?php foreach ($aufgaben as $a) : ?><li><?php echo esc_html($a); ?></li><?php endforeach; ?></ul><?php endif; ?></span>
     </div>
     <?php
@@ -84,7 +89,7 @@ function tsvp_view_organigramm($u)
             <div class="tsvp-orga__reihe">
                 <?php $aufg = tsvp_orga_aufgaben();
                 foreach ($vorstand as $p) {
-                    tsvp_orga_karte($p, $funk[$p->funktion] ?? 'Vorstand', false, $aufg[$p->funktion] ?? []);
+                    tsvp_orga_karte($p, $funk[$p->funktion] ?? 'Vorstand', false, $aufg[$p->funktion] ?? [], true);
                 }
                 if (!$vorstand) {
                     echo '<p class="tsvp-muted">Noch niemand eingetragen.</p>';
@@ -99,7 +104,7 @@ function tsvp_view_organigramm($u)
                     <div class="tsvp-orga__rolle">Abteilungsleitung</div>
                     <?php if ($a['al']) {
                         foreach ($a['al'] as $p) {
-                            tsvp_orga_karte($p);
+                            tsvp_orga_karte($p, '', false, [], true);
                         }
                     } else {
                         echo '<p class="tsvp-muted tsvp-small">nicht besetzt</p>';

@@ -21,6 +21,7 @@ function tsvp_install()
         wp_user_id bigint(20) unsigned NOT NULL DEFAULT 0,
         name varchar(120) NOT NULL,
         email varchar(190) NOT NULL,
+        telefon varchar(40) NOT NULL DEFAULT '',
         pass_hash varchar(255) NOT NULL DEFAULT '',
         rolle varchar(20) NOT NULL DEFAULT 'uebungsleiter',
         funktion varchar(30) NOT NULL DEFAULT '',

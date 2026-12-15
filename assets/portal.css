@@ -2044,3 +2044,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-orga__aufgaben { margin: .45rem 0 0; padding: .45rem 0 0 .95rem; border-top: 1px solid var(--tsvp-line); font-size: .8rem; color: var(--tsvp-ink); line-height: 1.35; }
 .tsvp .tsvp-orga__aufgaben li { margin: 0 0 .2rem; }
 .tsvp .tsvp-orga__aufgaben li::marker { color: #1d3f7c; }
+.tsvp .tsvp-orga__kontakt { display: flex; flex-direction: column; gap: 1px; margin-top: .3rem; font-size: .82rem; }
+.tsvp .tsvp-orga__kontakt a { color: var(--tsvp-accent); text-decoration: none; overflow-wrap: anywhere; }
+.tsvp .tsvp-orga__kontakt a:hover { text-decoration: underline; }
+.tsvp .tsvp-orga__kontakt a { display: inline-flex; align-items: center; gap: .35rem; }
+.tsvp .tsvp-orga__kontakt svg { flex: none; color: var(--tsvp-muted); }
