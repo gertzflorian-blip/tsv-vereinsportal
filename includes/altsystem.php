@@ -444,6 +444,126 @@ function tsvp_alt_status_setzen($u, $art, $id, $neu)
     return true;
 }
 
+/**
+ * Vorstand gibt eine noch wartende Abrechnung des alten Systems ohne Unterschrift frei.
+ * Macht dasselbe wie die alte Freigabe-Seite (abrechnung-relay.php, action=archiv):
+ * Archiv-Datei {jahr}/{abteilung}/… anlegen und die Einreichung auf „freigegeben“ setzen –
+ * dadurch lehnt das alte System eine spätere Freigabe über den AL-Link ab („bereits freigegeben“).
+ * Rückgabe: Archiv-ID, 'schon' oder false.
+ */
+function tsvp_alt_vorstand_freigeben($u, $id)
+{
+    if (!tsvp_is_vorstand($u) || !preg_match('/^[a-z0-9]{8}$/', $id)) {
+        return false;
+    }
+    $basis = tsvp_alt_basis();
+    $temp  = $basis . 'abrechnung-data/' . $id . '.json';
+    if (!is_file($temp)) {
+        return false;
+    }
+    $h = fopen($temp, 'c+');
+    if (!$h || !flock($h, LOCK_EX)) {
+        return false;
+    }
+    $d = json_decode(stream_get_contents($h), true);
+    $fertig = function ($r) use ($h) { flock($h, LOCK_UN); fclose($h); return $r; };
+    if (!is_array($d)) {
+        return $fertig(false);
+    }
+    if (($d['_status'] ?? 'offen') !== 'offen') {
+        return $fertig('schon');
+    }
+    $p    = $d['personal'] ?? [];
+    $abt  = trim((string) ($p['abteilung'] ?? ''));
+    $name = trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? '')) ?: 'Unbekannt';
+    $q    = 'Q' . ($d['quartal']['quartal'] ?? '');
+    $jahr = preg_replace('/\D/', '', (string) ($d['quartal']['jahr'] ?? '')) ?: gmdate('Y');
+    if ($abt === '') {
+        return $fertig(false);
+    }
+    // Ordner und Dateiname wie im alten System
+    $ordner = $basis . 'abrechnung-archiv/' . $jahr . '/' . preg_replace('/[^a-zA-Z0-9äöüÄÖÜß\-]/', '_', $abt) . '/';
+    if (!is_dir($ordner) && !wp_mkdir_p($ordner)) {
+        return $fertig(false);
+    }
+    if (!is_file($ordner . 'index.php')) {
+        @file_put_contents($ordner . 'index.php', '<?php // Silence is golden');
+    }
+    $zeichen = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $neu = '';
+    for ($i = 0; $i < 8; $i++) {
+        $neu .= $zeichen[random_int(0, strlen($zeichen) - 1)];
+    }
+    $daten = $d;
+    unset($daten['_status'], $daten['_eingereicht_am']);
+    $daten['quartal_daten']     = $d['quartal'] ?? [];
+    $daten['unterschriftUL']    = $d['sigUL'] ?? '';
+    $daten['unterschriftAL']    = '';
+    $daten['freigabe_vorstand'] = ['name' => $u->name, 'am' => current_time('c')];
+    unset($daten['sigUL']);
+    $eintrag = [
+        'id'            => $neu,
+        'archiviert_am' => current_time('c'),
+        'jahr'          => $jahr,
+        'quartal'       => $q,
+        'abteilung'     => $abt,
+        'name'          => $name,
+        'daten'         => $daten,
+    ];
+    $datei = $ordner . $jahr . '_' . $q . '_' . preg_replace('/[^a-zA-Z0-9]/', '', $name) . '_' . $neu . '.json';
+    if (file_put_contents($datei, json_encode($eintrag, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) === false) {
+        return $fertig(false);
+    }
+    // Einreichung sperren – wie die alte Freigabe-Seite
+    $d['_status']            = 'freigegeben';
+    $d['_freigegeben_am']    = current_time('c');
+    $d['_archiv_id']         = $neu;
+    $d['_freigegeben_durch'] = $u->name . ' (Vorstand, Vereinsportal)';
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, json_encode($d, JSON_UNESCAPED_UNICODE));
+    fflush($h);
+    $fertig(true);
+    delete_transient('tsvp_alt_liste_abrechnung');
+
+    // Übungsleiter informieren (ohne PDF – die Abrechnung ist im Portal einsehbar)
+    $an = trim((string) ($p['email'] ?? ''));
+    if (is_email($an)) {
+        tsvp_mail($an, 'Deine Abrechnung wurde freigegeben', [
+            'titel'  => 'Deine Abrechnung wurde freigegeben',
+            'name'   => (string) ($p['vorname'] ?? ''),
+            'text'   => ['deine Übungsleiter-Abrechnung wurde vom Vorstand freigegeben und an den Schatzmeister weitergegeben.'],
+            'fakten' => ['Zeitraum' => trim($q . ' ' . $jahr), 'Abteilung' => $abt, 'Betrag' => tsvp_money(tsvp_alt_abrechnung_betrag($d))],
+            'ton'    => 'ok',
+            'ohne_link' => true,
+        ]);
+    }
+    // Schatzmeister wie bisher informieren
+    tsvp_mail('schatzmeister@tsv-much.de', 'Freigegebene ÜL-Abrechnung – ' . $name . ' (' . $abt . ', ' . $q . '/' . $jahr . ')', [
+        'titel'  => 'ÜL-Abrechnung freigegeben',
+        'text'   => ['Freigegeben durch den Vorstand (' . $u->name . ') ohne Unterschrift der Abteilungsleitung. Details und IBAN stehen im Vereinsportal.'],
+        'fakten' => ['Name' => $name, 'Abteilung' => $abt, 'Quartal' => $q . ' / ' . $jahr, 'Betrag' => tsvp_money(tsvp_alt_abrechnung_betrag($d)), 'Archiv-ID' => $neu],
+        'ton'    => 'ok',
+    ]);
+    return $neu;
+}
+
+function tsvp_action_alt_freigeben($u)
+{
+    $id = preg_replace('/[^a-z0-9]/', '', strtolower((string) tsvp_post('id')));
+    if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $r = tsvp_alt_vorstand_freigeben($u, $id);
+    if ($r === 'schon') {
+        tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'tsvp_msg' => 'alt_schon_frei']);
+    }
+    if (!$r) {
+        tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'alt' => $id, 'tsvp_msg' => 'alt_fehler']);
+    }
+    tsvp_redirect(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'alt' => $r, 'tsvp_msg' => 'alt_freigegeben']);
+}
+
 function tsvp_action_alt_status($u)
 {
     $art = sanitize_key(tsvp_post('art'));
@@ -856,7 +976,15 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
         <div class="tsvp-card tsvp-alt-freigabe">
             <div><strong>Wartet auf die Unterschrift der Abteilungsleitung</strong>
                 <p class="tsvp-small tsvp-muted">Öffnet die Freigabe-Seite des alten Systems – dieselbe wie aus der E-Mail an die Abteilungsleitung. Dort prüfen, unterschreiben und „Freigeben &amp; archivieren“ tippen. Danach bekommen Schatzmeister und Vorstand wie gewohnt eine Mail, und die Abrechnung steht hier als freigegeben.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></p></div>
-            <a class="tsvp-btn" href="<?php echo esc_url($freigabe); ?>" target="_blank" rel="noopener">Prüfen &amp; unterschreiben ↗</a>
+            <div class="tsvp-alt-freigabe__knoepfe">
+                <a class="tsvp-btn" href="<?php echo esc_url($freigabe); ?>" target="_blank" rel="noopener">Prüfen &amp; unterschreiben ↗</a>
+                <?php if (tsvp_is_vorstand($u)) : ?>
+                    <form method="post" class="tsvp-form tsvp-form--inline">
+                        <?php tsvp_form_fields('alt_freigeben'); ?><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
+                        <button class="tsvp-btn tsvp-btn--primary" type="submit" data-confirm="Ohne Unterschrift als Vorstand freigeben? Die Abrechnung wird archiviert, der Schatzmeister und die Person bekommen eine E-Mail, und der Freigabe-Link der Abteilungsleitung funktioniert danach nicht mehr.">Ohne Unterschrift freigeben (Vorstand)</button>
+                    </form>
+                <?php endif; ?>
+            </div>
         </div>
     <?php elseif ($wartet) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Wurde im alten System eingereicht, aber von der Abteilungsleitung noch nicht freigegeben. Die Freigabe läuft weiter über den Link aus der E-Mail an die Abteilungsleitung.<?php echo tsvp_is_vorstand($u) ? ' Ist der Eintrag erledigt oder doppelt, kannst du ihn oben löschen.' : ''; ?></div>
@@ -930,7 +1058,9 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
             <?php if ($fk) : ?><div><span>Fahrtkosten (<?php echo esc_html(($fahr['tage'] ?? 0) . ' Tage × ' . ($fahr['km'] ?? 0) . ' km × 0,30 €'); ?>)</span><span><?php echo esc_html(tsvp_money($fk)); ?></span></div><?php endif; ?>
             <div class="tsvp-alt-rechnung__summe"><span>Auszahlungsbetrag</span><span><?php echo esc_html(tsvp_money($std * $satz + $fk)); ?></span></div>
         </div>
-        <div class="tsvp-card tsvp-alt-sigs"><?php echo tsvp_alt_sig($daten['unterschriftUL'] ?? '', 'Übungsleitung') . tsvp_alt_sig($daten['unterschriftAL'] ?? '', 'Abteilungsleitung'); ?></div>
+        <div class="tsvp-card tsvp-alt-sigs"><?php echo tsvp_alt_sig($daten['unterschriftUL'] ?? '', 'Übungsleitung') . (!empty($daten['freigabe_vorstand']['name'])
+            ? '<div class="tsvp-alt-sig"><span>Freigabe</span><strong class="tsvp-alt-sig__vorstand">✓ Freigegeben durch den Vorstand</strong><small>' . esc_html($daten['freigabe_vorstand']['name'] . ', ' . wp_date('d.m.Y, H:i', strtotime($daten['freigabe_vorstand']['am'])) . ' Uhr · ohne Unterschrift, elektronisch im Vereinsportal') . '</small></div>'
+            : tsvp_alt_sig($daten['unterschriftAL'] ?? '', 'Abteilungsleitung')); ?></div>
 
     <?php elseif ($art === 'auszahlung') :
         $belege = array_filter((array) ($d['belege'] ?? []), function ($b) { return !empty($b['datum']) || !empty($b['verwendung']) || !empty($b['betrag']); }); ?>

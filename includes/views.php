@@ -83,6 +83,8 @@ function tsvp_notice()
         'besch_kein_mitglied'  => ['err', 'Bitte ein Mitglied aus der Vorschlagsliste auswählen.'],
         'alt_offen'            => ['ok', 'Status auf „offen“ zurückgesetzt.'],
         'alt_fehler'           => ['err', 'Der Eintrag konnte nicht geändert werden.'],
+        'alt_freigegeben'      => ['ok', 'Freigegeben durch den Vorstand und archiviert. Der alte Freigabe-Link der Abteilungsleitung ist damit gesperrt.'],
+        'alt_schon_frei'       => ['err', 'Diese Abrechnung wurde inzwischen schon freigegeben.'],
         'foto_geloescht'       => ['ok', 'Foto entfernt.'],
         'foto_fehler'          => ['err', 'Das Foto konnte nicht verarbeitet werden. Bitte ein JPG- oder PNG-Bild (max. 20 MB) wählen.'],
         'nachweis_hochgeladen' => ['ok', 'Kopie der Lizenz hochgeladen.'],

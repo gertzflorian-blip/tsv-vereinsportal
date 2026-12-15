@@ -1995,3 +1995,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-sigbild__vorstand { display: flex; flex-direction: column; justify-content: flex-end; max-width: 340px; height: 110px; padding-bottom: 6px; border-bottom: 1px solid #9aa8b8; box-sizing: border-box; color: #1e7a3c; font-weight: 700; }
 .tsvp .tsvp-sigbild__vorstand small { color: var(--tsvp-muted); font-weight: 400; font-size: .78rem; margin-top: 2px; }
 .tsvp .tsvp-ohne-sig { margin-top: .4rem; }
+.tsvp .tsvp-alt-freigabe__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: none; }
+.tsvp .tsvp-alt-freigabe__knoepfe form { margin: 0; }
+@media (max-width: 760px) { .tsvp .tsvp-alt-freigabe__knoepfe { flex-direction: column; align-items: stretch; } .tsvp .tsvp-alt-freigabe__knoepfe .tsvp-btn { width: 100%; } }
+.tsvp .tsvp-alt-sig__vorstand { color: #1e7a3c; font-size: 1rem; }
+.tsvp .tsvp-alt-sig small { color: var(--tsvp-muted); font-size: .8rem; max-width: 300px; }
+.tsvp .tsvp-alt-freigabe { flex-wrap: wrap; } .tsvp .tsvp-alt-freigabe > div:first-child { flex: 1 1 360px; } .tsvp .tsvp-alt-freigabe__knoepfe { flex: 0 1 auto; margin-left: auto; }
