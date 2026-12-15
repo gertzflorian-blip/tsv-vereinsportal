@@ -2064,3 +2064,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-orga__kontakt { min-width: 0; }
 .tsvp .tsvp-orga__kontakt a { max-width: 100%; }
 .tsvp .tsvp-orga__mail { flex: 1 1 auto; }
+/* E-Mail immer in einer Zeile; dafür breitere Abteilungskarten (3 nebeneinander) */
+.tsvp .tsvp-orga__mail, .tsvp .tsvp-orga__mail > span { white-space: nowrap; }
+.tsvp .tsvp-orga__abteilungen { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+@media (max-width: 640px) { .tsvp .tsvp-orga__abteilungen { grid-template-columns: 1fr; } }
