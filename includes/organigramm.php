@@ -17,12 +17,24 @@ function tsvp_orga_personen()
     }));
 }
 
-function tsvp_orga_karte($p, $zeile2 = '', $klein = false)
+/** Typische Aufgaben je Vorstandsfunktion (kurz). */
+function tsvp_orga_aufgaben()
+{
+    return apply_filters('tsvp_orga_aufgaben', [
+        'vorsitz1'          => ['Vertritt den Verein nach außen', 'Leitet Vorstand und Mitgliederversammlung', 'Ansprechpartner für Gemeinde, Verbände und Presse'],
+        'vorsitz2'          => ['Vertritt den 1. Vorsitz', 'Unterstützt bei Terminen und Projekten', 'Kümmert sich um übernommene Aufgabenbereiche'],
+        'geschaeftsfuehrer' => ['Führt die laufenden Geschäfte', 'Mitglieder, Verträge und Übungsleiter', 'Organisation, Protokolle und Vereinsportal'],
+        'schatzmeister'     => ['Verwaltet Finanzen und Konten', 'Beiträge, Auszahlungen und Buchführung', 'Haushaltsplan und Kassenbericht'],
+    ]);
+}
+
+function tsvp_orga_karte($p, $zeile2 = '', $klein = false, $aufgaben = [])
 {
     ?>
-    <div class="tsvp-orga__person<?php echo $klein ? ' is-klein' : ''; ?>">
+    <div class="tsvp-orga__person<?php echo $klein ? ' is-klein' : ''; ?><?php echo $aufgaben ? ' mit-aufgaben' : ''; ?>">
         <?php echo tsvp_avatar($p); ?>
-        <span><strong><?php echo esc_html($p->name); ?></strong><?php if ($zeile2 !== '') : ?><small><?php echo esc_html($zeile2); ?></small><?php endif; ?></span>
+        <span><strong><?php echo esc_html($p->name); ?></strong><?php if ($zeile2 !== '') : ?><small><?php echo esc_html($zeile2); ?></small><?php endif; ?>
+            <?php if ($aufgaben) : ?><ul class="tsvp-orga__aufgaben"><?php foreach ($aufgaben as $a) : ?><li><?php echo esc_html($a); ?></li><?php endforeach; ?></ul><?php endif; ?></span>
     </div>
     <?php
 }
@@ -70,8 +82,9 @@ function tsvp_view_organigramm($u)
         <section class="tsvp-orga__vorstand">
             <h3>Vorstand</h3>
             <div class="tsvp-orga__reihe">
-                <?php foreach ($vorstand as $p) {
-                    tsvp_orga_karte($p, $funk[$p->funktion] ?? 'Vorstand');
+                <?php $aufg = tsvp_orga_aufgaben();
+                foreach ($vorstand as $p) {
+                    tsvp_orga_karte($p, $funk[$p->funktion] ?? 'Vorstand', false, $aufg[$p->funktion] ?? []);
                 }
                 if (!$vorstand) {
                     echo '<p class="tsvp-muted">Noch niemand eingetragen.</p>';
