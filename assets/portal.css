@@ -2045,7 +2045,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-orga__aufgaben li { margin: 0 0 .2rem; }
 .tsvp .tsvp-orga__aufgaben li::marker { color: #1d3f7c; }
 .tsvp .tsvp-orga__kontakt { display: flex; flex-direction: column; gap: 1px; margin-top: .3rem; font-size: .82rem; }
-.tsvp .tsvp-orga__kontakt a { color: var(--tsvp-accent); text-decoration: none; overflow-wrap: anywhere; }
+.tsvp .tsvp-orga__kontakt a { color: var(--tsvp-accent); text-decoration: none; overflow-wrap: normal; }
 .tsvp .tsvp-orga__kontakt a:hover { text-decoration: underline; }
 .tsvp .tsvp-orga__kontakt a { display: inline-flex; align-items: center; gap: .35rem; }
 .tsvp .tsvp-orga__kontakt svg { flex: none; color: var(--tsvp-muted); }
@@ -2056,3 +2056,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-orga__tel-link { display: inline-flex !important; }
     .tsvp .tsvp-orga__tel-text { display: none; }
 }
+/* E-Mail nie mitten im Wort trennen – höchstens nach dem @ umbrechen */
+.tsvp .tsvp-orga__kontakt a { align-items: flex-start; }
+.tsvp .tsvp-orga__kontakt svg { margin-top: .2em; }
+.tsvp .tsvp-orga__mail { min-width: 0; }
+.tsvp .tsvp-orga__mail > span { white-space: nowrap; }
+.tsvp .tsvp-orga__kontakt { min-width: 0; }
+.tsvp .tsvp-orga__kontakt a { max-width: 100%; }
+.tsvp .tsvp-orga__mail { flex: 1 1 auto; }
