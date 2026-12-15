@@ -102,7 +102,7 @@ function tsvp_notice()
         'login_falsch'      => ['err', 'E-Mail oder Passwort ist falsch.'],
         'gesperrt'          => ['err', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.'],
         'token'             => ['err', 'Der Link ist ungültig oder abgelaufen. Fordere hier einfach einen neuen an.'],
-        'pw_kurz'           => ['err', 'Das Passwort muss mindestens 8 Zeichen lang sein.'],
+        'pw_kurz'           => ['err', 'Das Passwort ist nicht sicher genug: 8–128 Zeichen, Groß- und Kleinbuchstaben, mindestens eine Zahl und ein Sonderzeichen.'],
         'pw_ungleich'       => ['err', 'Die beiden Passwörter stimmen nicht überein.'],
         'pw_falsch'         => ['err', 'Das aktuelle Passwort ist falsch.'],
         'pw_gesetzt'        => ['ok', 'Dein Passwort ist gespeichert – willkommen im Vereinsportal!'],
@@ -238,8 +238,9 @@ function tsvp_view_login()
             <form method="post" class="tsvp-form">
                 <?php tsvp_form_fields('passwort_setzen'); ?>
                 <input type="hidden" name="token" value="<?php echo esc_attr($token); ?>">
-                <label>Neues Passwort <small>mind. 8 Zeichen</small><input type="password" name="passwort" minlength="8" required autocomplete="new-password"></label>
-                <label>Passwort wiederholen<input type="password" name="passwort2" minlength="8" required autocomplete="new-password"></label>
+                <label>Neues Passwort<input type="password" name="passwort" minlength="8" maxlength="128" required autocomplete="new-password" data-pw-neu></label>
+                <label>Passwort wiederholen<input type="password" name="passwort2" minlength="8" maxlength="128" required autocomplete="new-password" data-pw-wdh></label>
+                <?php tsvp_passwort_check(); ?>
                 <button class="tsvp-btn tsvp-btn--primary tsvp-btn--block">Passwort speichern</button>
             </form>
         <?php }
@@ -2693,9 +2694,10 @@ function tsvp_view_konto($u)
                 <?php if ($u->pass_hash !== '') : ?>
                     <label>Aktuelles Passwort<input type="password" name="passwort_alt" autocomplete="current-password"></label>
                 <?php endif; ?>
-                <label>Neues Passwort<input type="password" name="passwort_neu" minlength="8" autocomplete="new-password"></label>
-                <label>Wiederholen<input type="password" name="passwort_neu2" minlength="8" autocomplete="new-password"></label>
+                <label>Neues Passwort<input type="password" name="passwort_neu" minlength="8" maxlength="128" autocomplete="new-password" data-pw-neu data-pw-optional></label>
+                <label>Wiederholen<input type="password" name="passwort_neu2" minlength="8" maxlength="128" autocomplete="new-password" data-pw-wdh></label>
             </div>
+            <?php tsvp_passwort_check(); ?>
         </fieldset>
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary">Speichern</button></div>
     </form>

@@ -275,6 +275,34 @@ function tsvp_abteilung_name($id)
     return $a[(int) $id] ?? 'Gesamtverein';
 }
 
+/** Passwort-Regeln: 8–128 Zeichen, Groß- und Kleinbuchstaben, Zahl, Sonderzeichen. */
+function tsvp_passwort_ok($pw)
+{
+    $pw = (string) $pw;
+    $n  = mb_strlen($pw);
+    return $n >= 8 && $n <= 128
+        && preg_match('/\p{Lu}/u', $pw) && preg_match('/\p{Ll}/u', $pw)
+        && preg_match('/\d/', $pw) && preg_match('/[^\p{L}\d\s]/u', $pw);
+}
+
+/** Prüfliste und Stärke-Balken unter einem Passwortfeld (Live-Prüfung in portal.js). */
+function tsvp_passwort_check()
+{
+    ?>
+    <div class="tsvp-pwcheck" data-pwcheck aria-live="polite">
+        <div class="tsvp-pwcheck__staerke"><span>Passwortstärke: <strong data-pw-text>–</strong></span>
+            <div class="tsvp-pwcheck__balken"><i></i><i></i><i></i></div></div>
+        <ul>
+            <li data-pw-regel="laenge">mindestens 8 Zeichen, höchstens 128</li>
+            <li data-pw-regel="gross">Groß- und Kleinbuchstaben</li>
+            <li data-pw-regel="zahl">mindestens eine Zahl</li>
+            <li data-pw-regel="sonder">mindestens ein Sonderzeichen, z. B. ! ? # $ % &amp; * + - = /</li>
+            <li data-pw-regel="gleich">beide Eingaben stimmen überein</li>
+        </ul>
+    </div>
+    <?php
+}
+
 /** Telefonnummer bereinigen: nur Ziffern, +, Leerzeichen, / und - (max. 40 Zeichen). */
 function tsvp_telefon_sauber($t)
 {

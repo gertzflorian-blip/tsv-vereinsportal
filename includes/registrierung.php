@@ -51,8 +51,9 @@ function tsvp_view_registrieren()
             <?php foreach ($abteilungen as $id => $name) : ?><option value="<?php echo (int) $id; ?>"><?php echo esc_html($name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Gruppe / Hinweis <small>optional</small><input type="text" name="notiz" maxlength="250" placeholder="z. B. Kinderturnen dienstags"></label>
-        <label>Passwort <small>mind. 8 Zeichen</small><input type="password" name="passwort" minlength="8" required autocomplete="new-password"></label>
-        <label>Passwort wiederholen<input type="password" name="passwort2" minlength="8" required autocomplete="new-password"></label>
+        <label>Passwort<input type="password" name="passwort" minlength="8" maxlength="128" required autocomplete="new-password" data-pw-neu></label>
+        <label>Passwort wiederholen<input type="password" name="passwort2" minlength="8" maxlength="128" required autocomplete="new-password" data-pw-wdh></label>
+        <?php tsvp_passwort_check(); ?>
         <details class="tsvp-reg-nutzung">
             <summary>Nutzungsbedingungen und Datenschutzhinweis lesen</summary>
             <div class="tsvp-nutzung-text"><?php echo wp_kses_post(wpautop(tsvp_nutzung_text())); ?></div>
@@ -95,7 +96,7 @@ function tsvp_action_registrieren()
     if (!is_email($email)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'email']);
     }
-    if (mb_strlen($pw) < 8) {
+    if (!tsvp_passwort_ok($pw)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pw_kurz']);
     }
     if ($pw !== $pw2) {

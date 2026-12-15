@@ -145,7 +145,7 @@ function tsvp_action_passwort_setzen()
     $p1 = (string) tsvp_post('passwort');
     $p2 = (string) tsvp_post('passwort2');
     $zurueck = ['ansicht' => 'passwort', 'token' => $token];
-    if (strlen($p1) < 8) {
+    if (!tsvp_passwort_ok($p1)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'pw_kurz']);
     }
     if ($p1 !== $p2) {
@@ -215,7 +215,7 @@ function tsvp_action_konto_speichern($u)
         if ($u->pass_hash !== '' && !password_verify((string) tsvp_post('passwort_alt'), $u->pass_hash)) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'pw_falsch']);
         }
-        if (strlen($neu) < 8) {
+        if (!tsvp_passwort_ok($neu)) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'pw_kurz']);
         }
         if ($neu !== (string) tsvp_post('passwort_neu2')) {

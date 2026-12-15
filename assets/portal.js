@@ -1307,3 +1307,54 @@
         }
     });
 })();
+
+/* Passwort-Sicherheitscheck: Prüfliste + Stärke live, Absenden nur bei erfüllten Regeln */
+(function () {
+    function regeln(pw, wdh) {
+        return {
+            laenge: pw.length >= 8 && pw.length <= 128,
+            gross: /\p{Lu}/u.test(pw) && /\p{Ll}/u.test(pw),
+            zahl: /\d/.test(pw),
+            sonder: /[^\p{L}\d\s]/u.test(pw),
+            gleich: pw !== '' && pw === wdh
+        };
+    }
+    function pruefen(form) {
+        var box = form.querySelector('[data-pwcheck]');
+        var neu = form.querySelector('[data-pw-neu]');
+        if (!box || !neu) return true;
+        var wdhF = form.querySelector('[data-pw-wdh]');
+        var pw = neu.value, wdh = wdhF ? wdhF.value : pw;
+        var optional = neu.hasAttribute('data-pw-optional');
+        box.hidden = optional && pw === '' && wdh === '';
+        var r = regeln(pw, wdh), n = 0;
+        Object.keys(r).forEach(function (k) {
+            var li = box.querySelector('[data-pw-regel="' + k + '"]');
+            if (li) li.classList.toggle('is-ok', r[k]);
+            if (k !== 'gleich' && r[k]) n++;
+        });
+        var stufe = pw === '' ? 0 : (n <= 1 ? 1 : (n < 4 ? 2 : 3));
+        box.setAttribute('data-stufe', stufe);
+        var t = box.querySelector('[data-pw-text]');
+        if (t) t.textContent = ['–', 'schwach', 'mittel', pw.length >= 12 ? 'stark' : 'ok'][stufe];
+        var alles = n === 4 && r.gleich;
+        return (optional && pw === '' && wdh === '') || alles;
+    }
+    document.addEventListener('input', function (e) {
+        if (e.target.matches && e.target.matches('[data-pw-neu], [data-pw-wdh]')) pruefen(e.target.form);
+    });
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!f.querySelector || !f.querySelector('[data-pwcheck]')) return;
+        if (!pruefen(f)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            var box = f.querySelector('[data-pwcheck]');
+            box.hidden = false;
+            box.classList.add('is-fehler');
+            var neu = f.querySelector('[data-pw-neu]');
+            if (neu) neu.focus();
+        }
+    }, true);
+    document.querySelectorAll('form').forEach(function (f) { if (f.querySelector('[data-pwcheck]')) pruefen(f); });
+})();

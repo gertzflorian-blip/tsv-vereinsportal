@@ -2068,3 +2068,22 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-orga__mail, .tsvp .tsvp-orga__mail > span { white-space: nowrap; }
 .tsvp .tsvp-orga__abteilungen { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 @media (max-width: 640px) { .tsvp .tsvp-orga__abteilungen { grid-template-columns: 1fr; } }
+/* Passwort-Sicherheitscheck */
+.tsvp-pwcheck { margin: .2rem 0 .8rem; font-size: .88rem; }
+.tsvp-pwcheck[hidden] { display: none; }
+.tsvp-pwcheck__staerke > span { display: block; margin-bottom: .35rem; color: #4a5563; }
+.tsvp-pwcheck__balken { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: .6rem; }
+.tsvp-pwcheck__balken i { height: 4px; border-radius: 2px; background: #dfe4ea; }
+.tsvp-pwcheck[data-stufe="1"] .tsvp-pwcheck__balken i:nth-child(1) { background: #c0392b; }
+.tsvp-pwcheck[data-stufe="2"] .tsvp-pwcheck__balken i:nth-child(-n+2) { background: #e08a00; }
+.tsvp-pwcheck[data-stufe="3"] .tsvp-pwcheck__balken i { background: #1e7a3c; }
+.tsvp-pwcheck[data-stufe="1"] [data-pw-text] { color: #c0392b; }
+.tsvp-pwcheck[data-stufe="2"] [data-pw-text] { color: #b56f00; }
+.tsvp-pwcheck[data-stufe="3"] [data-pw-text] { color: #1e7a3c; }
+.tsvp-pwcheck ul { list-style: none; margin: 0; padding: 0; }
+.tsvp-pwcheck li { position: relative; padding-left: 1.5rem; margin: .25rem 0; color: #5b6573; }
+.tsvp-pwcheck li::before { content: ''; position: absolute; left: .2rem; top: .45em; width: .55rem; height: .55rem; border-radius: 50%; border: 1.5px solid #9aa8b8; }
+.tsvp-pwcheck li.is-ok { color: #1a2533; }
+.tsvp-pwcheck li.is-ok::before { border: 0; border-radius: 0; width: .45rem; height: .8rem; top: .15em; left: .35rem; border-right: 2px solid #1e7a3c; border-bottom: 2px solid #1e7a3c; transform: rotate(45deg); }
+.tsvp-pwcheck.is-fehler li:not(.is-ok) { color: #c0392b; }
+.tsvp-pwcheck.is-fehler li:not(.is-ok)::before { border-color: #c0392b; }
