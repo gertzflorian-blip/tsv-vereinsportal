@@ -41,6 +41,7 @@ function tsvp_install()
         minijob tinyint(1) NOT NULL DEFAULT 0,
         minijob_satz decimal(6,2) NOT NULL DEFAULT 0,
         gruppen longtext NULL,
+        abteilungen_weitere longtext NULL,
         geloescht tinyint(1) NOT NULL DEFAULT 0,
         willkommen datetime NULL,
         geburtsdatum date NULL,

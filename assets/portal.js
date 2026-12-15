@@ -871,13 +871,19 @@
         if (gweg) gweg.closest('[data-pgruppe]').remove();
     });
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
+    // Abrechnung: Abteilung wechseln (nur bei Übungsleitern in mehreren Abteilungen) – Seite mit deren Gruppen laden
+    root.addEventListener('change', function (e) {
+        var aw = e.target.closest('[data-abwahl]');
+        if (!aw) return;
+        var o = aw.options[aw.selectedIndex];
+        if (o && o.getAttribute('data-href')) window.location.href = o.getAttribute('data-href');
+    });
     // Vorstand: Funktion (Vorsitz, Geschäftsführung, Schatzmeister) nur bei Rolle „Vorstand“
     function toggleFunktion(sel) {
         var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
         if (feld) feld.hidden = sel.value !== 'vorstand';
         // Lizenzen / Qualifikationen braucht der Vorstand nicht
-        var liz = sel.closest('form').querySelector('[data-nicht-vorstand]');
-        if (liz) liz.hidden = sel.value === 'vorstand';
+        sel.closest('form').querySelectorAll('[data-nicht-vorstand]').forEach(function (liz) { liz.hidden = sel.value === 'vorstand'; });
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';

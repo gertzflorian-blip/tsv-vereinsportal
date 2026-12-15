@@ -81,11 +81,47 @@ function tsvp_gruppen_aufgeloest($p, $alle = null)
  * Spalten für die Abrechnung: Belegungen mit gleichem Gruppennamen (z. B. Sommer- und Winterzeit)
  * werden zu einer Spalte zusammengefasst. Je Spalte: name, lz, zeiten (Belegungen).
  */
-function tsvp_abr_spalten($p)
+/** Abteilungen einer Person: Hauptabteilung zuerst, dann die von Hand eingetragenen weiteren (als Übungsleiter). */
+function tsvp_person_abteilungen($p)
+{
+    $alle = (array) tsvp_abteilungen();
+    $out  = [];
+    if (!empty($p->abteilung_id) && isset($alle[(int) $p->abteilung_id])) {
+        $out[] = (int) $p->abteilung_id;
+    }
+    foreach ((array) json_decode((string) ($p->abteilungen_weitere ?? ''), true) as $a) {
+        $a = (int) $a;
+        if ($a && isset($alle[$a]) && !in_array($a, $out, true)) {
+            $out[] = $a;
+        }
+    }
+    return $out;
+}
+
+/** Zu welcher der Abteilungen der Person gehört eine Gruppe aus dem Hallenplan? (sonst Hauptabteilung) */
+function tsvp_gruppe_abteilung_id($g, $abts)
+{
+    $norm = function ($s) { return preg_replace('/[^a-z0-9]/', '', strtr(mb_strtolower((string) $s), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss'])); };
+    $n = $norm($g['abteilung'] ?? '');
+    foreach ($abts as $a) {
+        $m = $norm(tsvp_abteilung_name($a));
+        if ($n !== '' && $m !== '' && ($n === $m || strpos($n, $m) !== false || strpos($m, $n) !== false)) {
+            return (int) $a;
+        }
+    }
+    return (int) ($abts[0] ?? 0);
+}
+
+function tsvp_abr_spalten($p, $abteilung = 0)
 {
     $spalten = [];
+    $abts = tsvp_person_abteilungen($p);
+    $filter = $abteilung && count($abts) > 1;   // mehrere Abteilungen: nur die Gruppen der gewählten
     foreach (tsvp_gruppen_aufgeloest($p) as $g) {
         if (!empty($g['fehlt'])) {
+            continue;
+        }
+        if ($filter && tsvp_gruppe_abteilung_id($g, $abts) !== (int) $abteilung) {
             continue;
         }
         $key = mb_strtolower(trim($g['name']));

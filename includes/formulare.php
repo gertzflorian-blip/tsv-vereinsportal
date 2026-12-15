@@ -834,6 +834,9 @@ function tsvp_abr_entwurf_speichern($u)
     }
     $jahr  = absint(tsvp_post('entwurf_jahr'));
     $monat = sanitize_text_field(tsvp_post('entwurf_monat'));
+    if (absint(tsvp_post('abteilung_id', 0)) && (int) tsvp_post('abteilung_id') !== (int) $u->abteilung_id) {
+        $zurueck['abt'] = absint(tsvp_post('abteilung_id'));
+    }
     update_option('tsvp_abr_entwurf_' . (int) $u->id, [
         'tage'         => $tage,
         'jahr'         => $jahr ?: (int) current_time('Y'),

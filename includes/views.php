@@ -901,8 +901,22 @@ function tsvp_view_abrechnung_form($u)
     $satz   = $nur_minijob ? 0.0 : ($mini ? (float) ($u->minijob_satz ?? 0) : (float) $u->stundensatz);
     $lizenz = $mini ? 'Minijob' : tsvp_lizenz_label($u->lizenz ?? '');
     $quals  = $mini ? [] : tsvp_person_lizenzen($u);
+    // Mehrere Abteilungen (Übungsleiter auch in anderen Abteilungen): Abteilung wählen
+    $abts = function_exists('tsvp_person_abteilungen') ? tsvp_person_abteilungen($u) : [];
+    $entwurf = function_exists('tsvp_abr_entwurf') ? tsvp_abr_entwurf($u->id) : null;
+    $abt_wahl = (int) $u->abteilung_id;
+    $entwurf_anders = false;
+    if (count($abts) > 1) {
+        $ew = (int) ($entwurf['abteilung_id'] ?? 0) ?: (int) $u->abteilung_id;
+        $ga = isset($_GET['abt']) ? absint($_GET['abt']) : 0;
+        $abt_wahl = in_array($ga, $abts, true) ? $ga : ($entwurf && in_array($ew, $abts, true) ? $ew : (int) $abts[0]);
+        if ($entwurf && $ew !== $abt_wahl) {
+            $entwurf_anders = $ew;   // Entwurf gehört zu einer anderen Abteilung – hier nicht laden
+            $entwurf = null;
+        }
+    }
     // Gruppen aus dem Hallenplan: je Gruppe eine Spalte, Stundensatz je Gruppe (Lizenz der Person)
-    $gruppen = function_exists('tsvp_abr_spalten') ? tsvp_abr_spalten($u) : [];   // gleiche Gruppe (Sommer/Winter) = eine Spalte
+    $gruppen = function_exists('tsvp_abr_spalten') ? tsvp_abr_spalten($u, $abt_wahl) : [];   // gleiche Gruppe (Sommer/Winter) = eine Spalte
     $mit_gruppen = (bool) $gruppen;
     $kalender = function_exists('tsvp_abr_kalender_daten') ? tsvp_abr_kalender_daten($u, $gruppen) : null;
     $mehrere = !$mit_gruppen && count($quals) > 1;
@@ -923,7 +937,9 @@ function tsvp_view_abrechnung_form($u)
     <?php elseif ($satz <= 0) : ?>
         <div class="tsvp-notice tsvp-notice--warn">Für dich ist noch kein Stundensatz hinterlegt. Du kannst die Abrechnung erst einreichen, wenn deine Abteilungsleitung oder der Vorstand deine Lizenz eingetragen hat.</div>
     <?php endif; ?>
-    <?php $entwurf = function_exists('tsvp_abr_entwurf') ? tsvp_abr_entwurf($u->id) : null;
+    <?php if ($entwurf_anders) : ?>
+        <div class="tsvp-notice tsvp-abentwurf">Du hast eine zwischengespeicherte Abrechnung für <strong><?php echo esc_html(tsvp_abteilung_name($entwurf_anders)); ?></strong>. <a href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1, 'abt' => $entwurf_anders]); ?>">Dort weitermachen</a></div>
+    <?php endif;
     if ($entwurf) : ?>
         <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
     <?php endif; ?>
@@ -941,7 +957,11 @@ function tsvp_view_abrechnung_form($u)
             <label>Monat<select data-abmonat aria-label="Monat">
                 <?php foreach (['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as $mi => $mn) : ?><option value="<?php echo sprintf('%02d', $mi + 1); ?>" data-name="<?php echo esc_attr($mn); ?>"<?php selected($mi + 1, $m_jetzt); ?>><?php echo esc_html($mn); ?></option><?php endforeach; ?>
             </select></label>
-            <?php if ($u->abteilung_id) : ?>
+            <?php if (count($abts) > 1) : ?>
+                <label>Für welche Abteilung?<select name="abteilung_id" data-abwahl>
+                    <?php foreach ($abts as $a) : ?><option value="<?php echo (int) $a; ?>" data-href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1, 'abt' => $a]); ?>"<?php selected($a, $abt_wahl); ?>><?php echo esc_html(tsvp_abteilung_name($a)); ?></option><?php endforeach; ?>
+                </select></label>
+            <?php elseif ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
             <?php elseif (tsvp_abteilungen()) : ?>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options((int) ($entwurf['abteilung_id'] ?? 0)); ?></select></label>
@@ -2006,6 +2026,16 @@ function tsvp_view_person_form($u, $id)
                     <?php foreach (tsvp_vorstand_funktionen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->funktion ?? '', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
                 </select></label>
                 <label><span>Abteilung</span><select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
+                <?php $weitere_abt = array_map('intval', (array) json_decode((string) ($p->abteilungen_weitere ?? ''), true)); ?>
+                <input type="hidden" name="abteilungen_feld" value="1">
+                <div class="tsvp-person-weitere" data-nicht-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
+                    <span>Übungsleiter auch in <small>rechnet dort als Übungsleiter ab</small></span>
+                    <div class="tsvp-person-weitere__liste">
+                        <?php foreach (tsvp_abteilungen() as $aid => $aname) : ?>
+                            <label class="tsvp-check"><input type="checkbox" name="abteilungen_weitere[]" value="<?php echo (int) $aid; ?>"<?php checked(in_array((int) $aid, $weitere_abt, true)); ?>> <?php echo esc_html($aname); ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
             <?php else : ?>
                 <div class="tsvp-field"><span>Rolle</span><strong>Übungsleitung</strong></div>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong><input type="hidden" data-abt-fest value="<?php echo (int) $u->abteilung_id; ?>"></div>

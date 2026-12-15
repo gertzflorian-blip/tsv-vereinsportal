@@ -1985,3 +1985,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media print { .tsvp .tsvp-alt-person, .tsvp .tsvp-alt-importal { display: none !important; } }
 .tsvp .tsvp-form--person .tsvp-person-iban { margin-top: 10px; margin-bottom: 16px; }
 .tsvp .tsvp-alt-personliste .tsvp-table { margin-top: 10px; } .tsvp .tsvp-alt-personliste > p { margin: 8px 0 0; }
+.tsvp .tsvp-person-weitere { display: grid; grid-template-columns: 200px minmax(0, 460px); column-gap: 1rem; align-items: start; }
+.tsvp .tsvp-person-weitere[hidden] { display: none; }
+.tsvp .tsvp-person-weitere > span { font-weight: 600; padding-top: 4px; }
+.tsvp .tsvp-person-weitere > span small { display: block; font-weight: 400; color: var(--tsvp-muted); font-size: .75rem; }
+.tsvp .tsvp-person-weitere__liste { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.tsvp .tsvp-person-weitere__liste .tsvp-check { margin: 0; }
+@media (max-width: 640px) { .tsvp .tsvp-person-weitere { grid-template-columns: 1fr; gap: 6px; } }

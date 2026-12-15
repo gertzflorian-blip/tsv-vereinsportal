@@ -266,6 +266,15 @@ function tsvp_action_abrechnung_speichern($u)
         if ($abteilung && !isset(tsvp_abteilungen()[$abteilung])) {
             $abteilung = 0;
         }
+    } elseif (function_exists('tsvp_person_abteilungen')) {
+        // Übungsleiter in mehreren Abteilungen: gewählte Abteilung (nur aus den eigenen)
+        $wahl = absint(tsvp_post('abteilung_id', 0));
+        if ($wahl && in_array($wahl, tsvp_person_abteilungen($u), true)) {
+            $abteilung = $wahl;
+        }
+        if ($abteilung !== (int) $u->abteilung_id) {
+            $zurueck['abt'] = $abteilung;
+        }
     }
 
     $daten = (array) tsvp_post('datum', []);
@@ -288,7 +297,7 @@ function tsvp_action_abrechnung_speichern($u)
     // Gruppen aus dem Hallenplan: je Zeile die Gruppe – Name und Satz kommen von dort
     $grs = (array) tsvp_post('gruppe', []);
     $vss = (array) tsvp_post('vorschlag', []);   // Vorschlag aus dem Hallenplan je Zeile (Stunden)
-    $gruppen_u = ($grs && function_exists('tsvp_abr_spalten')) ? tsvp_abr_spalten($u) : [];   // Spalten wie im Formular
+    $gruppen_u = ($grs && function_exists('tsvp_abr_spalten')) ? tsvp_abr_spalten($u, $abteilung) : [];   // Spalten wie im Formular
     if ($gruppen_u && !$mini) {
         $mehrere = true;   // Satz und Lizenz je Eintrag speichern
     }
@@ -962,6 +971,18 @@ function tsvp_action_benutzer_speichern($u)
     $daten['funktionskonto'] = $funktionskonto;
     if (tsvp_post('rechnet_ab_feld')) {
         $daten['rechnet_ab'] = tsvp_post('rechnet_ab') ? 1 : 0;
+    }
+    if (tsvp_post('abteilungen_feld') && tsvp_is_vorstand($u)) {
+        // Weitere Abteilungen, in denen die Person (nur) als Übungsleiter abrechnet
+        $haupt = (int) ($daten['abteilung_id'] ?? ($alt->abteilung_id ?? 0));
+        $weitere = [];
+        foreach ((array) tsvp_post('abteilungen_weitere', []) as $a) {
+            $a = absint($a);
+            if ($a && $a !== $haupt && isset(tsvp_abteilungen()[$a]) && !in_array($a, $weitere, true)) {
+                $weitere[] = $a;
+            }
+        }
+        $daten['abteilungen_weitere'] = $weitere ? wp_json_encode($weitere) : null;
     }
     if (tsvp_post('gruppen_feld') && function_exists('tsvp_hallen_tsv_gruppen')) {
         // Gruppen aus dem Hallenplan (Lizenz je Gruppe nur bei mehreren Lizenzen)
