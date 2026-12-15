@@ -1965,6 +1965,13 @@ function tsvp_view_person_form($u, $id)
         return;
     }
     $selbst = $p && (int) $p->id === (int) $u->id;
+    // Vorbelegung aus einer alten Abrechnung („Als Übungsleiter anlegen“)
+    $vl = (!$id && tsvp_is_vorstand($u) && !empty($_GET['aus_alt']) && function_exists('tsvp_alt_person_vorlage'))
+        ? tsvp_alt_person_vorlage(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $_GET['aus_alt'])) : null;
+    $w  = $p ?: ($vl ?: null);   // Werte für die Felder
+    if ($vl && !empty($vl->abteilung_id)) {
+        $vor_abteilung = (int) $vl->abteilung_id;
+    }
     ?>
     <div class="tsvp-pagehead"><div><h2><?php echo $p ? esc_html($p->name) : 'Person anlegen'; ?></h2>
         <p class="tsvp-muted"><?php echo $p ? 'Daten und Zugang bearbeiten.' : 'Die Person bekommt per E-Mail einen Link, um ihr Passwort festzulegen.'; ?>
@@ -1975,6 +1982,7 @@ function tsvp_view_person_form($u, $id)
                     <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="Im Portal als diese Person arbeiten – alles wird protokolliert">Als <?php echo esc_html(strtok($p->name, ' ')); ?> anmelden</button></form>
             </div>
         <?php endif; ?></div>
+    <?php if ($vl) : ?><div class="tsvp-notice tsvp-notice--ok">Angaben aus der alten Abrechnung übernommen – bitte prüfen, Lizenz ergänzen und anlegen.</div><?php endif; ?>
     <?php tsvp_registrierung_box($p);
     if ($p && !tsvp_ist_registrierung_offen($p)) {
         tsvp_view_foto($u, $p);
@@ -1986,8 +1994,8 @@ function tsvp_view_person_form($u, $id)
         <div class="tsvp-person-zugang">
         <div class="tsvp-lizenzen__titel"><strong>Zugang &amp; Rolle</strong></div>
         <div class="tsvp-zeilen">
-            <label><span>Name</span><input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($p->name ?? ''); ?>"></label>
-            <label><span>E-Mail <small>= Anmeldename</small></span><input type="email" name="email" required value="<?php echo esc_attr($p->email ?? ''); ?>"></label>
+            <label><span>Name</span><input type="text" name="name" maxlength="120" required value="<?php echo esc_attr($w->name ?? ''); ?>"></label>
+            <label><span>E-Mail <small>= Anmeldename</small></span><input type="email" name="email" required value="<?php echo esc_attr($w->email ?? ''); ?>"></label>
             <?php if (tsvp_is_vorstand($u)) : ?>
                 <label><span>Rolle</span><select name="rolle" data-rolle<?php disabled($selbst); ?>>
                     <?php foreach (tsvp_rollen() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($p->rolle ?? $vor_rolle, $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?>
@@ -2011,7 +2019,7 @@ function tsvp_view_person_form($u, $id)
             <p class="tsvp-muted tsvp-small tsvp-person-minijob">Mindestlohn 2026: <?php echo esc_html(tsvp_money($ml26)); ?>, ab 2027: <?php echo esc_html(tsvp_money($ml27)); ?> · Minijob-Grenze <?php echo (int) $gz26; ?> € bzw. <?php echo (int) $gz27; ?> € im Monat</p>
         </div>
         </div>
-        <?php tsvp_person_angaben_felder($p); ?>
+        <?php tsvp_person_angaben_felder($p ?: $vl); ?>
         <div class="tsvp-person-fz">
             <div class="tsvp-lizenzen__titel"><strong>Erweitertes Führungszeugnis</strong></div>
         <?php $fz = (int) ($p->fz_gesehen ?? 0); ?>
@@ -2034,7 +2042,7 @@ function tsvp_view_person_form($u, $id)
             <div class="tsvp-lizenzen__kopf" aria-hidden="true"><span>Lizenz / Qualifikation</span><span>Satz / Std.</span><span>Gültig bis</span><span></span></div>
             <div class="tsvp-lizenzen__zeile is-haupt" data-lizenz-wahl data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
                 <select name="lizenz" data-lizenz aria-label="Haupt-Lizenz"><?php echo tsvp_lizenz_options($p->lizenz ?? ''); ?></select>
-                <input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? number_format((float) $p->stundensatz, 2, '.', '') : ''); ?>" placeholder="0,00" data-lizenz-satz aria-label="Stundensatz in Euro" class="tsvp-lizenzen__satz">
+                <input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? number_format((float) $p->stundensatz, 2, '.', '') : (!empty($vl->stundensatz) ? number_format((float) $vl->stundensatz, 2, '.', '') : '')); ?>" placeholder="0,00" data-lizenz-satz aria-label="Stundensatz in Euro" class="tsvp-lizenzen__satz">
                 <input type="date" name="lizenz_bis" value="<?php echo esc_attr($p->lizenz_bis ?? ''); ?>" aria-label="gültig bis">
                 <span class="tsvp-lizenzen__haupt" title="Haupt-Lizenz">Haupt</span>
             </div>
@@ -2703,7 +2711,7 @@ function tsvp_view_lizenzen_verwaltung($u)
 /** Persönliche Angaben (Pflicht) – Personen-Formular und „Mein Konto“. Leere Felder aus dem Vertrag vorbelegen. */
 function tsvp_person_angaben_felder($p, $selbst = false)
 {
-    $vd = $p ? tsvp_fz_vertragsdaten($p->id) : [];
+    $vd = !empty($p->id) ? tsvp_fz_vertragsdaten($p->id) : [];
     $pa = function ($k) use ($p, $vd) { $v = (string) ($p->$k ?? ''); return $v !== '' ? $v : (string) ($vd[$k] ?? ''); };
     ?>
         <div class="tsvp-person-angaben">

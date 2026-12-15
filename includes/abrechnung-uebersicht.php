@@ -160,6 +160,7 @@ function tsvp_abr_eintraege($u, $typ)
                 'datum' => $e['datum'] ? gmdate('Y-m-d H:i:s', strtotime($e['datum'])) : '', 'betrag' => (float) $e['betrag'], 'status' => $e['status'],
                 'badge' => tsvp_alt_status_badge($t['alt'], $e['status']),
                 'link' => tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $t['alt'], 'alt' => $e['id']]),
+                'im_portal' => $t['alt'] === 'abrechnung' && tsvp_is_vorstand($u) && function_exists('tsvp_alt_person_im_portal') && tsvp_alt_person_im_portal($e['email'] ?? '', $e['name']),
             ];
         }
     }
@@ -303,7 +304,7 @@ function tsvp_abr_liste($u, $typ)
             <tr class="is-klickbar<?php echo $r->quelle === 'alt' ? ' is-alt' : ''; ?>" data-href="<?php echo $r->link; ?>">
                 <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($r->key); ?>" data-alt-id aria-label="<?php echo esc_attr(($r->name ?: 'Eintrag') . ' auswählen'); ?>"></td>
                 <?php if ($gesamt) : ?><td><span class="tsvp-abr-typ tsvp-abr-typ--<?php echo esc_attr($r->typ); ?>"><?php echo esc_html($typNamen[$r->typ]); ?></span></td><?php endif; ?>
-                <td><a href="<?php echo $r->link; ?>"><strong><?php echo esc_html($r->name ?: '–'); ?></strong></a><?php if ($r->quelle === 'alt') : ?> <span class="tsvp-abr-alt" title="Aus dem alten Online-Formular">altes System</span><?php endif; ?></td>
+                <td><a href="<?php echo $r->link; ?>"><strong><?php echo esc_html($r->name ?: '–'); ?></strong></a><?php if ($r->quelle === 'alt') : ?> <span class="tsvp-abr-alt" title="Aus dem alten Online-Formular">altes System</span><?php if (!empty($r->im_portal)) : ?> <span class="tsvp-alt-importal" title="Bereits im Portal angelegt">✓ im Portal</span><?php endif; ?><?php endif; ?></td>
                 <td><span class="tsvp-abr-pill"><?php echo esc_html($r->abt); ?></span></td>
                 <td><?php echo $r->typ === 'abrechnung' && $r->q ? '<span class="tsvp-abr-pill tsvp-abr-pill--q">' . esc_html('Q' . $r->q . ' / ' . $r->jahr) . '</span>' : esc_html($r->was ?: '–'); ?></td>
                 <td class="tsvp-hide-sm"><?php echo $r->datum ? esc_html(wp_date('d.m.Y', strtotime($r->datum . ' UTC'))) : '–'; ?></td>

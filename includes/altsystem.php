@@ -113,6 +113,7 @@ function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
         }
     }
     $id = $id !== '' ? $id : (string) ($e['id'] ?? '');
+    $p = [];
     if ($art === 'abrechnung') {
         $d = $wartet ? $e : ($e['daten'] ?? []);
         $p = $d['personal'] ?? [];
@@ -149,6 +150,7 @@ function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
     return [
         'id'        => $id,
         'name'      => (string) $name,
+        'email'     => $art === 'abrechnung' ? strtolower(trim((string) ($p['email'] ?? ''))) : '',
         'abteilung' => (string) $abt,
         'was'       => (string) $was,
         'datum'     => (string) $datum,
@@ -559,7 +561,7 @@ function tsvp_view_altsystem($u)
         <?php foreach ($rows as $e) : $l = $link(['alt' => $e['id']]); ?>
             <tr class="is-klickbar" data-href="<?php echo $l; ?>">
                 <td class="tsvp-alt-cb"><input type="checkbox" value="<?php echo esc_attr($e['id']); ?>" data-alt-id aria-label="<?php echo esc_attr(($e['name'] ?: 'Eintrag') . ' auswählen'); ?>"></td>
-                <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($e['name'] ?: '–'); ?></strong></a></td>
+                <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($e['name'] ?: '–'); ?></strong></a><?php if ($art === 'abrechnung' && tsvp_is_vorstand($u) && tsvp_alt_person_im_portal($e['email'] ?? '', $e['name'])) : ?> <span class="tsvp-alt-importal" title="Bereits im Portal angelegt">✓ im Portal</span><?php endif; ?></td>
                 <td><?php echo esc_html($e['abteilung'] ?: '–'); ?></td>
                 <td><?php echo esc_html($e['was'] ?: '–'); ?></td>
                 <td><?php echo $e['datum'] ? esc_html(wp_date('d.m.Y', strtotime($e['datum']))) : '–'; ?></td>
@@ -570,6 +572,96 @@ function tsvp_view_altsystem($u)
         </tbody>
     </table></div>
     <?php
+}
+
+/** Personenbezogene Angaben einer alten Übungsleiter-Abrechnung (oder []). */
+function tsvp_alt_personal($id)
+{
+    $f = tsvp_alt_finden('abrechnung', $id);
+    if (!$f) {
+        return [];
+    }
+    list($eintrag, $d) = $f;
+    $p = $eintrag['status'] === 'wartet_auf_al' ? ($d['personal'] ?? []) : ($d['daten']['personal'] ?? []);
+    return is_array($p) ? $p : [];
+}
+
+/** Gibt es die Person aus dem alten System schon im Portal? Abgleich über E-Mail, sonst über den Namen. */
+function tsvp_alt_person_im_portal($email, $name)
+{
+    static $alle = null;
+    if ($alle === null) {
+        global $wpdb;
+        $alle = (array) $wpdb->get_results('SELECT id, name, email FROM ' . tsvp_t('benutzer') . ' WHERE geloescht = 0');
+    }
+    $norm = function ($s) { return preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $s))); };
+    $email = $norm($email);
+    $name  = $norm($name);
+    foreach ($alle as $b) {
+        if ($email !== '' && $norm($b->email) === $email) {
+            return $b;
+        }
+    }
+    foreach ($alle as $b) {
+        if ($name !== '' && $norm($b->name) === $name) {
+            return $b;
+        }
+    }
+    return null;
+}
+
+/** Vorbelegung für „Person anlegen“ aus einer alten Abrechnung. */
+function tsvp_alt_person_vorlage($id)
+{
+    $p = tsvp_alt_personal($id);
+    if (!$p) {
+        return null;
+    }
+    $t = function ($k) use ($p) { return trim((string) ($p[$k] ?? '')); };
+    $abt = 0;
+    foreach (array_keys((array) tsvp_abteilungen()) as $aid) {
+        if (tsvp_alt_abteilung_passt($t('abteilung'), $aid)) {
+            $abt = (int) $aid;
+            break;
+        }
+    }
+    $geb = $t('geburtsdatum');
+    if (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $geb, $m)) {
+        $geb = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
+    }
+    $satz = (float) str_replace(',', '.', $t('stundensatz'));
+    return (object) array_filter([
+        'name'         => trim($t('vorname') . ' ' . $t('name')),
+        'email'        => strtolower($t('email')),
+        'abteilung_id' => $abt,
+        'stundensatz'  => $satz > 0 ? $satz : null,
+        'strasse'      => $t('strasse'),
+        'plz'          => $t('plz'),
+        'ort'          => $t('ort'),
+        'geburtsdatum' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $geb) ? $geb : '',
+    ], function ($v) { return $v !== '' && $v !== null && $v !== 0; });
+}
+
+/** Box in der alten Abrechnung: angelegt ✓ oder „Als Übungsleiter anlegen“. */
+function tsvp_alt_person_box($u, $id, $p)
+{
+    if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u)) {
+        return;
+    }
+    $name = trim(($p['vorname'] ?? '') . ' ' . ($p['name'] ?? ''));
+    $b = tsvp_alt_person_im_portal($p['email'] ?? '', $name);
+    if ($b) : ?>
+        <div class="tsvp-card tsvp-alt-person is-da">
+            <span class="tsvp-st tsvp-st--gruen">✓ Bereits im Portal angelegt</span>
+            <a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => (int) $b->id]); ?>"><?php echo esc_html($b->name); ?> öffnen</a>
+        </div>
+    <?php else : ?>
+        <div class="tsvp-card tsvp-alt-person">
+            <div><strong>Noch nicht im Portal</strong>
+                <p class="tsvp-small tsvp-muted">Legt die Person mit den Angaben aus dieser Abrechnung an. Du siehst alles vorher und kannst Lizenz und Rolle ergänzen. Die IBAN trägt die Person später selbst ein.</p></div>
+            <a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'person' => 'neu', 'aus_alt' => $id]); ?>">+ Als Übungsleiter anlegen</a>
+        </div>
+    <?php endif;
 }
 
 function tsvp_alt_sig($src, $label)
@@ -677,6 +769,9 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
     <?php if ($art === 'abrechnung') :
         $daten = $d['daten'] ?? [];
         $p     = $daten['personal'] ?? [];
+        if (!$druck) {
+            tsvp_alt_person_box($u, $id, (array) $p);
+        }
         $q     = $daten['quartal_daten'] ?? ($daten['quartal'] ?? []);
         $zeiten = (array) ($daten['zeiten'] ?? []);
         $fahr  = $daten['fahr'] ?? [];

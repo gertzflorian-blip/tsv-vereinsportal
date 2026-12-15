@@ -1977,3 +1977,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abtage__kopf .tsvp-mbtn { order: 3; flex: 1 1 auto; }
 }
 @media print { .tsvp .tsvp-vs-spalte { display: none !important; } .tsvp .tsvp-abweichung { color: inherit !important; background: none !important; font-weight: inherit !important; } }
+.tsvp .tsvp-alt-person { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.tsvp .tsvp-alt-person p { margin: .2rem 0 0; }
+.tsvp .tsvp-alt-person.is-da { padding-top: 12px; padding-bottom: 12px; }
+.tsvp .tsvp-alt-importal { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #e6f4ea; color: #1e7a3c; font-size: .75rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+@media (max-width: 640px) { .tsvp .tsvp-alt-person .tsvp-btn { width: 100%; } }
+@media print { .tsvp .tsvp-alt-person, .tsvp .tsvp-alt-importal { display: none !important; } }
