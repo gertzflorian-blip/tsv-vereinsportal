@@ -798,7 +798,7 @@ function tsvp_view_abrechnungen($u)
             tsvp_view_kurse($u);
             return;
         }
-    } elseif (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u)) {
+    } elseif (($_GET['tab'] ?? '') === 'alt' && function_exists('tsvp_alt_darf_oeffnen') && tsvp_alt_darf_oeffnen($u, sanitize_key($_GET['art'] ?? 'abrechnung'), preg_replace('/[^a-z0-9]/', '', (string) ($_GET['alt'] ?? '')))) {
         ?>
         <?php tsvp_view_altsystem($u);
         return;
@@ -871,6 +871,9 @@ function tsvp_view_abrechnungen($u)
     <?php
     if (!$rows) {
         tsvp_empty('Keine Abrechnungen', 'Hier ist noch nichts – leg mit „Neue Abrechnung“ los.');
+        if (function_exists('tsvp_alt_eigene_box')) {
+            tsvp_alt_eigene_box($u);
+        }
         return;
     }
     $mit_person = tsvp_darf_verwalten($u);
@@ -891,6 +894,9 @@ function tsvp_view_abrechnungen($u)
         </tbody>
     </table></div>
     <?php
+    if (function_exists('tsvp_alt_eigene_box')) {
+        tsvp_alt_eigene_box($u);
+    }
 }
 
 function tsvp_view_abrechnung_form($u)

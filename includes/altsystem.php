@@ -275,7 +275,66 @@ function tsvp_alt_sichtbar($u, $e)
     if (tsvp_is_vorstand($u)) {
         return true;
     }
+    if (tsvp_alt_ist_eigene($u, $e)) {
+        return true;   // eigene alte Abrechnung – immer, egal welche Abteilung
+    }
     return tsvp_is_al($u) && $u->abteilung_id && tsvp_alt_abteilung_passt($e['abteilung'], $u->abteilung_id);
+}
+
+/** Eigene alte Übungsleiter-Abrechnung? Nur über die E-Mail-Adresse (sicher), nicht über den Namen. */
+function tsvp_alt_ist_eigene($u, $e)
+{
+    $m = strtolower(trim((string) ($u->email ?? '')));
+    return $u && $m !== '' && ($e['email'] ?? '') !== '' && strtolower(trim($e['email'])) === $m;
+}
+
+/** Eigene alte Übungsleiter-Abrechnungen der angemeldeten Person. */
+function tsvp_alt_eigene_liste($u)
+{
+    return array_values(array_filter((array) tsvp_alt_liste('abrechnung'), function ($e) use ($u) { return tsvp_alt_ist_eigene($u, $e); }));
+}
+
+/** Darf die Person diese alte Abrechnung öffnen? (Archiv-Rechte oder eigene) */
+function tsvp_alt_darf_oeffnen($u, $art, $id)
+{
+    if (tsvp_darf_altsystem($u)) {
+        return true;
+    }
+    if ($art !== 'abrechnung' || $id === '') {
+        return false;
+    }
+    foreach (tsvp_alt_eigene_liste($u) as $e) {
+        if ($e['id'] === $id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Bereich „Frühere Abrechnungen (altes System)“ für Übungsleiter – nur eigene, nur ansehen. */
+function tsvp_alt_eigene_box($u)
+{
+    $rows = tsvp_alt_eigene_liste($u);
+    if (!$rows) {
+        return;
+    } ?>
+    <h3 class="tsvp-sec">Frühere Abrechnungen (altes System)</h3>
+    <p class="tsvp-muted tsvp-small">Abrechnungen, die du früher über das alte Online-Formular eingereicht hast – zugeordnet über deine E&#8209;Mail-Adresse.</p>
+    <div class="tsvp-tablewrap"><table class="tsvp-table">
+        <thead><tr><th>Zeitraum</th><th class="tsvp-hide-sm">Abteilung</th><th class="tsvp-hide-sm">Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $e) : $l = tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'alt' => $e['id']]); ?>
+            <tr class="is-klickbar" data-href="<?php echo $l; ?>">
+                <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($e['was'] ?: '–'); ?></strong></a></td>
+                <td class="tsvp-hide-sm"><?php echo esc_html($e['abteilung'] ?: '–'); ?></td>
+                <td class="tsvp-hide-sm"><?php echo $e['datum'] ? esc_html(wp_date('d.m.Y', strtotime($e['datum']))) : '–'; ?></td>
+                <td class="num"><?php echo $e['betrag'] !== null ? esc_html(tsvp_money($e['betrag'])) : '–'; ?></td>
+                <td><?php echo tsvp_alt_status_badge('abrechnung', $e['status']); ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+    <?php
 }
 
 function tsvp_alt_status_badge($art, $status)
@@ -453,12 +512,12 @@ function tsvp_alt_ids($roh)
 
 function tsvp_view_altsystem($u)
 {
-    if (!tsvp_darf_altsystem($u)) {
+    $art = isset($_GET['art'], tsvp_alt_arten()[$_GET['art']]) ? sanitize_key($_GET['art']) : 'abrechnung';
+    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($_GET['alt'] ?? '')));
+    if (!tsvp_darf_altsystem($u) && !(strlen($id) === 8 && tsvp_alt_darf_oeffnen($u, $art, $id))) {
         tsvp_empty('Kein Zugriff');
         return;
     }
-    $art = isset($_GET['art'], tsvp_alt_arten()[$_GET['art']]) ? sanitize_key($_GET['art']) : 'abrechnung';
-    $id  = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($_GET['alt'] ?? '')));
     if (strlen($id) === 8) {
         tsvp_view_altsystem_detail($u, $art, $id);
         return;
@@ -792,7 +851,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
     } ?>
     <?php if ($druck) :
         // keine Hinweise/Buttons im Druck
-    elseif ($wartet && $art === 'abrechnung' && !tsvp_in_ansicht($u)) :
+    elseif ($wartet && $art === 'abrechnung' && !tsvp_in_ansicht($u) && tsvp_darf_altsystem($u) && !tsvp_alt_ist_eigene($u, $eintrag)) :
         $freigabe = add_query_arg(['al' => 1, 'id' => $id], apply_filters('tsvp_alt_abrechnung_formular', 'https://tsv-much.de/UL_Abrechnung_TSV_Much.html')); ?>
         <div class="tsvp-card tsvp-alt-freigabe">
             <div><strong>Wartet auf die Unterschrift der Abteilungsleitung</strong>

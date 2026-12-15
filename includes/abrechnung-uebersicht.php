@@ -148,7 +148,7 @@ function tsvp_abr_eintraege($u, $typ)
             'badge' => tsvp_badge($r->status, $labels), 'link' => tsvp_link(['bereich' => $t['bereich'], 'id' => $r->id]),
         ];
     }
-    if (tsvp_darf_altsystem($u)) {
+    if (tsvp_darf_altsystem($u) || ($t['alt'] === 'abrechnung' && function_exists('tsvp_alt_ist_eigene'))) {
         foreach ((array) tsvp_alt_liste($t['alt'], !empty($_GET['neu_laden'])) as $e) {
             if (!tsvp_alt_sichtbar($u, $e)) {
                 continue;
