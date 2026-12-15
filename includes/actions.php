@@ -912,8 +912,31 @@ function tsvp_action_benutzer_speichern($u)
         $abteilung = (int) $u->abteilung_id;
     }
 
+    // Abteilungen der Person (Haupt + weitere), für die Zuordnung der Lizenzen
+    $abts_p = $abteilung ? [$abteilung] : [];
+    $weit_q = (tsvp_post('abteilungen_feld') && tsvp_is_vorstand($u)) ? (array) tsvp_post('abteilungen_weitere', []) : (array) json_decode((string) ($alt->abteilungen_weitere ?? ''), true);
+    foreach ($weit_q as $wa) {
+        $wa = absint($wa);
+        if ($wa && isset(tsvp_abteilungen()[$wa]) && !in_array($wa, $abts_p, true)) {
+            $abts_p[] = $wa;
+        }
+    }
+    $lz_erlaubt = function ($k) use ($abts_p, $id) {
+        foreach ($abts_p ?: [0] as $a) {
+            if (tsvp_lizenz_erlaubt($k, $a, $id)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    $lz_abt = function ($v) use ($abts_p) {
+        $v = absint($v);
+        return count($abts_p) > 1 && in_array($v, $abts_p, true) ? $v : 0;   // 0 = alle Abteilungen
+    };
+    $lizenz_abt = $lz_abt(tsvp_post('lizenz_abt', 0));
+
     // Lizenzen: Haupt-Lizenz bestimmt den Stundensatz; individuelle nur in passender Abteilung/Person
-    if ($lizenz !== '' && tsvp_lizenz_label($lizenz) !== '' && tsvp_lizenz_erlaubt($lizenz, $abteilung, $id)) {
+    if ($lizenz !== '' && tsvp_lizenz_label($lizenz) !== '' && $lz_erlaubt($lizenz)) {
         $satz = tsvp_lizenz_satz($lizenz);
     } else {
         $lizenz = '';
@@ -924,10 +947,11 @@ function tsvp_action_benutzer_speichern($u)
     $weitere = [];
     $lw_l = (array) tsvp_post('lw_lizenz', []);
     $lw_b = (array) tsvp_post('lw_bis', []);
+    $lw_a = (array) tsvp_post('lw_abt', []);
     foreach ($lw_l as $i => $k) {
         $k   = sanitize_key($k);
         $bis = sanitize_text_field($lw_b[$i] ?? '');
-        if ($k === '' || $k === $lizenz || tsvp_lizenz_label($k) === '' || !tsvp_lizenz_erlaubt($k, $abteilung, $id)) {
+        if ($k === '' || $k === $lizenz || tsvp_lizenz_label($k) === '' || !$lz_erlaubt($k)) {
             continue;
         }
         if (tsvp_lizenz_ohne_nachweis($k)) {
@@ -936,7 +960,8 @@ function tsvp_action_benutzer_speichern($u)
         if ($bis !== '' && !tsvp_ist_datum($bis)) {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'datum']);
         }
-        $weitere[$k] = ['lizenz' => $k, 'bis' => $bis];
+        $weitere[$k] = array_filter(['lizenz' => $k, 'bis' => $bis, 'abt' => $lz_abt($lw_a[$i] ?? 0)], function ($v) { return $v !== 0; });
+        $weitere[$k] += ['bis' => $bis];
     }
 
     $funktion = '';
@@ -960,6 +985,7 @@ function tsvp_action_benutzer_speichern($u)
         'stundensatz'  => $satz,
         'lizenz'       => $lizenz,
         'lizenz_bis'   => $lizenz_bis !== '' ? $lizenz_bis : null,
+        'lizenz_abt'   => $lizenz_abt,
         'lizenzen_weitere' => $weitere ? wp_json_encode(array_values($weitere)) : null,
         'fz_gesehen'   => $fz_gesehen,
         'fz_am'        => $fz_am !== '' ? $fz_am : null,

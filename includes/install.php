@@ -30,6 +30,7 @@ function tsvp_install()
         stundensatz decimal(8,2) NOT NULL DEFAULT 0,
         lizenz varchar(40) NOT NULL DEFAULT '',
         lizenz_bis date NULL,
+        lizenz_abt bigint(20) unsigned NOT NULL DEFAULT 0,
         lizenzen_weitere longtext NULL,
         lizenz_nachweise longtext NULL,
         foto varchar(64) NOT NULL DEFAULT '',

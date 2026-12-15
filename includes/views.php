@@ -2091,16 +2091,26 @@ function tsvp_view_person_form($u, $id)
         </div>
             <?php if ($p) { tsvp_fz_status_knopf($p); } ?>
         </div>
-        <?php $weitere = (array) json_decode((string) ($p->lizenzen_weitere ?? ''), true); ?>
-        <div class="tsvp-lizenzen" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>"<?php echo tsvp_is_vorstand($u) ? ' data-nicht-vorstand' : ''; ?><?php echo tsvp_is_vorstand($u) && ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
+        <?php $weitere = (array) json_decode((string) ($p->lizenzen_weitere ?? ''), true);
+        $abt_opt = function ($sel) {
+            $o = '<option value="0">alle Abteilungen</option>';
+            foreach (tsvp_abteilungen() as $aid => $an) {
+                $o .= '<option value="' . (int) $aid . '"' . selected((int) $sel, (int) $aid, false) . '>' . esc_html($an) . '</option>';
+            }
+            return $o;
+        };
+        $mehr_abt = $p && function_exists('tsvp_person_abteilungen') && count(tsvp_person_abteilungen($p)) > 1; ?>
+        <div class="tsvp-lizenzen<?php echo $mehr_abt ? ' is-mehrabt' : ''; ?>" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>"<?php echo tsvp_is_vorstand($u) ? ' data-nicht-vorstand' : ''; ?><?php echo tsvp_is_vorstand($u) && ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
             <div class="tsvp-lizenzen__titel"><strong>Lizenzen / Qualifikationen</strong>
-                <small class="tsvp-muted">Die erste Zeile bestimmt den normalen Stundensatz. Hat jemand weitere Lizenzen, wird bei der Abrechnung pro Trainingstag gewählt.</small></div>
-            <div class="tsvp-lizenzen__kopf" aria-hidden="true"><span>Lizenz / Qualifikation</span><span>Satz / Std.</span><span>Gültig bis</span><span></span></div>
+                <small class="tsvp-muted">Die erste Zeile bestimmt den normalen Stundensatz. Hat jemand weitere Lizenzen, wird bei der Abrechnung pro Trainingstag gewählt.</small>
+                <small class="tsvp-muted tsvp-lizenzen__abthinweis">Rechnet die Person in mehreren Abteilungen ab: bei „Für Abteilung“ festlegen, wo die Lizenz gilt. In der Abrechnung werden dann nur die Lizenzen der gewählten Abteilung angeboten.</small></div>
+            <div class="tsvp-lizenzen__kopf" aria-hidden="true"><span>Lizenz / Qualifikation</span><span>Satz / Std.</span><span>Gültig bis</span><span class="tsvp-lizenzen__abtkopf">Für Abteilung</span><span></span></div>
             <div class="tsvp-lizenzen__zeile is-haupt" data-lizenz-wahl data-person-id="<?php echo (int) ($p->id ?? 0); ?>">
                 <select name="lizenz" data-lizenz aria-label="Haupt-Lizenz"><?php echo tsvp_lizenz_options($p->lizenz ?? ''); ?></select>
                 <input type="number" name="stundensatz" step="0.01" min="0" inputmode="decimal" value="<?php echo esc_attr($p ? number_format((float) $p->stundensatz, 2, '.', '') : (!empty($vl->stundensatz) ? number_format((float) $vl->stundensatz, 2, '.', '') : '')); ?>" placeholder="0,00" data-lizenz-satz aria-label="Stundensatz in Euro" class="tsvp-lizenzen__satz">
                 <input type="date" name="lizenz_bis" value="<?php echo esc_attr($p->lizenz_bis ?? ''); ?>" aria-label="gültig bis">
                 <span class="tsvp-lizenzen__haupt" title="Haupt-Lizenz">Haupt</span>
+                <select name="lizenz_abt" class="tsvp-lizenzen__abt" aria-label="Für Abteilung"><?php echo $abt_opt($p->lizenz_abt ?? 0); ?></select>
             </div>
             <div data-weitere-zeilen>
                 <?php foreach (array_merge($weitere, [['lizenz' => '', 'bis' => '']]) as $w) : $leer = ($w['lizenz'] ?? '') === ''; ?>
@@ -2109,6 +2119,7 @@ function tsvp_view_person_form($u, $id)
                         <input type="text" class="tsvp-lizenzen__satz" value="<?php echo $leer ? '' : esc_attr(number_format(tsvp_lizenz_satz($w['lizenz']), 2, ',', '')); ?>" readonly tabindex="-1" aria-label="Stundensatz" data-weitere-satz>
                         <input type="date" name="lw_bis[]" value="<?php echo esc_attr($w['bis'] ?? ''); ?>" aria-label="gültig bis"<?php echo $leer ? ' disabled' : ''; ?>>
                         <button type="button" class="tsvp-iconbtn" data-weitere-weg aria-label="Lizenz entfernen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
+                        <select name="lw_abt[]" class="tsvp-lizenzen__abt" aria-label="Für Abteilung"<?php echo $leer ? ' disabled' : ''; ?>><?php echo $abt_opt($w['abt'] ?? 0); ?></select>
                     </div>
                 <?php endforeach; ?>
             </div>

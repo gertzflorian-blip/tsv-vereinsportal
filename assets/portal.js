@@ -851,6 +851,7 @@
             var z = vorlage.cloneNode(true);
             z.removeAttribute('data-vorlage'); z.hidden = false;
             z.querySelectorAll('select, input').forEach(function (i) { i.disabled = false; i.value = ''; });
+            z.querySelectorAll('.tsvp-lizenzen__abt').forEach(function (a) { a.value = '0'; });
             box.querySelector('[data-weitere-zeilen]').insertBefore(z, vorlage);
             lizenzFilter(box.closest('form'));
             z.querySelector('select').focus();
@@ -872,6 +873,22 @@
         if (gweg) gweg.closest('[data-pgruppe]').remove();
     });
     root.querySelectorAll('[data-rolle]').forEach(toggleFunktion);
+    // Lizenzen je Abteilung: Spalte „Für Abteilung“ nur, wenn die Person auch in weiteren Abteilungen abrechnet
+    function toggleMehrAbt(form) {
+        var box = form && form.querySelector('[data-weitere-lizenzen]');
+        if (!box) return;
+        var haupt = form.querySelector('select[name="abteilung_id"]');
+        var mehr = Array.prototype.some.call(form.querySelectorAll('input[name="abteilungen_weitere[]"]'), function (c) {
+            return c.checked && (!haupt || c.value !== haupt.value);
+        });
+        if (form.querySelector('input[name="abteilungen_weitere[]"]')) box.classList.toggle('is-mehrabt', mehr);
+    }
+    root.querySelectorAll('form.tsvp-form--person').forEach(toggleMehrAbt);
+    root.addEventListener('change', function (e) {
+        if (e.target.matches && (e.target.matches('input[name="abteilungen_weitere[]"]') || e.target.matches('select[name="abteilung_id"]'))) {
+            toggleMehrAbt(e.target.closest('form'));
+        }
+    });
     // Abrechnung: Abteilung wechseln (nur bei Übungsleitern in mehreren Abteilungen) – Seite mit deren Gruppen laden
     root.addEventListener('change', function (e) {
         var aw = e.target.closest('[data-abwahl]');

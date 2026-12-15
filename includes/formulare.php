@@ -159,9 +159,9 @@ function tsvp_person_lizenzen($p, $abteilung = 0)
 {
     $out = tsvp_person_lizenzen_alle($p);
     if ($abteilung) {
-        // Individuelle Lizenzen, die auf eine andere Abteilung beschränkt sind, gelten hier nicht
+        // Nur Lizenzen für diese Abteilung (Zuordnung in der Verwaltung oder Einschränkung der individuellen Lizenz)
         $out = array_values(array_filter($out, function ($l) use ($p, $abteilung) {
-            return $l[0] === '' || tsvp_lizenz_erlaubt($l[0], $abteilung, $p->id ?? 0);
+            return (empty($l[4]) || (int) $l[4] === (int) $abteilung) && ($l[0] === '' || tsvp_lizenz_erlaubt($l[0], $abteilung, $p->id ?? 0));
         }));
     }
     return $out;
@@ -170,7 +170,8 @@ function tsvp_person_lizenzen($p, $abteilung = 0)
 /** Normaler Stundensatz der Person in einer Abteilung (Haupt-Lizenz, sonst erste dort gültige). */
 function tsvp_person_satz_in($p, $abteilung)
 {
-    if (!$abteilung || empty($p->lizenz) || tsvp_lizenz_erlaubt($p->lizenz, $abteilung, $p->id ?? 0)) {
+    $haupt_abt = (int) ($p->lizenz_abt ?? 0);
+    if (!$abteilung || ((!$haupt_abt || $haupt_abt === (int) $abteilung) && (empty($p->lizenz) || tsvp_lizenz_erlaubt($p->lizenz, $abteilung, $p->id ?? 0)))) {
         return (float) ($p->stundensatz ?? 0);
     }
     $l = tsvp_person_lizenzen($p, $abteilung);
@@ -181,14 +182,14 @@ function tsvp_person_lizenzen_alle($p)
 {
     $out = [];
     if (!empty($p->lizenz) && tsvp_lizenz_label($p->lizenz) !== '') {
-        $out[] = [$p->lizenz, tsvp_lizenz_label($p->lizenz), tsvp_lizenz_satz($p->lizenz), (string) ($p->lizenz_bis ?? '')];
+        $out[] = [$p->lizenz, tsvp_lizenz_label($p->lizenz), tsvp_lizenz_satz($p->lizenz), (string) ($p->lizenz_bis ?? ''), (int) ($p->lizenz_abt ?? 0)];
     } elseif ((float) ($p->stundensatz ?? 0) > 0) {
-        $out[] = ['', 'Individueller Stundensatz', (float) $p->stundensatz, ''];
+        $out[] = ['', 'Individueller Stundensatz', (float) $p->stundensatz, '', (int) ($p->lizenz_abt ?? 0)];
     }
     foreach ((array) json_decode((string) ($p->lizenzen_weitere ?? ''), true) as $w) {
         $k = (string) ($w['lizenz'] ?? '');
         if ($k !== '' && tsvp_lizenz_label($k) !== '' && $k !== ($p->lizenz ?? '')) {
-            $out[] = [$k, tsvp_lizenz_label($k), tsvp_lizenz_satz($k), (string) ($w['bis'] ?? '')];
+            $out[] = [$k, tsvp_lizenz_label($k), tsvp_lizenz_satz($k), (string) ($w['bis'] ?? ''), (int) ($w['abt'] ?? 0)];
         }
     }
     return $out;
