@@ -323,12 +323,26 @@ function tsvp_sig_aus_post($name = 'unterschrift')
     return $prefix . base64_encode($bytes);
 }
 
+/** Marker statt Unterschrift: vom Vorstand ohne Unterschrift freigegeben. */
+const TSVP_SIG_VORSTAND = 'vorstand';
+
+/** Unterschrift aus dem Formular – oder der Marker, wenn der Vorstand „ohne Unterschrift freigeben“ gewählt hat. */
+function tsvp_sig_oder_vorstand($u)
+{
+    if (tsvp_post('ohne_unterschrift') && tsvp_is_vorstand($u)) {
+        return TSVP_SIG_VORSTAND;
+    }
+    return tsvp_sig_aus_post();
+}
+
 /** Zeigt eine gespeicherte Unterschrift an. */
 function tsvp_sig_anzeige($sig, $label, $unter = '')
 {
     echo '<figure class="tsvp-sigbild"><figcaption>' . esc_html($label) . '</figcaption>';
     if ($sig && strpos($sig, 'data:image/png;base64,') === 0) {
         echo '<img src="' . esc_attr($sig) . '" alt="' . esc_attr($label) . '">';
+    } elseif ($sig === TSVP_SIG_VORSTAND) {
+        echo '<span class="tsvp-sigbild__vorstand">✓ Freigegeben durch den Vorstand<small>ohne Unterschrift, elektronisch im Vereinsportal</small></span>';
     } else {
         echo '<span class="tsvp-sigbild__leer">–</span>';
     }
@@ -553,7 +567,7 @@ function tsvp_action_kurs_status($u)
         'bearbeitet_am'  => tsvp_now(),
     ];
     if ($neu === 'freigegeben') {
-        $sig = tsvp_sig_aus_post();
+        $sig = tsvp_sig_oder_vorstand($u);
         if ($sig === '') {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
         }

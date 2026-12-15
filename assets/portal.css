@@ -1992,3 +1992,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-person-weitere__liste { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .tsvp .tsvp-person-weitere__liste .tsvp-check { margin: 0; }
 @media (max-width: 640px) { .tsvp .tsvp-person-weitere { grid-template-columns: 1fr; gap: 6px; } }
+.tsvp .tsvp-sigbild__vorstand { display: flex; flex-direction: column; justify-content: flex-end; max-width: 340px; height: 110px; padding-bottom: 6px; border-bottom: 1px solid #9aa8b8; box-sizing: border-box; color: #1e7a3c; font-weight: 700; }
+.tsvp .tsvp-sigbild__vorstand small { color: var(--tsvp-muted); font-weight: 400; font-size: .78rem; margin-top: 2px; }
+.tsvp .tsvp-ohne-sig { margin-top: .4rem; }

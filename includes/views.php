@@ -1184,6 +1184,9 @@ function tsvp_status_box($u, $row, $typ)
             <input type="hidden" name="id" value="<?php echo (int) $row->id; ?>">
             <h3>Prüfen</h3>
             <?php tsvp_sig_feld($sig_label, 'unterschrift', 'Zum Freigeben unterschreiben – zum Ablehnen nicht nötig'); ?>
+            <?php if (tsvp_is_vorstand($u)) : ?>
+                <label class="tsvp-check tsvp-ohne-sig"><input type="checkbox" name="ohne_unterschrift" value="1" data-ohne-sig> Ohne Unterschrift freigeben <small class="tsvp-muted">– im Beleg steht dann „Freigegeben durch den Vorstand“ mit deinem Namen, Datum und Uhrzeit</small></label>
+            <?php endif; ?>
             <label>Kommentar <small>bei Ablehnung Pflicht</small><textarea name="kommentar" rows="2"></textarea></label>
             <div class="tsvp-actions">
                 <button class="tsvp-btn tsvp-btn--primary" name="status" value="<?php echo esc_attr($ok_status); ?>" data-sig-pflicht><?php echo esc_html($ok_label); ?></button>

@@ -511,7 +511,7 @@ function tsvp_action_abrechnung_status($u)
         'bearbeitet_am'  => tsvp_now(),
     ];
     if ($neu === 'freigegeben') {
-        $sig = tsvp_sig_aus_post();
+        $sig = tsvp_sig_oder_vorstand($u);
         if ($sig === '') {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
         }
@@ -706,7 +706,7 @@ function tsvp_action_antrag_status($u)
         'bearbeitet_am'  => tsvp_now(),
     ];
     if (in_array($neu, ['eingereicht', 'genehmigt'], true)) {
-        $sig = tsvp_sig_aus_post();
+        $sig = tsvp_sig_oder_vorstand($u);
         if ($sig === '') {
             tsvp_redirect($zurueck + ['tsvp_msg' => 'unterschrift']);
         }

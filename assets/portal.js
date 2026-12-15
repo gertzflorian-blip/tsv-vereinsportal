@@ -505,7 +505,8 @@
         var pflicht = t.closest('[data-sig-pflicht]');
         if (pflicht && pflicht.form) {
             var sig = pflicht.form.querySelector('[data-sig]');
-            if (sig && !sig.querySelector('input[type=hidden]').value) {
+            var ohne = pflicht.form.querySelector('[data-ohne-sig]');
+            if (sig && !(ohne && ohne.checked) && !sig.querySelector('input[type=hidden]').value) {
                 e.preventDefault();
                 sig.classList.add('is-fehlt');
                 sig.scrollIntoView({ behavior: 'smooth', block: 'center' });
