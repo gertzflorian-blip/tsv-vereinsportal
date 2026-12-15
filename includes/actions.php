@@ -255,11 +255,6 @@ function tsvp_action_abrechnung_speichern($u)
     if (!$mini && tsvp_is_vorstand($u)) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'nur_minijob']);
     }
-    $satz = $mini ? (float) ($u->minijob_satz ?? 0) : (float) $u->stundensatz;
-    if ($satz <= 0) {
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'kein_satz']);
-    }
-
     $abteilung = (int) $u->abteilung_id;
     if (!$abteilung) {
         $abteilung = absint(tsvp_post('abteilung_id', 0));
@@ -277,6 +272,11 @@ function tsvp_action_abrechnung_speichern($u)
         }
     }
 
+    $satz = $mini ? (float) ($u->minijob_satz ?? 0) : tsvp_person_satz_in($u, $abteilung);
+    if ($satz <= 0) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'kein_satz']);
+    }
+
     $daten = (array) tsvp_post('datum', []);
     $vons  = (array) tsvp_post('von', []);
     $biss  = (array) tsvp_post('bis', []);
@@ -292,7 +292,7 @@ function tsvp_action_abrechnung_speichern($u)
             }
         }
     }
-    $liste = $mini ? [] : tsvp_person_lizenzen($u);     // mehrere Lizenzen → Satz je Termin (nicht beim Minijob)
+    $liste = $mini ? [] : tsvp_person_lizenzen($u, $abteilung);     // mehrere Lizenzen → Satz je Termin (nicht beim Minijob)
     $mehrere = count($liste) > 1;
     // Gruppen aus dem Hallenplan: je Zeile die Gruppe – Name und Satz kommen von dort
     $grs = (array) tsvp_post('gruppe', []);
@@ -360,7 +360,7 @@ function tsvp_action_abrechnung_speichern($u)
         }
         $satz_i  = $satz;
         if ($grp && !$mini) {
-            list($satz_i, $lz_label) = tsvp_gruppe_satz($u, $grp['lz']);
+            list($satz_i, $lz_label) = tsvp_gruppe_satz($u, $grp['lz'], $abteilung);
             $eintrag['lizenz'] = $lz_label;
             $eintrag['satz']   = $satz_i;
         } elseif ($mehrere && !$grp) {

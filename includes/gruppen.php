@@ -147,9 +147,9 @@ function tsvp_abr_spalten($p, $abteilung = 0)
 }
 
 /** Stundensatz und Lizenz-Bezeichnung für eine Gruppe der Person. */
-function tsvp_gruppe_satz($p, $lz)
+function tsvp_gruppe_satz($p, $lz, $abteilung = 0)
 {
-    $liste = tsvp_person_lizenzen($p);
+    $liste = tsvp_person_lizenzen($p, $abteilung);
     foreach ($liste as $q) {
         if ($lz !== '' && $q[0] === $lz) {
             return [(float) $q[2], $q[1]];
@@ -211,13 +211,13 @@ function tsvp_schulferien_nrw()
  * Daten für die Abrechnung (Vorausfüllen und Hinweise), als JSON fürs Formular:
  * Gruppen der Person, Sperrungen/Absagen/Einzeltermine, Feiertage und Ferien.
  */
-function tsvp_abr_kalender_daten($u, $gruppen)
+function tsvp_abr_kalender_daten($u, $gruppen, $abteilung = 0)
 {
     $d     = function_exists('tsvp_hallen_daten') ? tsvp_hallen_daten() : null;
     $jahr  = (int) current_time('Y');
     $out   = ['gruppen' => [], 'sperrungen' => [], 'absagen' => [], 'feiertage' => [], 'ferien' => tsvp_schulferien_nrw(), 'heute' => current_time('Y-m-d')];
     foreach ($gruppen as $sp) {
-        $satz = !empty($u->minijob) ? (float) ($u->minijob_satz ?? 0) : tsvp_gruppe_satz($u, $sp['lz'])[0];
+        $satz = !empty($u->minijob) ? (float) ($u->minijob_satz ?? 0) : tsvp_gruppe_satz($u, $sp['lz'], $abteilung)[0];
         $zeiten = [];
         foreach ($sp['zeiten'] as $g) {
             $zeiten[] = [

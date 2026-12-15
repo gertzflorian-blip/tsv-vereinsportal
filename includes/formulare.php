@@ -155,7 +155,29 @@ function tsvp_lizenz_ohne_nachweis($key)
     return $key !== '' && stripos(tsvp_lizenz_label($key), 'Keine Lizenz') === 0;
 }
 
-function tsvp_person_lizenzen($p)
+function tsvp_person_lizenzen($p, $abteilung = 0)
+{
+    $out = tsvp_person_lizenzen_alle($p);
+    if ($abteilung) {
+        // Individuelle Lizenzen, die auf eine andere Abteilung beschränkt sind, gelten hier nicht
+        $out = array_values(array_filter($out, function ($l) use ($p, $abteilung) {
+            return $l[0] === '' || tsvp_lizenz_erlaubt($l[0], $abteilung, $p->id ?? 0);
+        }));
+    }
+    return $out;
+}
+
+/** Normaler Stundensatz der Person in einer Abteilung (Haupt-Lizenz, sonst erste dort gültige). */
+function tsvp_person_satz_in($p, $abteilung)
+{
+    if (!$abteilung || empty($p->lizenz) || tsvp_lizenz_erlaubt($p->lizenz, $abteilung, $p->id ?? 0)) {
+        return (float) ($p->stundensatz ?? 0);
+    }
+    $l = tsvp_person_lizenzen($p, $abteilung);
+    return $l ? (float) $l[0][2] : 0.0;
+}
+
+function tsvp_person_lizenzen_alle($p)
 {
     $out = [];
     if (!empty($p->lizenz) && tsvp_lizenz_label($p->lizenz) !== '') {
