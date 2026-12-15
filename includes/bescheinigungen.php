@@ -864,6 +864,13 @@ function tsvp_view_bescheinigungen($u)
             <?php endforeach; ?>
         </fieldset>
 
+        <div data-besch-fuer="mitglied">
+            <label>Für das Jahr<select name="jahr" data-besch-jahr>
+                <?php for ($j = (int) $jahr; $j >= (int) $jahr - 5; $j--) : ?><option value="<?php echo $j; ?>"><?php echo $j; ?></option><?php endfor; ?>
+            </select></label>
+            <p class="tsvp-small tsvp-muted tsvp-besch__jahrhinweis">Auch rückwirkend: Beitrag nach dem Alter im gewählten Jahr, „eingezogen im Februar“ des Jahres. Ausgestellt wird mit dem heutigen Datum.</p>
+        </div>
+
         <label>Für
             <input type="text" name="mitglied" list="tsvp-mitglieder" autocomplete="off" placeholder="Nachnamen eintippen und auswählen …" data-besch-mitglied<?php disabled(!$stand); ?>>
             <datalist id="tsvp-mitglieder">
@@ -879,11 +886,10 @@ function tsvp_view_bescheinigungen($u)
         <details class="tsvp-besch__mehr">
             <summary>Angaben anpassen</summary>
             <div data-besch-fuer="mitglied">
-                <p class="tsvp-small tsvp-muted">Automatisch: Abteilung aus MeinVerein und Vereinsbeitrag nach Alter (85 / 95 / 115 €), eingezogen im Februar.</p>
-                <div class="tsvp-besch__grid tsvp-besch__grid--3">
-                    <label>Beitragsjahr<input type="number" name="jahr" min="2000" max="2100" value="<?php echo esc_attr($jahr); ?>"></label>
+                <p class="tsvp-small tsvp-muted">Automatisch: Abteilung aus MeinVerein und Vereinsbeitrag nach Alter (85 / 95 / 115 €), eingezogen im Februar des gewählten Jahres.</p>
+                <div class="tsvp-besch__grid tsvp-besch__grid--2">
                     <label>Betrag in €<input type="text" name="betrag" inputmode="decimal" placeholder="nach Alter"></label>
-                    <label>Eingezogen im<input type="text" name="eingezogen" placeholder="Februar <?php echo esc_attr($jahr); ?>"></label>
+                    <label>Eingezogen im<input type="text" name="eingezogen" placeholder="Februar <?php echo esc_attr($jahr); ?>" data-besch-eingezogen></label>
                 </div>
                 <label>Abteilung im Text<input type="text" name="abteilung_text" placeholder="wie in MeinVerein"></label>
                 <input type="hidden" name="abteilung_nennen" value="1">

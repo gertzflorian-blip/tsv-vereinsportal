@@ -1187,6 +1187,8 @@
         var mails = f.querySelector('[data-besch-mails]');
         var vorschau = f.querySelector('[data-besch-vorschau]');
         if (vorschau) vorschau.addEventListener('click', function () { f.setAttribute('target', '_blank'); });
+        var jahrSel = f.querySelector('[data-besch-jahr]'), eing = f.querySelector('[data-besch-eingezogen]');
+        if (jahrSel && eing) jahrSel.addEventListener('change', function () { eing.placeholder = 'Februar ' + jahrSel.value; });
         var gueltig = {};
         f.querySelectorAll('#tsvp-mitglieder option').forEach(function (o) { gueltig[o.value] = o.hasAttribute('data-ohne-mail') ? 'ohne' : 'mit'; });
         function zeigen() {

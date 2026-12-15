@@ -2087,3 +2087,7 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp-pwcheck li.is-ok::before { border: 0; border-radius: 0; width: .45rem; height: .8rem; top: .15em; left: .35rem; border-right: 2px solid #1e7a3c; border-bottom: 2px solid #1e7a3c; transform: rotate(45deg); }
 .tsvp-pwcheck.is-fehler li:not(.is-ok) { color: #c0392b; }
 .tsvp-pwcheck.is-fehler li:not(.is-ok)::before { border-color: #c0392b; }
+.tsvp .tsvp-besch__jahrhinweis { margin: -.35rem 0 .8rem; }
+.tsvp [data-besch-fuer="mitglied"] select[name="jahr"] { max-width: 200px; }
+.tsvp .tsvp-besch__grid--2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+@media (max-width: 640px) { .tsvp .tsvp-besch__grid--2 { grid-template-columns: minmax(0, 1fr); } }
