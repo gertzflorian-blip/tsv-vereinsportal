@@ -2019,3 +2019,24 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-hmails.tsvp-table--karten tbody td::before { display: block; max-width: none; margin-bottom: 1px; }
     .tsvp .tsvp-hmails.tsvp-table--karten tbody tr { border-bottom: 1px solid var(--tsvp-line); }
 }
+/* Organigramm */
+.tsvp .tsvp-orga__vorstand { background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-top: 4px solid #1d3f7c; border-radius: var(--tsvp-radius); padding: 1rem 1.1rem 1.1rem; max-width: 900px; margin: 0 auto; }
+.tsvp .tsvp-orga__vorstand h3, .tsvp .tsvp-orga__abt h4 { margin: 0 0 .75rem; color: #1d3f7c; }
+.tsvp .tsvp-orga__vorstand h3 { text-align: center; }
+.tsvp .tsvp-orga__reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: .75rem; }
+.tsvp .tsvp-orga__reihe .tsvp-orga__person { background: #f3f6fb; border-radius: 10px; padding: .6rem .7rem; }
+.tsvp .tsvp-orga__linie { width: 2px; height: 26px; background: #9aa8b8; margin: 0 auto; }
+.tsvp .tsvp-orga__abteilungen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; padding-top: 1rem; border-top: 2px solid #9aa8b8; }
+.tsvp .tsvp-orga__abt { background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-top: 4px solid #f2c200; border-radius: var(--tsvp-radius); padding: .9rem 1rem 1rem; break-inside: avoid; }
+.tsvp .tsvp-orga__rolle { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tsvp-muted); margin: .7rem 0 .35rem; }
+.tsvp .tsvp-orga__abt h4 + .tsvp-orga__rolle { margin-top: 0; }
+.tsvp .tsvp-orga__person { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.tsvp .tsvp-orga__person + .tsvp-orga__person { margin-top: .4rem; }
+.tsvp .tsvp-orga__reihe .tsvp-orga__person + .tsvp-orga__person { margin-top: 0; }
+.tsvp .tsvp-orga__person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-orga__person strong { font-weight: 600; hyphens: manual; overflow-wrap: normal; }
+.tsvp .tsvp-orga__person small { color: var(--tsvp-muted); font-size: .78rem; }
+.tsvp .tsvp-orga__person.is-klein .tsvp-avatar { width: 28px; height: 28px; font-size: .8rem; }
+.tsvp .tsvp-orga__person.is-klein strong { font-weight: 500; font-size: .92rem; }
+@media (max-width: 640px) { .tsvp .tsvp-orga__abteilungen { grid-template-columns: 1fr; } .tsvp .tsvp-orga__reihe { grid-template-columns: 1fr; } }
+@media print { .tsvp .tsvp-orga__abteilungen { grid-template-columns: repeat(3, 1fr); gap: 4mm; } .tsvp .tsvp-orga__reihe { grid-template-columns: repeat(4, 1fr); } }
