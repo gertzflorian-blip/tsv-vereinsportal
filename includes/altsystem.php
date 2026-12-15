@@ -665,6 +665,56 @@ function tsvp_alt_person_box($u, $id, $p)
     <?php endif;
 }
 
+/** Alte Übungsleiter-Abrechnungen, die zu einer Person im Portal gehören (Abgleich über E-Mail, sonst Name). Nur Anzeige – nichts wird kopiert. */
+function tsvp_alt_abrechnungen_der_person($p)
+{
+    $norm = function ($s) { return preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $s))); };
+    $mail = $norm($p->email ?? '');
+    $name = $norm($p->name ?? '');
+    $out = [];
+    foreach ((array) tsvp_alt_liste('abrechnung') as $e) {
+        $em = $norm($e['email'] ?? '');
+        if (($mail !== '' && $em === $mail) || ($name !== '' && $norm($e['name']) === $name)) {
+            $out[] = $e;
+        }
+    }
+    return $out;
+}
+
+/** Box auf der Personenseite (nur Vorstand): Abrechnungen aus dem alten System. */
+function tsvp_alt_person_box_liste($u, $p)
+{
+    if (tsvp_in_ansicht($u) || !empty($p->geloescht)) {
+        return;
+    }
+    $rows = tsvp_alt_abrechnungen_der_person($p);
+    $summe = array_sum(array_map(function ($e) { return (float) $e['betrag']; }, $rows)); ?>
+    <div class="tsvp-card tsvp-alt-personliste">
+        <div class="tsvp-lizenzen__titel"><strong>Abrechnungen aus dem alten System</strong>
+            <small class="tsvp-muted">Nur verknüpft, nicht kopiert – die Originale bleiben unverändert im alten System. Zugeordnet über E-Mail-Adresse oder Namen. Sieht derzeit nur der Vorstand.</small></div>
+        <?php if (!$rows) : ?>
+            <p class="tsvp-muted tsvp-small">Keine alten Abrechnungen gefunden.</p>
+        <?php else : ?>
+            <div class="tsvp-tablewrap"><table class="tsvp-table">
+                <thead><tr><th>Zeitraum</th><th class="tsvp-hide-sm">Abteilung</th><th class="tsvp-hide-sm">Eingang</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+                <tbody>
+                <?php foreach ($rows as $e) : $l = tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'alt' => $e['id']]); ?>
+                    <tr class="is-klickbar" data-href="<?php echo $l; ?>">
+                        <td><a href="<?php echo $l; ?>"><strong><?php echo esc_html($e['was'] ?: '–'); ?></strong></a></td>
+                        <td class="tsvp-hide-sm"><?php echo esc_html($e['abteilung'] ?: '–'); ?></td>
+                        <td class="tsvp-hide-sm"><?php echo $e['datum'] ? esc_html(wp_date('d.m.Y', strtotime($e['datum']))) : '–'; ?></td>
+                        <td class="num"><?php echo $e['betrag'] !== null ? esc_html(tsvp_money($e['betrag'])) : '–'; ?></td>
+                        <td><?php echo tsvp_alt_status_badge('abrechnung', $e['status']); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+            <p class="tsvp-small tsvp-muted"><?php echo count($rows); ?> <?php echo count($rows) === 1 ? 'Abrechnung' : 'Abrechnungen'; ?> · zusammen <?php echo esc_html(tsvp_money($summe)); ?></p>
+        <?php endif; ?>
+    </div>
+    <?php
+}
+
 function tsvp_alt_sig($src, $label)
 {
     if (!is_string($src) || strpos($src, 'data:image/') !== 0) {

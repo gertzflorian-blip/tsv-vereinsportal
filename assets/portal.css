@@ -1984,3 +1984,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 640px) { .tsvp .tsvp-alt-person .tsvp-btn { width: 100%; } }
 @media print { .tsvp .tsvp-alt-person, .tsvp .tsvp-alt-importal { display: none !important; } }
 .tsvp .tsvp-form--person .tsvp-person-iban { margin-top: 10px; margin-bottom: 16px; }
+.tsvp .tsvp-alt-personliste .tsvp-table { margin-top: 10px; } .tsvp .tsvp-alt-personliste > p { margin: 8px 0 0; }

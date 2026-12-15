@@ -2097,6 +2097,9 @@ function tsvp_view_person_form($u, $id)
     }
     echo $GLOBALS['tsvp_lnw_forms'] ?? ''; // Upload-Formulare der Lizenz-Kopien (Felder stehen oben im Formular)
     tsvp_view_person_vertrag($u, $p);
+    if ($p && tsvp_is_vorstand($u) && function_exists('tsvp_alt_person_box_liste')) {
+        tsvp_alt_person_box_liste($u, $p);
+    }
     if (tsvp_is_vorstand($u) && function_exists('tsvp_ansicht_protokoll_box')) {
         tsvp_ansicht_protokoll_box($p);
     }
