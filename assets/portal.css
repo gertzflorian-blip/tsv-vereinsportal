@@ -2011,3 +2011,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-lizenzen.is-mehrabt .tsvp-lizenzen__zeile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
     .tsvp .tsvp-lizenzen.is-mehrabt .tsvp-lizenzen__zeile > .tsvp-lizenzen__abt { grid-column: 1 / 3; grid-row: 3; }
 }
+.tsvp .tsvp-hmails td { vertical-align: top; }
+.tsvp .tsvp-hmails td:first-child { width: 30%; }
+.tsvp .tsvp-hmails td:nth-child(2) { width: 36%; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-hmails.tsvp-table--karten tbody td { display: block; text-align: left; width: auto !important; padding: .3rem 0; }
+    .tsvp .tsvp-hmails.tsvp-table--karten tbody td::before { display: block; max-width: none; margin-bottom: 1px; }
+    .tsvp .tsvp-hmails.tsvp-table--karten tbody tr { border-bottom: 1px solid var(--tsvp-line); }
+}

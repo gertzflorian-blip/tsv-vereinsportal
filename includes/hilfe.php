@@ -31,10 +31,14 @@ function tsvp_view_hilfe($u)
     $ist_al = in_array($rolle, ['abteilungsleiter', 'al_ul'], true);
     $ist_ul = in_array($rolle, ['uebungsleiter', 'al_ul'], true);
     $konto  = esc_html(tsvp_vereinskonto());
+    if (($_GET['teil'] ?? '') === 'mails' && function_exists('tsvp_view_hilfe_mails')) {
+        tsvp_view_hilfe_mails($u);
+        return;
+    }
     $fuer   = $ist_v ? 'Vorstand' : ($rolle === 'al_ul' ? 'Abteilungsleitung & Übungsleitung' : ($ist_al ? 'Abteilungsleitung' : 'Übungsleitung'));
     ?>
     <div class="tsvp-pagehead"><div><h2>Anleitung</h2><p class="tsvp-muted">So funktioniert das Vereinsportal für dich als <strong><?php echo esc_html($fuer); ?></strong> – Schritt für Schritt. Tippe auf ein Thema, um es aufzuklappen.</p></div>
-        <div class="tsvp-pagehead__actions"><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
+        <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--sm" href="<?php echo tsvp_link(['bereich' => 'hilfe', 'teil' => 'mails']); ?>">✉ E-Mails &amp; Erinnerungen</a><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div></div>
 
     <?php tsvp_app_installieren_karte(); ?>
 
@@ -58,6 +62,7 @@ function tsvp_view_hilfe($u)
                     ? 'Eingangsbestätigungen, Hinweise auf neue Einreichungen deiner Abteilung, Statusänderungen und 7 Tage vor einer Hallensperrung eine Erinnerung.'
                     : 'Eine Eingangsbestätigung für alles, was du einreichst, und eine Nachricht bei jeder Freigabe, Ablehnung oder Auszahlung.')],
             ['Fragen?', 'Wende dich an deine Abteilungsleitung oder an den Vorstand (<strong>info@tsv-much.de</strong>).'],
+            ['Übersicht', 'Eine vollständige Liste, wann welche E-Mail und Erinnerung kommt, findest du oben über <strong>„E-Mails &amp; Erinnerungen“</strong>.'],
         ]);
         ?>
     </section>
