@@ -2049,3 +2049,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-orga__kontakt a:hover { text-decoration: underline; }
 .tsvp .tsvp-orga__kontakt a { display: inline-flex; align-items: center; gap: .35rem; }
 .tsvp .tsvp-orga__kontakt svg { flex: none; color: var(--tsvp-muted); }
+/* Telefonnummer: am Handy zum Antippen (Anruf), am PC nur als Text */
+.tsvp .tsvp-orga__tel-link { display: none !important; }
+.tsvp .tsvp-orga__tel-text { display: inline-flex; align-items: center; gap: .35rem; color: var(--tsvp-ink); }
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+    .tsvp .tsvp-orga__tel-link { display: inline-flex !important; }
+    .tsvp .tsvp-orga__tel-text { display: none; }
+}
