@@ -117,7 +117,7 @@ function tsvp_notice()
         'positionen'        => ['err', 'Bitte trag bei mindestens einem Trainingstag die Stunden ein (höchstens 12 Stunden pro Tag).'],
         'monat_passt'       => ['err', 'Abrechnen kannst du Tage ab Januar des Vorjahres bis zum Ende des laufenden Quartals.'],
         'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
-        'entwurf_weg'       => ['ok', 'Die angefangene Abrechnung wurde verworfen.'],
+        'entwurf_weg'       => ['ok', 'Der Zwischenstand wurde gelöscht.'],
         'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
         'minijob_zeiten'    => ['err', 'Bitte prüfe die Zeiten: Bei jedem Arbeitstag braucht es Beginn und Ende, und das Ende muss nach dem Beginn liegen.'],
         'nur_minijob'       => ['err', 'Als Vorstandsmitglied kannst du nur als Minijobber abrechnen.'],
@@ -954,7 +954,7 @@ function tsvp_view_abrechnung_form($u)
         <div class="tsvp-notice tsvp-abentwurf">Du hast eine zwischengespeicherte Abrechnung für <strong><?php echo esc_html(tsvp_abteilung_name($entwurf_anders)); ?></strong>. <a href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1, 'abt' => $entwurf_anders]); ?>">Dort weitermachen</a></div>
     <?php endif;
     if ($entwurf) : ?>
-        <div class="tsvp-notice tsvp-abentwurf">Zwischengespeichert am <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> – deine Einträge sind wieder da, du kannst weitermachen.</div>
+        <div class="tsvp-notice tsvp-abentwurf">Dein Zwischenstand vom <strong><?php echo esc_html(mysql2date('d.m.Y, H:i', $entwurf['am'])); ?> Uhr</strong> ist geladen – trag weitere Tage ein und speichere erneut zwischen oder reiche ein.</div>
     <?php endif; ?>
     <form method="post" class="tsvp-card tsvp-form" data-tsvp-abrechnung<?php if ($entwurf) : ?> data-entwurf="<?php echo esc_attr(wp_json_encode(['tage' => $entwurf['tage'], 'jahr' => $entwurf['jahr'], 'monat' => $entwurf['monat']])); ?>"<?php endif; ?> data-satz="<?php echo esc_attr($satz); ?>"<?php echo !empty($u->minijob) ? ' data-minijob data-grenzen="' . esc_attr(wp_json_encode(['2026' => tsvp_minijob_werte(2026), '2027' => tsvp_minijob_werte(2027)])) . '"' : ''; ?> data-km="<?php echo esc_attr(TSVP_KM_SATZ); ?>"<?php echo $kalender ? ' data-kalender="' . esc_attr(wp_json_encode($kalender)) . '"' : ''; ?>>
         <?php tsvp_form_fields('abrechnung_speichern'); ?>
@@ -1058,7 +1058,7 @@ function tsvp_view_abrechnung_form($u)
         <?php tsvp_sig_feld('Unterschrift Übungsleitung – ' . $u->name); ?>
         <label class="tsvp-check"><input type="checkbox" required> Ich bestätige, dass meine Angaben vollständig und richtig sind.</label>
         <div class="tsvp-actions"><button class="tsvp-btn tsvp-btn--primary" data-sig-pflicht<?php disabled($satz <= 0); ?>>Abrechnung einreichen</button>
-            <?php if ($entwurf) : ?><button type="submit" name="entwurf_verwerfen" value="1" class="tsvp-btn tsvp-btn--ghost" formnovalidate data-confirm="Angefangene Abrechnung wirklich verwerfen? Alle Einträge werden gelöscht.">Entwurf verwerfen</button><?php endif; ?></div>
+            <?php if ($entwurf) : ?><button type="submit" name="entwurf_verwerfen" value="1" class="tsvp-btn tsvp-btn--ghost" formnovalidate data-confirm="Zwischenstand wirklich löschen? Die eingetragenen Tage gehen verloren.">Zwischenstand löschen</button><?php endif; ?></div>
     </form>
     <?php
 }

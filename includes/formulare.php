@@ -831,7 +831,7 @@ function tsvp_abr_entwurf_speichern($u)
     $zurueck = ['bereich' => 'abrechnungen', 'neu' => 1];
     if (tsvp_post('entwurf_verwerfen')) {
         tsvp_abr_entwurf_loeschen($u->id);
-        tsvp_redirect($zurueck + ['tsvp_msg' => 'entwurf_weg']);
+        tsvp_redirect((tsvp_post('zur_liste') ? ['bereich' => 'abrechnungen'] : $zurueck) + ['tsvp_msg' => 'entwurf_weg']);
     }
     $daten = (array) tsvp_post('datum', []);
     $stds  = (array) tsvp_post('stunden', []);
@@ -897,10 +897,32 @@ function tsvp_abr_entwurf_hinweis($u)
         return;
     }
     $std = 0;
-    foreach ($e['tage'] as $t) {
-        $std += tsvp_parse_amount($t['std']);
+    $tage = [];
+    $monate = [];
+    foreach ($e['tage'] as $k => $t) {
+        $s = tsvp_parse_amount($t['std'] ?? '');
+        if ($s > 0 || !empty($t['von'])) {
+            $std += $s;
+            $tag = substr((string) $k, 0, 10);
+            $tage[$tag] = true;
+            $monate[substr($tag, 0, 7)] = true;
+        }
     }
-    echo '<div class="tsvp-notice tsvp-abentwurf tsvp-abentwurf--liste"><span>Du hast eine <strong>angefangene Abrechnung</strong> (' . esc_html(tsvp_num($std)) . ' Std., zwischengespeichert am ' . esc_html(mysql2date('d.m.Y, H:i', $e['am'])) . ' Uhr).</span> <a class="tsvp-btn tsvp-btn--sm" href="' . esc_url(tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1])) . '">Weitermachen</a></div>';
+    ksort($monate);
+    $mt = array_map(function ($m) { return tsvp_monat($m); }, array_keys($monate));
+    $abt = !empty($e['abteilung_id']) && function_exists('tsvp_person_abteilungen') && count(tsvp_person_abteilungen($u)) > 1 ? ' · ' . tsvp_abteilung_name($e['abteilung_id']) : '';
+    $weiter = tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1] + ($abt !== '' ? ['abt' => (int) $e['abteilung_id']] : []));
+    ?>
+    <div class="tsvp-notice tsvp-abentwurf tsvp-abentwurf--liste">
+        <span><strong>Zwischenstand</strong> · <?php echo count($tage); ?> <?php echo count($tage) === 1 ? 'Tag' : 'Tage'; ?>, <?php echo esc_html(tsvp_num($std)); ?> Std.<?php echo $mt ? ' (' . esc_html(implode(', ', $mt)) . ')' : ''; ?><?php echo esc_html($abt); ?>
+            <small class="tsvp-block">zuletzt gespeichert am <?php echo esc_html(mysql2date('d.m.Y, H:i', $e['am'])); ?> Uhr – noch nicht eingereicht</small></span>
+        <span class="tsvp-abentwurf__knoepfe">
+            <a class="tsvp-btn tsvp-btn--sm tsvp-btn--primary" href="<?php echo $weiter; ?>">Weitermachen</a>
+            <form method="post" class="tsvp-form--inline"><?php tsvp_form_fields('abrechnung_speichern'); ?><input type="hidden" name="entwurf_verwerfen" value="1"><input type="hidden" name="zur_liste" value="1">
+                <button type="submit" class="tsvp-btn tsvp-btn--sm tsvp-btn--ghost tsvp-abentwurf__loeschen" data-confirm="Zwischenstand wirklich löschen? Die eingetragenen Tage gehen verloren.">Löschen</button></form>
+        </span>
+    </div>
+    <?php
 }
 
 /** Stundensatz einer Person für Anzeigen: Minijob-Satz, sonst Lizenz-Satz (Vorstand ohne Minijob: keiner). */

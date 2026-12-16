@@ -2117,3 +2117,12 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     /* Gleiche Lizenz an allen Tagen: steht schon oben in den Angaben, in der Tagesliste weglassen */
     .tsvp .tsvp-postabelle.is-eine-lizenz tbody td.tsvp-lz-spalte { display: none; }
 }
+.tsvp .tsvp-abentwurf__knoepfe { display: flex; gap: 8px; flex: none; }
+.tsvp .tsvp-abentwurf__knoepfe form { margin: 0; }
+.tsvp .tsvp-abentwurf__loeschen { color: var(--tsvp-danger) !important; }
+.tsvp .tsvp-abentwurf--liste small { font-weight: 400; opacity: .8; margin-top: 2px; }
+@media (max-width: 640px) { .tsvp .tsvp-abentwurf__knoepfe { width: 100%; } .tsvp .tsvp-abentwurf__knoepfe > * { flex: 1; } .tsvp .tsvp-abentwurf__knoepfe .tsvp-btn { width: 100%; } }
+@media (max-width: 640px) {
+    .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe > a.tsvp-btn, .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe > form { flex: 1 1 0; min-width: 0; }
+    .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe form .tsvp-btn { width: 100%; }
+}
