@@ -530,7 +530,15 @@
     root.addEventListener('input', function (e) {
         if (e.target.hasAttribute('data-fahrt-tage')) e.target.dataset.manuell = '1';
         var abf = e.target.closest('[data-tsvp-abrechnung]');
-        if (abf && !e.target.matches('[data-abmonat], [data-abjahr], [data-wtag]')) abf.dataset.dirty = '1';
+        if (abf && !e.target.matches('[data-abmonat], [data-abjahr], [data-wtag]')) {
+            abf.dataset.dirty = '1';
+            var sl = abf.querySelector('[data-speicherleiste]');
+            if (sl) {
+                sl.classList.add('is-ungespeichert');
+                var st = sl.querySelector('[data-speicherstatus]');
+                if (st) st.textContent = 'Nicht gespeichert';
+            }
+        }
         if (e.target.hasAttribute('data-tag-von') || e.target.hasAttribute('data-tag-bis')) {
             // Minijob: Dauer aus Beginn und Ende
             var zr = e.target.closest('[data-zelle]');

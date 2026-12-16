@@ -1008,9 +1008,10 @@ function tsvp_view_abrechnung_form($u)
         <div class="tsvp-abzeitraum" data-abzeitraum hidden></div>
         <input type="hidden" name="entwurf_jahr" data-entwurf-jahr>
         <input type="hidden" name="entwurf_monat" data-entwurf-monat>
-        <div class="tsvp-abspeichern">
-            <button type="submit" name="entwurf" value="1" class="tsvp-btn tsvp-btn--ghost" formnovalidate data-entwurf-btn>Zwischenspeichern</button>
-            <span class="tsvp-muted tsvp-small">Speichert alle eingetragenen Monate. Du kannst die Seite dann schließen und später weitermachen – ohne Speichern gehen die Einträge verloren, sobald du die Seite verlässt.</span>
+        <div class="tsvp-abspeichern" data-speicherleiste>
+            <span class="tsvp-abspeichern__text"><strong data-speicherstatus><?php echo $entwurf ? 'Zwischenstand geladen' : 'Noch nichts gespeichert'; ?></strong>
+                <small>Zwischenspeichern sichert alle Tage – später unter „Abrechnungen“ weitermachen.</small></span>
+            <button type="submit" name="entwurf" value="1" class="tsvp-btn tsvp-abspeichern__btn" formnovalidate data-entwurf-btn><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg> Zwischenspeichern</button>
         </div>
         <template data-tag-vorlage>
             <?php $gr_feld = $mit_gruppen ? '<input type="hidden" name="gruppe[]" data-tag-gruppe><input type="hidden" name="vorschlag[]" data-tag-vorschlag><input type="hidden" name="ok[]" value="0" data-tag-okfeld>' : '';

@@ -1855,13 +1855,13 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abzeitraum[hidden] { display: none; }
 .tsvp .tsvp-abzeitraum--fehler { background: #fdecea; color: #8a1f14; }
 /* Abrechnung: Zwischenspeichern */
-.tsvp .tsvp-abspeichern { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.tsvp .tsvp-abspeichern { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
 .tsvp .tsvp-abspeichern .tsvp-btn { flex: none; }
 .tsvp .tsvp-abentwurf { background: #eef5ff; border-color: #c9d6e8; color: #173a6b; }
 .tsvp .tsvp-abentwurf--liste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .tsvp .tsvp-abentwurf--liste .tsvp-btn { flex: none; }
 @media (max-width: 640px) {
-    .tsvp .tsvp-abspeichern { flex-direction: column; align-items: stretch; }
+    .tsvp .tsvp-abspeichern { flex-direction: row; align-items: center; }
 }
 /* Personen-Formular: Haken Minijobber unter „Zugang & Rolle“, bündig mit den Feldern */
 .tsvp .tsvp-form--person .tsvp-person-minijob { margin: 0 0 0 calc(200px + 1rem); }
@@ -2125,4 +2125,24 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (max-width: 640px) {
     .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe > a.tsvp-btn, .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe > form { flex: 1 1 0; min-width: 0; }
     .tsvp .tsvp-abentwurf--liste .tsvp-abentwurf__knoepfe form .tsvp-btn { width: 100%; }
+}
+
+/* Zwischenspeichern: Leiste klebt unten am Bildschirm, solange man durch die Tage scrollt */
+.tsvp .tsvp-abspeichern { position: sticky; bottom: 0; z-index: 30; background: #fff; border: 1px solid #c9d6e8; border-left: 4px solid #2a5ca8; border-radius: 10px; padding: 10px 12px 10px 14px; box-shadow: 0 -4px 14px rgba(20, 40, 80, .10); }
+.tsvp .tsvp-abspeichern__text { display: flex; flex-direction: column; min-width: 0; }
+.tsvp .tsvp-abspeichern__text strong { color: #173a6b; font-size: .95rem; }
+.tsvp .tsvp-abspeichern__text small { color: var(--tsvp-muted); font-size: .78rem; }
+.tsvp .tsvp-abspeichern__btn { display: inline-flex; align-items: center; gap: 6px; background: #2a5ca8 !important; color: #fff !important; border-color: #2a5ca8 !important; font-weight: 600; white-space: nowrap; }
+.tsvp .tsvp-abspeichern.is-ungespeichert { border-left-color: #e08a00; background: #fffaf0; }
+.tsvp .tsvp-abspeichern.is-ungespeichert .tsvp-abspeichern__text strong { color: #9a5a00; }
+.tsvp .tsvp-abspeichern.is-ungespeichert .tsvp-abspeichern__btn { background: #e08a00 !important; border-color: #e08a00 !important; }
+@media (max-width: 760px) {
+    .tsvp-body .tsvp .tsvp-abspeichern { bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .tsvp .tsvp-abspeichern__text small { display: none; }
+}
+@media print { .tsvp .tsvp-abspeichern { display: none !important; } }
+@media (max-width: 760px) {
+    .tsvp .tsvp-abspeichern { padding: 8px 8px 8px 12px; gap: 8px; }
+    .tsvp .tsvp-abspeichern__text strong { font-size: .85rem; line-height: 1.25; }
+    .tsvp .tsvp-abspeichern__btn { padding: .5rem .75rem; font-size: .88rem; }
 }
