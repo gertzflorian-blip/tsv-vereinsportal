@@ -1060,7 +1060,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
             </dl>
 
-            <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
+            <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain tsvp-postabelle">
                 <thead><tr><th>Datum</th><th>Zeit</th><th class="num">Abgerechnete Stunden</th></tr></thead>
                 <tbody>
                 <?php foreach ($pos as $z) : ?>

@@ -2091,3 +2091,29 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp [data-besch-fuer="mitglied"] select[name="jahr"] { max-width: 200px; }
 .tsvp .tsvp-besch__grid--2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 @media (max-width: 640px) { .tsvp .tsvp-besch__grid--2 { grid-template-columns: minmax(0, 1fr); } }
+/* Tage einer Abrechnung am Handy: eine kompakte Zeile je Tag statt großer Karten */
+@media (max-width: 640px) {
+    .tsvp .tsvp-postabelle, .tsvp .tsvp-postabelle tbody, .tsvp .tsvp-postabelle tfoot { display: block; width: 100%; }
+    .tsvp .tsvp-postabelle thead { display: none; }
+    .tsvp .tsvp-postabelle tr { display: flex; flex-wrap: wrap; align-items: baseline; padding: .55rem 0; border-bottom: 1px solid var(--tsvp-line); }
+    .tsvp .tsvp-postabelle td { display: block; border: 0 !important; padding: 0 !important; background: none !important; }
+    .tsvp .tsvp-postabelle tbody td:first-child { order: 1; flex: 0 0 calc(100% - 6rem); font-weight: 600; }
+    .tsvp .tsvp-postabelle tbody td:last-child { order: 2; flex: 0 0 6rem; text-align: right; font-weight: 600; }
+    .tsvp .tsvp-postabelle tbody td:last-child::after { content: ' Std.'; font-weight: 400; color: var(--tsvp-muted); }
+    .tsvp .tsvp-postabelle tbody td:not(:first-child):not(:last-child) { order: 3; font-size: .82rem; color: var(--tsvp-muted); margin-top: .1rem; }
+    .tsvp .tsvp-postabelle tbody td:not(:first-child):not(:last-child) + td:not(:last-child)::before { content: '·'; margin: 0 .4rem; }
+    /* Vorschlag vorne in der zweiten Zeile: „Vorschlag 2 · Gruppe · Lizenz“ */
+    .tsvp .tsvp-postabelle tbody td.tsvp-vs-spalte { order: 3 !important; }
+    .tsvp .tsvp-postabelle tbody td.tsvp-vs-spalte::before { content: 'Vorschlag ' !important; margin: 0 !important; }
+    .tsvp .tsvp-postabelle tbody tr:has(.tsvp-vs-spalte) td:not(:first-child):not(:last-child):not(.tsvp-vs-spalte) { order: 4; }
+    .tsvp .tsvp-postabelle tbody tr:has(.tsvp-vs-spalte) td:not(:first-child):not(:last-child):not(.tsvp-vs-spalte)::before { content: '·'; margin: 0 .4rem; }
+    .tsvp .tsvp-postabelle tbody td.tsvp-abweichung { color: #b56f00; }
+    .tsvp .tsvp-postabelle tfoot tr { justify-content: space-between; flex-wrap: nowrap; gap: 1rem; padding-left: 0 !important; padding-right: 0 !important; background: none !important; }
+    .tsvp .tsvp-postabelle tfoot td.tsvp-vs-spalte { display: none; }
+    .tsvp .tsvp-postabelle tfoot td.num { text-align: right; white-space: nowrap; }
+    .tsvp .tsvp-postabelle tfoot .tsvp-table__total td { font-weight: 700; font-size: 1.05rem; }
+}
+@media (max-width: 640px) {
+    /* Gleiche Lizenz an allen Tagen: steht schon oben in den Angaben, in der Tagesliste weglassen */
+    .tsvp .tsvp-postabelle.is-eine-lizenz tbody td.tsvp-lz-spalte { display: none; }
+}

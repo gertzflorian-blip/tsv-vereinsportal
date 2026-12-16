@@ -943,7 +943,7 @@
             for (var i = 0; i < n; i++) koepfe.push(th.textContent.trim());
         });
         // Tabellen mit eigener Handy-Darstellung (z. B. Personenliste) nicht anfassen
-        if (!koepfe.length || t.querySelector('td[data-label], td[data-kurz]') || t.matches('.tsvp-ptabelle, .tsvp-abttabelle')) return;
+        if (!koepfe.length || t.querySelector('td[data-label], td[data-kurz]') || t.matches('.tsvp-ptabelle, .tsvp-abttabelle, .tsvp-postabelle')) return;
         t.querySelectorAll('tbody tr').forEach(function (tr) {
             var i = 0;
             Array.prototype.forEach.call(tr.children, function (td) {

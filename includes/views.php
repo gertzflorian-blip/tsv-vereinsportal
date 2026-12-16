@@ -1102,7 +1102,8 @@ function tsvp_view_abrechnung_detail($u, $id)
             <?php endif; ?>
         </dl>
 
-        <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain">
+        <?php $lz_alle = array_unique(array_map(function ($p) { return ($p['lizenz'] ?? '') . '|' . ($p['satz'] ?? ''); }, $pos)); ?>
+        <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain tsvp-postabelle<?php echo count($lz_alle) <= 1 ? ' is-eine-lizenz' : ''; ?>">
             <?php $je_termin = (bool) array_filter($pos, function ($p) { return isset($p['satz']); });
             $mit_zeit = (bool) array_filter($pos, function ($p) { return !empty($p['von']); }); // neue Abrechnungen: nur Stunden je Tag
             $mit_erfasst = (bool) array_filter($pos, function ($p) { return !empty($p['erfasst']); }); // Minijob: Tag der Erfassung
@@ -1110,7 +1111,7 @@ function tsvp_view_abrechnung_detail($u, $id)
             <thead><tr><th>Datum</th><?php if ($mit_zeit) : ?><th>Zeit</th><?php endif; ?><?php if ($mit_erfasst) : ?><th>Erfasst am</th><?php endif; ?><th>Gruppe / Tätigkeit</th><?php if ($je_termin) : ?><th>Lizenz</th><?php endif; ?><?php if ($mit_vs) : ?><th class="num tsvp-vs-spalte">Vorschlag</th><?php endif; ?><th class="num">Abgerechnete Stunden</th></tr></thead>
             <tbody>
             <?php foreach ($pos as $p) : ?>
-                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><?php if ($mit_erfasst) : ?><td><?php echo !empty($p['erfasst']) ? esc_html(tsvp_datum($p['erfasst'])) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><?php if ($mit_vs) : $abw = isset($p['vorschlag']) && abs((float) $p['vorschlag'] - (float) ($p['stunden'] ?? 0)) > 0.001; ?><td class="num tsvp-muted tsvp-vs-spalte"><?php echo isset($p['vorschlag']) ? esc_html(tsvp_num($p['vorschlag'])) : '–'; ?></td><?php endif; ?><td class="num<?php echo !empty($abw) ? ' tsvp-abweichung' : ''; ?>"<?php echo !empty($abw) ? ' title="Weicht vom Vorschlag aus dem Hallenplan ab"' : ''; ?>><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
+                <tr><td><?php echo esc_html(tsvp_datum($p['datum'] ?? '')); ?></td><?php if ($mit_zeit) : ?><td><?php echo !empty($p['von']) ? esc_html($p['von'] . '–' . $p['bis']) : '–'; ?></td><?php endif; ?><?php if ($mit_erfasst) : ?><td><?php echo !empty($p['erfasst']) ? esc_html(tsvp_datum($p['erfasst'])) : '–'; ?></td><?php endif; ?><td><?php echo esc_html($p['taetigkeit'] ?? ''); ?></td><?php if ($je_termin) : ?><td class="tsvp-lz-spalte"><?php echo esc_html(($p['lizenz'] ?? '') . (isset($p['satz']) ? ' (' . tsvp_money($p['satz']) . ')' : '')); ?></td><?php endif; ?><?php if ($mit_vs) : $abw = isset($p['vorschlag']) && abs((float) $p['vorschlag'] - (float) ($p['stunden'] ?? 0)) > 0.001; ?><td class="num tsvp-muted tsvp-vs-spalte"><?php echo isset($p['vorschlag']) ? esc_html(tsvp_num($p['vorschlag'])) : '–'; ?></td><?php endif; ?><td class="num<?php echo !empty($abw) ? ' tsvp-abweichung' : ''; ?>"<?php echo !empty($abw) ? ' title="Weicht vom Vorschlag aus dem Hallenplan ab"' : ''; ?>><?php echo esc_html(tsvp_num($p['stunden'] ?? 0)); ?></td></tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot>
