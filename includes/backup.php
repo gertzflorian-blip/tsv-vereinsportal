@@ -42,7 +42,6 @@ function tsvp_backup_ordner(ZipArchive $zip, $quelle, $ziel, $pw, &$anzahl)
 
 function tsvp_action_backup_herunterladen($u)
 {
-    global $wpdb;
     if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u) || !class_exists('ZipArchive')) {
         tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'keine_rechte']);
     }
@@ -50,11 +49,32 @@ function tsvp_action_backup_herunterladen($u)
     if (mb_strlen($pw) < 8 || $pw !== (string) tsvp_post('backup_passwort2')) {
         tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'backup_pw']);
     }
+    $tmp = tsvp_backup_erstellen($pw, $u->name);
+    if (!$tmp) {
+        tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'backup_fehler']);
+    }
+    nocache_headers();
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="Vereinsportal-Backup-' . wp_date('Y-m-d', time()) . '.zip"');
+    header('Content-Length: ' . filesize($tmp));
+    readfile($tmp);
+    @unlink($tmp);
+    exit;
+}
+
+/** Baut die verschlüsselte Backup-ZIP und gibt den Pfad der temporären Datei zurück (oder ''). */
+function tsvp_backup_erstellen($pw, $von)
+{
+    global $wpdb;
+    if (!class_exists('ZipArchive') || mb_strlen((string) $pw) < 8) {
+        return '';
+    }
     @set_time_limit(300);
+    $u = (object) ['name' => $von];
     $tmp = wp_tempnam('tsvp-backup');
     $zip = new ZipArchive();
     if ($zip->open($tmp, ZipArchive::OVERWRITE) !== true) {
-        tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'backup_fehler']);
+        return '';
     }
     $add = function ($name, $inhalt) use ($zip, $pw) {
         $zip->addFromString($name, $inhalt);
@@ -119,15 +139,8 @@ function tsvp_action_backup_herunterladen($u)
         . "Bitte sicher aufbewahren – die Datei enthält personenbezogene Daten und Bankverbindungen.\n");
     $add('backup-info.json', wp_json_encode($info, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     $zip->close();
-
     update_option('tsvp_backup_letztes', ['am' => current_time('mysql'), 'von' => $u->name, 'groesse' => filesize($tmp)], false);
-    nocache_headers();
-    header('Content-Type: application/zip');
-    header('Content-Disposition: attachment; filename="Vereinsportal-Backup-' . wp_date('Y-m-d', time()) . '.zip"');
-    header('Content-Length: ' . filesize($tmp));
-    readfile($tmp);
-    @unlink($tmp);
-    exit;
+    return $tmp;
 }
 
 function tsvp_view_backup($u)
@@ -153,7 +166,145 @@ function tsvp_view_backup($u)
             </div>
             <button type="submit" class="tsvp-btn tsvp-btn--primary">Backup herunterladen</button>
         </form>
-        <p class="tsvp-small tsvp-muted">Tipp: etwa einmal im Monat ein Backup ziehen und an einem sicheren Ort ablegen, z. B. auf einem USB-Stick oder im Vereins-Cloudspeicher. Zusätzlich sichert meist auch euer Webhoster die ganze Website.</p>
+        <p class="tsvp-small tsvp-muted">Tipp: regelmäßig ein Backup ziehen und an einem sicheren Ort ablegen, z. B. auf einem USB-Stick oder im Vereins-Cloudspeicher. Zusätzlich sichert meist auch euer Webhoster die ganze Website.</p>
+    </section>
+    <?php
+    tsvp_view_backup_auto($u);
+}
+
+/* ------------------------------------------------------------------
+ * Automatisch: jeden Samstag ab 20 Uhr – Erinnerung per Mail oder das Backup selbst als Anhang
+ * ------------------------------------------------------------------ */
+
+const TSVP_BACKUP_MAX_MAIL = 15 * 1024 * 1024;   // größere Backups gehen nicht per Mail, dann nur Erinnerung
+
+function tsvp_backup_auto()
+{
+    return wp_parse_args((array) get_option('tsvp_backup_auto', []), ['art' => 'aus', 'an' => '', 'pw' => '', 'zuletzt' => '']);
+}
+
+/** Passwort für das automatische Backup verschlüsselt ablegen (Schlüssel aus wp-config). */
+function tsvp_backup_pw_sperren($pw)
+{
+    if ($pw === '' || !function_exists('openssl_encrypt')) {
+        return '';
+    }
+    $iv = random_bytes(16);
+    return base64_encode($iv . openssl_encrypt($pw, 'aes-256-cbc', hash('sha256', wp_salt('auth'), true), OPENSSL_RAW_DATA, $iv));
+}
+
+function tsvp_backup_pw_lesen($s)
+{
+    $r = base64_decode((string) $s, true);
+    if (!$r || strlen($r) < 17 || !function_exists('openssl_decrypt')) {
+        return '';
+    }
+    return (string) openssl_decrypt(substr($r, 16), 'aes-256-cbc', hash('sha256', wp_salt('auth'), true), OPENSSL_RAW_DATA, substr($r, 0, 16));
+}
+
+add_action('init', function () {
+    if (!wp_next_scheduled('tsvp_backup_cron')) {
+        wp_schedule_event(time() + 300, 'hourly', 'tsvp_backup_cron');
+    }
+});
+add_action('tsvp_backup_cron', 'tsvp_backup_cron_laufen');
+
+function tsvp_backup_cron_laufen()
+{
+    $a = tsvp_backup_auto();
+    if ($a['art'] === 'aus' || !is_email($a['an'])) {
+        return;
+    }
+    $jetzt = new DateTime('now', wp_timezone());
+    if ((int) $jetzt->format('N') !== 6 || (int) $jetzt->format('G') < 20) {
+        return;   // nur samstags ab 20 Uhr
+    }
+    $woche = $jetzt->format('o-W');
+    if ($a['zuletzt'] === $woche) {
+        return;   // diese Woche schon erledigt
+    }
+    $a['zuletzt'] = $woche;
+    update_option('tsvp_backup_auto', $a, false);
+
+    $l = get_option('tsvp_backup_letztes');
+    $seit = $l ? ' Das letzte Backup ist vom ' . mysql2date('d.m.Y', $l['am']) . '.' : ' Es wurde noch kein Backup gemacht.';
+    if ($a['art'] === 'mail') {
+        $pw  = tsvp_backup_pw_lesen($a['pw']);
+        $tmp = $pw !== '' ? tsvp_backup_erstellen($pw, 'automatisch') : '';
+        if ($tmp && filesize($tmp) <= TSVP_BACKUP_MAX_MAIL) {
+            $datei = trailingslashit(dirname($tmp)) . 'Vereinsportal-Backup-' . $jetzt->format('Y-m-d') . '.zip';
+            @rename($tmp, $datei);
+            tsvp_mail($a['an'], 'Wöchentliches Backup', [
+                'titel'     => 'Wöchentliches Backup',
+                'text'      => ['im Anhang ist das automatische Backup des Vereinsportals. Es ist mit dem hinterlegten Backup-Passwort verschlüsselt.', 'Bitte die Datei an einem sicheren Ort ablegen und die Mail danach löschen.'],
+                'ton'       => 'ok',
+                'ohne_link' => true,
+                'anhaenge'  => [$datei],
+            ]);
+            @unlink($datei);
+            return;
+        }
+        if ($tmp) {
+            @unlink($tmp);
+            $seit .= ' Das Backup war zu groß für eine E-Mail – bitte im Portal herunterladen.';
+        }
+    }
+    tsvp_mail($a['an'], 'Erinnerung: Backup', [
+        'titel' => 'Zeit für ein Backup',
+        'text'  => ['bitte lade im Vereinsportal unter „Verwaltung → Backup“ ein aktuelles Backup herunter.' . $seit],
+        'ton'   => 'info',
+    ]);
+}
+
+function tsvp_action_backup_auto_speichern($u)
+{
+    if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $a = tsvp_backup_auto();
+    $art = sanitize_key(tsvp_post('art'));
+    $a['art'] = in_array($art, ['aus', 'erinnerung', 'mail'], true) ? $art : 'aus';
+    $an = sanitize_email(tsvp_post('an'));
+    $a['an'] = is_email($an) ? $an : $u->email;
+    $pw = (string) tsvp_post('auto_passwort');
+    if ($pw !== '') {
+        if (mb_strlen($pw) < 8 || $pw !== (string) tsvp_post('auto_passwort2')) {
+            tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'backup_pw']);
+        }
+        $a['pw'] = tsvp_backup_pw_sperren($pw);
+    }
+    if ($a['art'] === 'mail' && $a['pw'] === '') {
+        tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'backup_pw']);
+    }
+    update_option('tsvp_backup_auto', $a, false);
+    tsvp_redirect(['bereich' => 'verwaltung', 'tab' => 'backup', 'tsvp_msg' => 'gespeichert']);
+}
+
+function tsvp_view_backup_auto($u)
+{
+    $a = tsvp_backup_auto();
+    ?>
+    <section class="tsvp-section">
+        <h3>Automatisch jeden Samstag</h3>
+        <p class="tsvp-muted">Jeden <strong>Samstag ab 20 Uhr</strong> schickt das Portal eine Mail – entweder nur als Erinnerung oder gleich mit dem verschlüsselten Backup im Anhang.</p>
+        <form method="post" class="tsvp-form tsvp-backup__form" data-backup-auto>
+            <?php tsvp_form_fields('backup_auto_speichern'); ?>
+            <label>Was soll passieren?<select name="art" data-backup-art>
+                <option value="aus"<?php selected($a['art'], 'aus'); ?>>Nichts (aus)</option>
+                <option value="erinnerung"<?php selected($a['art'], 'erinnerung'); ?>>Nur eine Erinnerung per Mail</option>
+                <option value="mail"<?php selected($a['art'], 'mail'); ?>>Backup als Anhang per Mail</option>
+            </select></label>
+            <label>An diese E-Mail-Adresse<input type="email" name="an" value="<?php echo esc_attr($a['an'] ?: $u->email); ?>"></label>
+            <div data-backup-pwfeld<?php echo $a['art'] === 'mail' ? '' : ' hidden'; ?>>
+                <div class="tsvp-grid">
+                    <label>Backup-Passwort<input type="password" name="auto_passwort" minlength="8" autocomplete="new-password"></label>
+                    <label>Passwort wiederholen<input type="password" name="auto_passwort2" minlength="8" autocomplete="new-password"></label>
+                </div>
+                <p class="tsvp-small tsvp-muted"><?php echo $a['pw'] ? '<strong>Ein Passwort ist hinterlegt</strong> – nur zum Ändern ausfüllen. ' : 'Mindestens 8 Zeichen. '; ?>Das Passwort wird verschlüsselt auf dem Server gespeichert, damit das Portal das Backup allein erstellen kann. Backups über 15 MB gehen nicht per Mail – dann kommt nur eine Erinnerung. Mails mit Anhang liegen danach im Postfach: bitte die Datei sichern und die Mail löschen.</p>
+            </div>
+            <button type="submit" class="tsvp-btn">Speichern</button>
+        </form>
+        <p class="tsvp-small tsvp-muted">Hinweis: WordPress führt geplante Aufgaben aus, sobald jemand die Website besucht. Ist samstags abends niemand auf der Seite, kommt die Mail beim nächsten Besuch.</p>
     </section>
     <?php
 }

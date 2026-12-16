@@ -1368,3 +1368,10 @@
     }, true);
     document.querySelectorAll('form').forEach(function (f) { if (f.querySelector('[data-pwcheck]')) pruefen(f); });
 })();
+
+/* Backup: Passwortfelder nur bei „Backup als Anhang“ */
+document.addEventListener('change', function (e) {
+    if (!e.target.matches || !e.target.matches('[data-backup-art]')) return;
+    var f = e.target.closest('form'), pf = f && f.querySelector('[data-backup-pwfeld]');
+    if (pf) pf.hidden = e.target.value !== 'mail';
+});
