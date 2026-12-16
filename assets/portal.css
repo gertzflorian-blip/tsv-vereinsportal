@@ -2146,3 +2146,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abspeichern__text strong { font-size: .85rem; line-height: 1.25; }
     .tsvp .tsvp-abspeichern__btn { padding: .5rem .75rem; font-size: .88rem; }
 }
+.tsvp .tsvp-backup__liste { margin: .4rem 0 .8rem 1.1rem; } .tsvp .tsvp-backup__form { max-width: 640px; margin-top: .8rem; }

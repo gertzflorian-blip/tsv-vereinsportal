@@ -117,6 +117,8 @@ function tsvp_notice()
         'positionen'        => ['err', 'Bitte trag bei mindestens einem Trainingstag die Stunden ein (höchstens 12 Stunden pro Tag).'],
         'monat_passt'       => ['err', 'Abrechnen kannst du Tage ab Januar des Vorjahres bis zum Ende des laufenden Quartals.'],
         'entwurf'           => ['ok', 'Zwischengespeichert. Deine Einträge sind gesichert – du kannst jederzeit hier weitermachen.'],
+        'backup_pw'         => ['err', 'Bitte ein Passwort mit mindestens 8 Zeichen eingeben und zweimal gleich wiederholen.'],
+        'backup_fehler'     => ['err', 'Das Backup konnte nicht erstellt werden.'],
         'entwurf_weg'       => ['ok', 'Der Zwischenstand wurde gelöscht.'],
         'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
         'minijob_zeiten'    => ['err', 'Bitte prüfe die Zeiten: Bei jedem Arbeitstag braucht es Beginn und Ende, und das Ende muss nach dem Beginn liegen.'],
@@ -1616,7 +1618,7 @@ function tsvp_dokument_kacheln($u, $kats)
 function tsvp_view_verwaltung($u)
 {
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
-    if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen', 'mails'], true) && !tsvp_is_vorstand($u)) {
+    if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen', 'mails', 'backup'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
     }
     if ($tab === 'personen' && isset($_GET['person'])) {
@@ -1642,6 +1644,7 @@ function tsvp_view_verwaltung($u)
             <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>
             <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
             <?php $mf = function_exists('tsvp_maillog_fehler_anzahl') ? tsvp_maillog_fehler_anzahl() : 0; ?>
+            <a class="<?php echo $tab === 'backup' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'backup']); ?>">Backup</a>
             <a class="<?php echo $tab === 'mails' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'mails']); ?>">Versendete E-Mails<?php echo $mf ? ' <span class="tsvp-chipzahl" title="Fehlgeschlagen in den letzten 7 Tagen">' . $mf . '</span>' : ''; ?></a>
         </div>
         <?php if ($tab === 'personen') : ?>
@@ -1651,6 +1654,8 @@ function tsvp_view_verwaltung($u)
 
     if ($tab === 'lizenzen') {
         tsvp_view_lizenzen_verwaltung($u);
+    } elseif ($tab === 'backup' && function_exists('tsvp_view_backup')) {
+        tsvp_view_backup($u);
     } elseif ($tab === 'email') {
         tsvp_view_mail_einstellungen($u);
     } elseif ($tab === 'mails' && function_exists('tsvp_view_maillog')) {
