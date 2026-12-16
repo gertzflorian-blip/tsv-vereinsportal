@@ -25,6 +25,7 @@ function tsvp_orga_aufgaben()
         'vorsitz2'          => ['Vertritt den 1. Vorsitz', 'Unterstützt bei Terminen und Projekten', 'Kümmert sich um übernommene Aufgabenbereiche'],
         'geschaeftsfuehrer' => ['Führt die laufenden Geschäfte', 'Mitglieder, Verträge und Übungsleiter', 'Organisation, Protokolle und Vereinsportal'],
         'schatzmeister'     => ['Verwaltet Finanzen und Konten', 'Beiträge, Auszahlungen und Buchführung', 'Haushaltsplan und Kassenbericht'],
+        'geschaeftsstelle'  => ['Erste Anlaufstelle für Mitglieder und Anfragen', 'Mitgliederverwaltung, Post und Ablage', 'Unterstützt die Geschäftsführung im Tagesgeschäft'],
     ]);
 }
 
@@ -96,6 +97,7 @@ function tsvp_view_organigramm($u)
                 } ?>
             </div>
         </section>
+        <?php tsvp_orga_stab_anzeigen($u, $leute); ?>
         <div class="tsvp-orga__linie" aria-hidden="true"></div>
         <section class="tsvp-orga__abteilungen">
             <?php foreach ($abts as $a) : ?>
@@ -120,4 +122,76 @@ function tsvp_view_organigramm($u)
         </section>
     </div>
     <?php
+}
+
+/* ------------------------------------------------------------------
+ * Stabsstelle Geschäftsstellenleitung (der Geschäftsführung zugeordnet, nicht im Vorstand)
+ * ------------------------------------------------------------------ */
+
+function tsvp_orga_stab()
+{
+    return wp_parse_args((array) get_option('tsvp_orga_stab', []), ['person_id' => 0, 'name' => '', 'email' => '', 'telefon' => '']);
+}
+
+function tsvp_orga_stab_anzeigen($u, $leute)
+{
+    $st = tsvp_orga_stab();
+    $p = null;
+    foreach ($leute as $x) {
+        if ((int) $x->id === (int) $st['person_id']) {
+            $p = $x;
+        }
+    }
+    if (!$p && $st['name'] !== '') {
+        $p = (object) ['id' => 0, 'name' => $st['name'], 'email' => $st['email'], 'telefon' => $st['telefon'], 'foto' => ''];
+    }
+    $vorstand = tsvp_is_vorstand($u) && !tsvp_in_ansicht($u);
+    if (!$p && !$vorstand) {
+        return;
+    } ?>
+    <div class="tsvp-orga__stabzeile">
+        <div class="tsvp-orga__stab">
+            <div class="tsvp-orga__rolle">Stabsstelle der Geschäftsführung</div>
+            <?php if ($p) {
+                tsvp_orga_karte($p, 'Geschäftsstellenleitung', false, tsvp_orga_aufgaben()['geschaeftsstelle'] ?? [], true);
+            } else {
+                echo '<p class="tsvp-muted tsvp-small">Geschäftsstellenleitung noch nicht eingetragen.</p>';
+            } ?>
+            <?php if ($vorstand) : ?>
+                <details class="tsvp-orga__stabform">
+                    <summary>Geschäftsstellenleitung festlegen</summary>
+                    <form method="post" class="tsvp-form">
+                        <?php tsvp_form_fields('orga_stab_speichern'); ?>
+                        <label>Person aus dem Portal<select name="person_id">
+                            <option value="0">– keine / nicht im Portal –</option>
+                            <?php foreach ($leute as $x) : ?><option value="<?php echo (int) $x->id; ?>"<?php selected((int) $st['person_id'], (int) $x->id); ?>><?php echo esc_html($x->name); ?></option><?php endforeach; ?>
+                        </select></label>
+                        <p class="tsvp-small tsvp-muted">Hat die Person keinen Zugang zum Portal, stattdessen hier eintragen:</p>
+                        <div class="tsvp-grid tsvp-grid--3">
+                            <label>Name<input type="text" name="name" value="<?php echo esc_attr($st['name']); ?>"></label>
+                            <label>E-Mail<input type="email" name="email" value="<?php echo esc_attr($st['email']); ?>"></label>
+                            <label>Telefon / Handy<input type="tel" name="telefon" value="<?php echo esc_attr($st['telefon']); ?>"></label>
+                        </div>
+                        <button type="submit" class="tsvp-btn tsvp-btn--sm">Speichern</button>
+                    </form>
+                </details>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php
+}
+
+function tsvp_action_orga_stab_speichern($u)
+{
+    if (!tsvp_is_vorstand($u) || tsvp_in_ansicht($u)) {
+        tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
+    }
+    $mail = sanitize_email(tsvp_post('email'));
+    update_option('tsvp_orga_stab', [
+        'person_id' => absint(tsvp_post('person_id')),
+        'name'      => sanitize_text_field(tsvp_post('name')),
+        'email'     => is_email($mail) ? $mail : '',
+        'telefon'   => tsvp_telefon_sauber(tsvp_post('telefon')),
+    ], false);
+    tsvp_redirect(['bereich' => 'organigramm', 'tsvp_msg' => 'gespeichert']);
 }

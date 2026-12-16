@@ -2147,3 +2147,19 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-abspeichern__btn { padding: .5rem .75rem; font-size: .88rem; }
 }
 .tsvp .tsvp-backup__liste { margin: .4rem 0 .8rem 1.1rem; } .tsvp .tsvp-backup__form { max-width: 640px; margin-top: .8rem; }
+/* Stabsstelle neben der Linie unter dem Vorstand */
+.tsvp .tsvp-orga__stabzeile { position: relative; max-width: 900px; margin: 0 auto; display: flex; justify-content: flex-end; padding-top: 14px; }
+.tsvp .tsvp-orga__stabzeile::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #9aa8b8; transform: translateX(-1px); }
+.tsvp .tsvp-orga__stab { position: relative; width: calc(50% - 30px); background: var(--tsvp-card); border: 1.5px dashed #8fa3c0; border-radius: var(--tsvp-radius); padding: .8rem 1rem; }
+.tsvp .tsvp-orga__stab::before { content: ''; position: absolute; left: -29px; top: 50%; width: 28px; border-top: 2px dashed #9aa8b8; }
+.tsvp .tsvp-orga__stab .tsvp-orga__rolle { margin-top: 0; }
+.tsvp .tsvp-orga__stabform { margin-top: .7rem; font-size: .88rem; }
+.tsvp .tsvp-orga__stabform summary { cursor: pointer; color: var(--tsvp-accent); }
+.tsvp .tsvp-orga__stabform form { margin-top: .6rem; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-orga__stabzeile { justify-content: center; }
+    .tsvp .tsvp-orga__stabzeile::before { display: none; }
+    .tsvp .tsvp-orga__stab { width: 100%; }
+    .tsvp .tsvp-orga__stab::before { display: none; }
+}
+@media print { .tsvp .tsvp-orga__stabform { display: none; } }
