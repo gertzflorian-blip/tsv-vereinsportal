@@ -2202,3 +2202,8 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-total__teil { display: flex; justify-content: space-between; gap: 12px; }
 .tsvp .tsvp-total__teil .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tsvp .tsvp-postabelle tfoot .tsvp-teilzeile td { font-weight: 400; }
+
+/* Altsystem: Tage außerhalb des Quartals */
+.tsvp .tsvp-badge--warn { background: #fff3cc; color: #8a6e00; font-size: .7rem; padding: .1rem .5rem; margin-left: .35rem; vertical-align: middle; }
+.tsvp .tsvp-note--warn { border-left: 4px solid #e0a800; background: #fffaeb; }
+.tsvp .tsvp-postabelle tr.tsvp-aus-q td { background: #fffaeb; }

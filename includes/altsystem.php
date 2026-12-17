@@ -1025,13 +1025,24 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
             $mnr[$m] = ((int) ($q['quartal'] ?? 1) - 1) * 3 + $i + 1;
         }
         $jq = (int) ($q['jahr'] ?? 0);
+        // Das alte Formular behielt Tage aus anderen Monaten, wenn das Quartal nachträglich gewechselt wurde
+        // (Schlüssel „Januar_1_<Zeitstempel>“). Sie zählten dort in der Summe mit, wurden aber nicht gedruckt.
+        $alle_monate = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
         $pos = [];
+        $aus_q = 0;
         foreach ($zeiten as $k => $z) {
             $teile = explode('_', (string) $k);
             $mn = $mnr[$teile[0]] ?? 0;
+            $aus = false;
+            if (!$mn && ($i = array_search($teile[0], $alle_monate, true)) !== false) {
+                $mn = $i + 1;
+                $aus = true;
+                $aus_q++;
+            }
             $tag = (int) ($z['tag'] ?? ($teile[1] ?? 0));
             $pos[] = [
-                'sort'    => $mn && $tag && $jq ? sprintf('%04d-%02d-%02d', $jq, $mn, $tag) : (string) $k,
+                'aus'     => $aus,
+                'sort'    => ($aus ? '1' : '0') . ($mn && $tag && $jq ? sprintf('%04d-%02d-%02d', $jq, $mn, $tag) : (string) $k),
                 'datum'   => $mn && $tag && $jq ? sprintf('%02d.%02d.%04d', $tag, $mn, $jq) : (string) $k,
                 'zeit'    => !empty($z['von']) ? $z['von'] . '–' . ($z['bis'] ?? '') : '–',
                 'stunden' => (float) str_replace(',', '.', (string) ($z['dauer'] ?? 0)),
@@ -1060,11 +1071,15 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
                 <?php if (!empty($d['ueberwiesen_am'])) : ?><div><dt>Überwiesen am</dt><dd><?php echo esc_html(wp_date('d.m.Y', strtotime($d['ueberwiesen_am']))); ?></dd></div><?php endif; ?>
             </dl>
 
+            <?php if ($aus_q) : ?>
+                <div class="tsvp-note tsvp-note--warn"><strong><?php echo $aus_q === 1 ? '1 Tag liegt' : $aus_q . ' Tage liegen'; ?> außerhalb des abgerechneten Quartals.</strong>
+                    <p>Im alten Formular wurde das Quartal nachträglich gewechselt; diese Tage blieben gespeichert und sind im damaligen Betrag enthalten. Bitte prüfen.</p></div>
+            <?php endif; ?>
             <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-table--plain tsvp-postabelle">
                 <thead><tr><th>Datum</th><th>Zeit</th><th class="num">Abgerechnete Stunden</th></tr></thead>
                 <tbody>
                 <?php foreach ($pos as $z) : ?>
-                    <tr><td><?php echo esc_html($z['datum']); ?></td><td><?php echo esc_html($z['zeit']); ?></td><td class="num"><?php echo esc_html(tsvp_num($z['stunden'])); ?></td></tr>
+                    <tr<?php echo $z['aus'] ? ' class="tsvp-aus-q"' : ''; ?>><td><?php echo esc_html($z['datum']); ?><?php if ($z['aus']) : ?> <span class="tsvp-badge tsvp-badge--warn">nicht im Quartal</span><?php endif; ?></td><td><?php echo esc_html($z['zeit']); ?></td><td class="num"><?php echo esc_html(tsvp_num($z['stunden'])); ?></td></tr>
                 <?php endforeach; ?>
                 <?php if (!$pos) : ?><tr><td colspan="3" class="tsvp-muted">Keine Einträge.</td></tr><?php endif; ?>
                 </tbody>
