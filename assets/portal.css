@@ -2177,3 +2177,21 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-mst__alterkopf select { width: auto; max-width: 60%; padding: .3rem 1.8rem .3rem .6rem; font-size: .85rem; }
 .tsvp .tsvp-mst__fazit { margin: .6rem 0 0; font-size: .85rem; color: #3b4656; }
 .tsvp .tsvp-mst__anteile { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .25rem; color: var(--tsvp-muted); }
+/* Ausdruck einer Abrechnung kompakter, damit ein Quartal mit wöchentlichem Training auf eine Seite passt */
+@media print {
+    .tsvp .tsvp-druckkopf { margin-bottom: 4mm !important; padding: 3mm 5mm !important; }
+    .tsvp .tsvp-meta { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 1.8mm !important; }
+    .tsvp .tsvp-meta > div { padding: 1.4mm 2.2mm !important; }
+    .tsvp .tsvp-meta dt { font-size: 6.5pt !important; }
+    .tsvp .tsvp-meta dd { font-size: 9pt !important; margin-top: .3mm !important; }
+    .tsvp .tsvp-postabelle th, .tsvp .tsvp-postabelle td { padding: 1mm 2mm !important; }
+    .tsvp .tsvp-meta .tsvp-meta__mail { grid-column: span 2; }
+    .tsvp .tsvp-meta .tsvp-meta__mail dd { white-space: nowrap; }
+    .tsvp .tsvp-note { padding: 2mm 3mm !important; margin: 3mm 0 !important; font-size: 9pt; }
+    .tsvp .tsvp-note p { margin: .5mm 0 0 !important; }
+    .tsvp .tsvp-sec { margin: 4mm 0 2mm !important; }
+    .tsvp-sigs { gap: 2mm 8mm !important; }
+    .tsvp-sigs img, .tsvp-sigs .tsvp-sigbild__vorstand { height: 20mm !important; }
+    .tsvp-sigs .tsvp-sigbild__vorstand { font-size: 9pt !important; padding: 1.5mm 3mm !important; }
+    .tsvp-sigbild small { margin-top: 1mm !important; font-size: 8pt !important; }
+}
