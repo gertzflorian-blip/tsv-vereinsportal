@@ -24,6 +24,7 @@
             var h = 0, tage = 0;
             var verg = 0;
             var tageMit = {};
+            var teile = {}, teilFolge = [];   // Stunden je Gruppe/Satz für die Aufschlüsselung
             form.querySelectorAll(form.querySelector('[data-tage]') ? '[data-zelle]' : '[data-row]').forEach(function (r) {
                 var feldStd = r.querySelector('[data-tag-std]');
                 var std = feldStd ? zahl(feldStd.value) : stundenAus(r.querySelector('[name="von[]"]').value, r.querySelector('[name="bis[]"]').value);
@@ -35,6 +36,10 @@
                     : (q ? (parseFloat(q.options[q.selectedIndex].getAttribute('data-satz')) || 0) : satz);
                 if (std) {
                     h += std; verg += std * s;
+                    var tn = r.querySelector('[data-zelle-name]'); tn = tn ? tn.textContent.trim() : '';
+                    var tk = tn + '|' + s;
+                    if (!teile[tk]) { teile[tk] = { name: tn, satz: s, h: 0 }; teilFolge.push(tk); }
+                    teile[tk].h += std;
                     var dt = r.querySelector('[data-tag-datum]');
                     var key = dt ? dt.value : String(Math.random());
                     if (!tageMit[key]) { tageMit[key] = true; tage++; }   // Fahrtkosten: Tage, nicht Gruppen
@@ -53,6 +58,21 @@
                 if (an.checked) fahrt = zahl(t.value) * zahl(felder.querySelector('[data-fahrt-km]').value) * km;
             }
             form.querySelector('[data-sum-h]').textContent = h.toLocaleString('de-DE');
+            var tbox = form.querySelector('[data-sum-teile]'), ssatz = form.querySelector('[data-sum-satz]');
+            var saetze = {}; teilFolge.forEach(function (k) { saetze[teile[k].satz] = 1; });
+            var aufteilen = teilFolge.length > 1 && Object.keys(saetze).length > 1;
+            if (tbox) {
+                tbox.hidden = !aufteilen;
+                tbox.innerHTML = aufteilen ? teilFolge.map(function (k) {
+                    var t = teile[k], div = document.createElement('div');
+                    div.className = 'tsvp-total__teil';
+                    div.innerHTML = '<span></span><span class="num"></span>';
+                    div.firstChild.textContent = t.h.toLocaleString('de-DE') + ' Std.' + (t.name ? ' ' + t.name : '') + ' × ' + euro(t.satz);
+                    div.lastChild.textContent = euro(t.h * t.satz);
+                    return div.outerHTML;
+                }).join('') : '';
+            }
+            if (ssatz) ssatz.hidden = aufteilen;
             var fz = form.querySelector('[data-sum-fahrt-zeile]');
             if (fz) { fz.hidden = !fahrt; form.querySelector('[data-sum-fahrt]').textContent = euro(fahrt); }
             form.querySelector('[data-sum-eur]').textContent = euro(verg + fahrt);

@@ -1055,8 +1055,9 @@ function tsvp_view_abrechnung_form($u)
         <?php if ($mini) : ?>
             <div class="tsvp-abzeitraum tsvp-abzeitraum--fehler" data-minijob-grenze-hinweis hidden></div>
         <?php endif; ?>
+        <div class="tsvp-total__teile" data-sum-teile hidden></div>
         <div class="tsvp-total tsvp-total--mehr">
-            <div><span><strong data-sum-h>0</strong> Std.<?php echo $mehrere ? '' : ' × ' . esc_html(tsvp_money($satz)); ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
+            <div><span><strong data-sum-h>0</strong> Std.<?php echo $mehrere ? '' : '<span data-sum-satz> × ' . esc_html(tsvp_money($satz)) . '</span>'; ?></span><span data-sum-fahrt-zeile hidden> + Fahrtkosten <strong data-sum-fahrt>0,00 €</strong></span></div>
             <strong class="tsvp-total__eur" data-sum-eur><?php echo esc_html(tsvp_money(0)); ?></strong>
         </div>
 
@@ -1122,7 +1123,19 @@ function tsvp_view_abrechnung_detail($u, $id)
             <?php endforeach; ?>
             </tbody>
             <tfoot>
-                <tr><td colspan="<?php echo ($mit_lz ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo (float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'; ?></td><?php if ($mit_vs) : ?><td class="tsvp-vs-spalte"></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
+                <?php $fcol = ($mit_lz ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0);
+                $teile = [];   // Aufschlüsselung je Gruppe, wenn verschiedene Sätze
+                foreach ($pos as $p) {
+                    if (!isset($p['satz'])) { $teile = []; break; }
+                    $k = ($p['taetigkeit'] ?? '') . '|' . (float) $p['satz'];
+                    if (!isset($teile[$k])) { $teile[$k] = ['name' => $p['taetigkeit'] ?? '', 'satz' => (float) $p['satz'], 'h' => 0]; }
+                    $teile[$k]['h'] += (float) ($p['stunden'] ?? 0);
+                }
+                $aufteilen = count($teile) > 1 && count(array_unique(array_column($teile, 'satz'))) > 1;
+                if ($aufteilen) : foreach ($teile as $t) : ?>
+                    <tr class="tsvp-teilzeile"><td colspan="<?php echo $fcol; ?>"><?php echo esc_html(tsvp_num($t['h']) . ' Std. ' . $t['name'] . ' × ' . tsvp_money($t['satz'])); ?></td><?php if ($mit_vs) : ?><td class="tsvp-vs-spalte"></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_money($t['h'] * $t['satz'])); ?></td></tr>
+                <?php endforeach; endif; ?>
+                <tr><td colspan="<?php echo $fcol; ?>"><?php echo esc_html(tsvp_num($row->stunden)); ?> Std.<?php echo $aufteilen ? ' gesamt' : ((float) $row->stundensatz > 0 ? ' × ' . esc_html(tsvp_money($row->stundensatz)) : ' (Sätze je Termin)'); ?></td><?php if ($mit_vs) : ?><td class="tsvp-vs-spalte"></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_money($row->betrag - (float) ($row->fahrt_betrag ?? 0))); ?></td></tr>
                 <?php if ((float) ($row->fahrt_betrag ?? 0) > 0) : ?>
                     <tr><td colspan="<?php echo ($mit_lz ? 4 : 3) - ($mit_zeit ? 0 : 1) + ($mit_erfasst ? 1 : 0); ?>">Fahrtkosten: <?php echo (int) $row->fahrt_tage; ?> Tage × <?php echo esc_html(tsvp_num($row->fahrt_km)); ?> km × <?php echo esc_html(number_format(TSVP_KM_SATZ, 2, ',', '')); ?> €</td><?php if ($mit_vs) : ?><td class="tsvp-vs-spalte"></td><?php endif; ?><td class="num"><?php echo esc_html(tsvp_money($row->fahrt_betrag)); ?></td></tr>
                 <?php endif; ?>

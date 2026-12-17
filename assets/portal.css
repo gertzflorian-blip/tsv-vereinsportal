@@ -2195,3 +2195,10 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp-sigs .tsvp-sigbild__vorstand { font-size: 9pt !important; padding: 1.5mm 3mm !important; }
     .tsvp-sigbild small { margin-top: 1mm !important; font-size: 8pt !important; }
 }
+
+/* Aufschlüsselung der Stunden je Gruppe (verschiedene Sätze) */
+.tsvp .tsvp-total__teile { display: grid; gap: 2px; margin: 0 0 6px; padding: 10px 16px; border-radius: 12px; background: #f3f6fb; font-size: .9rem; }
+.tsvp .tsvp-total__teile[hidden] { display: none; }
+.tsvp .tsvp-total__teil { display: flex; justify-content: space-between; gap: 12px; }
+.tsvp .tsvp-total__teil .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsvp .tsvp-postabelle tfoot .tsvp-teilzeile td { font-weight: 400; }
