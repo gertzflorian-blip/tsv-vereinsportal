@@ -1133,8 +1133,9 @@ function tsvp_view_abrechnung_detail($u, $id)
         <?php if ($row->bemerkung !== '') : ?>
             <div class="tsvp-note"><strong>Bemerkung</strong><p><?php echo nl2br(esc_html($row->bemerkung)); ?></p></div>
         <?php endif; ?>
-        <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
+        <?php $st_zeile = $bearb && !tsvp_vorstand_ohne_sig($row); // Vorstandsfreigabe steht schon unten bei den Unterschriften ?>
+        <?php if ($row->kommentar !== '' || $st_zeile) : ?>
+            <div class="tsvp-note tsvp-note--status"><?php if ($st_zeile) : ?><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong><?php endif; ?>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <?php if (!empty($row->unterschrift)) : $frei = !empty($row->freigabe_von) ? tsvp_get_benutzer($row->freigabe_von) : null; ?>
@@ -1403,8 +1404,9 @@ function tsvp_view_antrag_detail($u, $id)
         <?php if ($row->beschreibung !== '') : ?>
             <div class="tsvp-note"><strong>Beschreibung</strong><p><?php echo nl2br(esc_html($row->beschreibung)); ?></p></div>
         <?php endif; ?>
-        <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
+        <?php $st_zeile = $bearb && !tsvp_vorstand_ohne_sig($row); // Vorstandsfreigabe steht schon unten bei den Unterschriften ?>
+        <?php if ($row->kommentar !== '' || $st_zeile) : ?>
+            <div class="tsvp-note tsvp-note--status"><?php if ($st_zeile) : ?><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong><?php endif; ?>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <?php if (!empty($row->unterschrift)) :

@@ -371,6 +371,12 @@ function tsvp_status_text($label, $row, $bearb)
     return $label . ' von ' . $bearb->name . ' am ' . $am;
 }
 
+/** Vom Vorstand ohne Unterschrift freigegeben/genehmigt? */
+function tsvp_vorstand_ohne_sig($row)
+{
+    return ($row->unterschrift_freigabe ?? '') === TSVP_SIG_VORSTAND && in_array($row->status, ['freigegeben', 'genehmigt'], true);
+}
+
 /** Zeigt eine gespeicherte Unterschrift an. */
 function tsvp_sig_anzeige($sig, $label, $unter = '')
 {
@@ -807,8 +813,9 @@ function tsvp_view_kurs_detail($u, $id)
         <?php if ($row->bemerkung !== '') : ?>
             <div class="tsvp-note"><strong>Bemerkung</strong><p><?php echo nl2br(esc_html($row->bemerkung)); ?></p></div>
         <?php endif; ?>
-        <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
+        <?php $st_zeile = $bearb && !tsvp_vorstand_ohne_sig($row); // Vorstandsfreigabe steht schon unten bei den Unterschriften ?>
+        <?php if ($row->kommentar !== '' || $st_zeile) : ?>
+            <div class="tsvp-note tsvp-note--status"><?php if ($st_zeile) : ?><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong><?php endif; ?>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <h3 class="tsvp-sec">Unterschriften</h3>
