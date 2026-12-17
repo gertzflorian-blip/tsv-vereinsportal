@@ -59,10 +59,7 @@ function tsvp_view_organigramm($u)
         $abts[$aid] = ['name' => $aname, 'al' => [], 'ul' => []];
     }
     foreach ($leute as $p) {
-        if ($p->rolle === 'vorstand') {
-            continue;
-        }
-        $haupt = (int) $p->abteilung_id;
+        $haupt = $p->rolle === 'vorstand' ? 0 : (int) $p->abteilung_id;
         if (isset($abts[$haupt])) {
             if (in_array($p->rolle, ['abteilungsleiter', 'al_ul'], true)) {
                 $abts[$haupt]['al'][] = $p;
@@ -75,7 +72,7 @@ function tsvp_view_organigramm($u)
         foreach ((array) json_decode((string) ($p->abteilungen_weitere ?? ''), true) as $w) {
             $w = (int) $w;
             if ($w !== $haupt && isset($abts[$w])) {
-                $abts[$w]['ul'][] = [$p, 'auch ' . ($abts[$haupt]['name'] ?? '')];
+                $abts[$w]['ul'][] = [$p, $p->rolle === 'vorstand' ? 'Vorstand' : 'auch ' . ($abts[$haupt]['name'] ?? '')];
             }
         }
     }

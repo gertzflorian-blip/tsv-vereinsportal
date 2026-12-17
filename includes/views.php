@@ -122,7 +122,7 @@ function tsvp_notice()
         'entwurf_weg'       => ['ok', 'Der Zwischenstand wurde gelöscht.'],
         'minijob_monat'     => ['err', 'Als Minijobber rechnest du monatlich ab: Bitte reich jeden Monat als eigene Abrechnung ein.'],
         'minijob_zeiten'    => ['err', 'Bitte prüfe die Zeiten: Bei jedem Arbeitstag braucht es Beginn und Ende, und das Ende muss nach dem Beginn liegen.'],
-        'nur_minijob'       => ['err', 'Als Vorstandsmitglied kannst du nur als Minijobber abrechnen.'],
+        'nur_minijob'       => ['err', 'Als Vorstandsmitglied kannst du nur als Minijobber abrechnen oder in einer Abteilung, in der du als Übungsleiter eingetragen bist.'],
         'quartal_mischen'   => ['err', 'Eine Abrechnung kann nur Monate aus einem Quartal enthalten. Bitte reich die anderen Monate getrennt ein.'],
         'fahrt'             => ['err', 'Bitte prüfe die Fahrtkosten: Anzahl Tage (höchstens so viele wie Trainingstage) und Kilometer angeben.'],
         'unterschrift'      => ['err', 'Bitte unterschreibe im Unterschriftenfeld.'],
@@ -912,11 +912,11 @@ function tsvp_view_abrechnung_form($u)
 {
     // Minijobber: eigener Stundensatz; Vorstand rechnet nur als Minijobber ab
     $mini   = !empty($u->minijob);
-    $nur_minijob = !$mini && tsvp_is_vorstand($u);
+    $nur_minijob = !$mini && tsvp_is_vorstand($u) && !(function_exists('tsvp_vorstand_als_ul') && tsvp_vorstand_als_ul($u));
     // Mehrere Abteilungen (Übungsleiter auch in anderen Abteilungen): Abteilung wählen
     $abts = function_exists('tsvp_person_abteilungen') ? tsvp_person_abteilungen($u) : [];
     $entwurf = function_exists('tsvp_abr_entwurf') ? tsvp_abr_entwurf($u->id) : null;
-    $abt_wahl = (int) $u->abteilung_id;
+    $abt_wahl = (int) $u->abteilung_id ?: (int) ($abts[0] ?? 0);   // Vorstand als Übungsleiter: erste eingetragene Abteilung
     $entwurf_anders = false;
     if (count($abts) > 1) {
         $ew = (int) ($entwurf['abteilung_id'] ?? 0) ?: (int) $u->abteilung_id;
@@ -978,6 +978,9 @@ function tsvp_view_abrechnung_form($u)
                 </select></label>
             <?php elseif ($u->abteilung_id) : ?>
                 <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($u->abteilung_id)); ?></strong></div>
+            <?php elseif (count($abts) === 1) : ?>
+                <input type="hidden" name="abteilung_id" value="<?php echo (int) $abts[0]; ?>">
+                <div class="tsvp-field"><span>Abteilung</span><strong><?php echo esc_html(tsvp_abteilung_name($abts[0])); ?></strong></div>
             <?php elseif (tsvp_abteilungen()) : ?>
                 <label>Abteilung<select name="abteilung_id"><?php echo tsvp_abteilung_options((int) ($entwurf['abteilung_id'] ?? 0)); ?></select></label>
             <?php endif; ?>
@@ -2062,8 +2065,8 @@ function tsvp_view_person_form($u, $id)
                 <label><span>Abteilung</span><select name="abteilung_id"><?php echo tsvp_abteilung_options($p->abteilung_id ?? $vor_abteilung, ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Vorstand' : '– keine –'); ?></select></label>
                 <?php $weitere_abt = array_map('intval', (array) json_decode((string) ($p->abteilungen_weitere ?? ''), true)); ?>
                 <input type="hidden" name="abteilungen_feld" value="1">
-                <div class="tsvp-person-weitere" data-nicht-vorstand<?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
-                    <span>Übungsleiter auch in <small>rechnet dort als Übungsleiter ab</small></span>
+                <div class="tsvp-person-weitere">
+                    <span><span data-weitere-titel><?php echo ($p->rolle ?? $vor_rolle) === 'vorstand' ? 'Übungsleiter in' : 'Übungsleiter auch in'; ?></span> <small>rechnet dort als Übungsleiter ab</small></span>
                     <div class="tsvp-person-weitere__liste">
                         <?php foreach (tsvp_abteilungen() as $aid => $aname) : ?>
                             <label class="tsvp-check"><input type="checkbox" name="abteilungen_weitere[]" value="<?php echo (int) $aid; ?>"<?php checked(in_array((int) $aid, $weitere_abt, true)); ?>> <?php echo esc_html($aname); ?></label>
@@ -2114,7 +2117,7 @@ function tsvp_view_person_form($u, $id)
             return $o;
         };
         $mehr_abt = $p && function_exists('tsvp_person_abteilungen') && count(tsvp_person_abteilungen($p)) > 1; ?>
-        <div class="tsvp-lizenzen<?php echo $mehr_abt ? ' is-mehrabt' : ''; ?>" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>"<?php echo tsvp_is_vorstand($u) ? ' data-nicht-vorstand' : ''; ?><?php echo tsvp_is_vorstand($u) && ($p->rolle ?? $vor_rolle) === 'vorstand' ? ' hidden' : ''; ?>>
+        <div class="tsvp-lizenzen<?php echo $mehr_abt ? ' is-mehrabt' : ''; ?>" data-weitere-lizenzen data-person-id="<?php echo (int) ($p->id ?? 0); ?>"<?php echo tsvp_is_vorstand($u) ? ' data-nicht-vorstand' : ''; ?><?php echo tsvp_is_vorstand($u) && ($p->rolle ?? $vor_rolle) === 'vorstand' && !json_decode((string) ($p->abteilungen_weitere ?? ''), true) ? ' hidden' : ''; ?>>
             <div class="tsvp-lizenzen__titel"><strong>Lizenzen / Qualifikationen</strong>
                 <small class="tsvp-muted">Die erste Zeile bestimmt den normalen Stundensatz. Hat jemand weitere Lizenzen, wird bei der Abrechnung pro Trainingstag gewählt.</small>
                 <small class="tsvp-muted tsvp-lizenzen__abthinweis">Rechnet die Person in mehreren Abteilungen ab: bei „Für Abteilung“ festlegen, wo die Lizenz gilt. In der Abrechnung werden dann nur die Lizenzen der gewählten Abteilung angeboten.</small></div>

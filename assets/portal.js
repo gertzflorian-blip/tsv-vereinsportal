@@ -886,15 +886,19 @@
         var box = form && form.querySelector('[data-weitere-lizenzen]');
         if (!box) return;
         var haupt = form.querySelector('select[name="abteilung_id"]');
-        var mehr = Array.prototype.some.call(form.querySelectorAll('input[name="abteilungen_weitere[]"]'), function (c) {
-            return c.checked && (!haupt || c.value !== haupt.value);
-        });
+        var hv = haupt && haupt.value !== '0' ? haupt.value : '';
+        var n = Array.prototype.filter.call(form.querySelectorAll('input[name="abteilungen_weitere[]"]'), function (c) {
+            return c.checked && c.value !== hv;
+        }).length + (hv ? 1 : 0);
+        var mehr = n > 1;   // erst ab zwei Abteilungen (z. B. Vorstand mit nur einer Abteilung: keine Spalte nötig)
         if (form.querySelector('input[name="abteilungen_weitere[]"]')) box.classList.toggle('is-mehrabt', mehr);
     }
     root.querySelectorAll('form.tsvp-form--person').forEach(toggleMehrAbt);
     root.addEventListener('change', function (e) {
         if (e.target.matches && (e.target.matches('input[name="abteilungen_weitere[]"]') || e.target.matches('select[name="abteilung_id"]'))) {
             toggleMehrAbt(e.target.closest('form'));
+            var rs = e.target.closest('form').querySelector('[data-rolle]');
+            if (rs) toggleFunktion(rs);
         }
     });
     // Abrechnung: Abteilung wechseln (nur bei Übungsleitern in mehreren Abteilungen) – Seite mit deren Gruppen laden
@@ -909,7 +913,11 @@
         var feld = sel.closest('form').querySelector('[data-nur-vorstand]');
         if (feld) feld.hidden = sel.value !== 'vorstand';
         // Lizenzen / Qualifikationen braucht der Vorstand nicht
-        sel.closest('form').querySelectorAll('[data-nicht-vorstand]').forEach(function (liz) { liz.hidden = sel.value === 'vorstand'; });
+        var form = sel.closest('form');
+        var alsUl = Array.prototype.some.call(form.querySelectorAll('input[name="abteilungen_weitere[]"]'), function (c) { return c.checked; });
+        form.querySelectorAll('[data-nicht-vorstand]').forEach(function (liz) { liz.hidden = sel.value === 'vorstand' && !alsUl; });
+        var wt = form.querySelector('[data-weitere-titel]');
+        if (wt) wt.textContent = sel.value === 'vorstand' ? 'Übungsleiter in' : 'Übungsleiter auch in';
         // Abteilung: beim Vorstand heißt „keine“ = „Vorstand“
         var ohne = sel.closest('form').querySelector('select[name="abteilung_id"] option[value="0"]');
         if (ohne) ohne.textContent = sel.value === 'vorstand' ? 'Vorstand' : '– keine –';

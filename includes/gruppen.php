@@ -98,6 +98,12 @@ function tsvp_person_abteilungen($p)
     return $out;
 }
 
+/** Vorstandsmitglied, das in mindestens einer Abteilung als Übungsleiter eingetragen ist (rechnet dort normal ab). */
+function tsvp_vorstand_als_ul($p)
+{
+    return ($p->rolle ?? '') === 'vorstand' && !empty(tsvp_person_abteilungen($p));
+}
+
 /** Rechnet die Person (zusätzlich) als Übungsleiter in dieser Abteilung ab? */
 function tsvp_person_auch_in($p, $abteilung)
 {

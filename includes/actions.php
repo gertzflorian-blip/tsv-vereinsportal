@@ -255,11 +255,20 @@ function tsvp_action_abrechnung_speichern($u)
 
     // Minijobber: eigener (individueller) Stundensatz. Vorstand rechnet nur als Minijobber ab.
     $mini = !empty($u->minijob);
-    if (!$mini && tsvp_is_vorstand($u)) {
+    $vorstand_ul = !$mini && tsvp_is_vorstand($u) && function_exists('tsvp_vorstand_als_ul') && tsvp_vorstand_als_ul($u);
+    if (!$mini && tsvp_is_vorstand($u) && !$vorstand_ul) {
         tsvp_redirect($zurueck + ['tsvp_msg' => 'nur_minijob']);
     }
     $abteilung = (int) $u->abteilung_id;
-    if (!$abteilung) {
+    if (!$abteilung && $vorstand_ul) {
+        // Vorstand als Übungsleiter: nur in den eingetragenen Abteilungen
+        $abts_v = tsvp_person_abteilungen($u);
+        $wahl = absint(tsvp_post('abteilung_id', 0));
+        $abteilung = in_array($wahl, $abts_v, true) ? $wahl : (int) $abts_v[0];
+        if (count($abts_v) > 1) {
+            $zurueck['abt'] = $abteilung;
+        }
+    } elseif (!$abteilung) {
         $abteilung = absint(tsvp_post('abteilung_id', 0));
         if ($abteilung && !isset(tsvp_abteilungen()[$abteilung])) {
             $abteilung = 0;
