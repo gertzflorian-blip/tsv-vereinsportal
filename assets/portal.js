@@ -1383,3 +1383,10 @@ document.addEventListener('change', function (e) {
     var f = e.target.closest('form'), pf = f && f.querySelector('[data-backup-pwfeld]');
     if (pf) pf.hidden = e.target.value !== 'mail';
 });
+
+/* Startseite: Altersstruktur nach Abteilung umschalten */
+document.addEventListener('change', function (e) {
+    if (!e.target.matches || !e.target.matches('[data-mst-alter-wahl]')) return;
+    var box = e.target.closest('[data-mst-alter]');
+    box.querySelectorAll('[data-mst-alter-teil]').forEach(function (t) { t.hidden = t.getAttribute('data-mst-alter-teil') !== e.target.value; });
+});

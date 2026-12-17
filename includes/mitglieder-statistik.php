@@ -29,6 +29,7 @@ function tsvp_mst_berechnen($zeilen, $c)
         'stand' => current_time('mysql'), 'gesamt' => 0, 'kuendigungen' => 0, 'neu_jahr' => 0,
         'alter_summe' => 0, 'alter_n' => 0, 'eintritte' => [], 'austritte' => [], 'alter' => [],
         'abteilungen' => [], 'kuend_abt' => [], 'eintritt_spalte' => $c['erstellt'] !== null,
+        'alter_abt' => [], 'alter_abt_summe' => [], 'alter_abt_n' => [],
     ];
     foreach (tsvp_mst_altersgruppen() as $l) {
         $s['alter'][$l] = 0;
@@ -58,6 +59,15 @@ function tsvp_mst_berechnen($zeilen, $c)
             foreach (tsvp_mst_altersgruppen() as $bis => $l) {
                 if ($alter <= $bis) {
                     $s['alter'][$l]++;
+                    // dieselbe Altersgruppe je Abteilung (für die Auswahl „Altersstruktur nach Abteilung“)
+                    foreach (array_unique($abts) as $a) {
+                        if (!isset($s['alter_abt'][$a])) {
+                            $s['alter_abt'][$a] = array_fill_keys(array_values(tsvp_mst_altersgruppen()), 0);
+                        }
+                        $s['alter_abt'][$a][$l]++;
+                        $s['alter_abt_summe'][$a] = ($s['alter_abt_summe'][$a] ?? 0) + $alter;
+                        $s['alter_abt_n'][$a] = ($s['alter_abt_n'][$a] ?? 0) + 1;
+                    }
                     break;
                 }
             }
@@ -138,6 +148,16 @@ function tsvp_mitglieder_statistik_start($u)
         return;
     }
     $s = get_option('tsvp_mitglieder_statistik');
+    if ($s && !empty($s['gesamt']) && !isset($s['alter_abt'])) {
+        // Stand von vor diesem Update: Altersstruktur je Abteilung einmalig aus der gespeicherten Liste ergänzen
+        $t = tsvp_mst_aus_tabelle(false);
+        if ($t && isset($t['alter_abt'])) {
+            foreach (['alter_abt', 'alter_abt_summe', 'alter_abt_n'] as $k) {
+                $s[$k] = $t[$k];
+            }
+            update_option('tsvp_mitglieder_statistik', $s, false);
+        }
+    }
     if (!$s || empty($s['gesamt'])) {
         // Liste wurde vor diesem Update hochgeladen: einmalig aus der gespeicherten Liste rechnen (ohne Eintritte)
         $s = tsvp_mst_aus_tabelle();
@@ -186,9 +206,19 @@ function tsvp_mitglieder_statistik_start($u)
             <?php endif; ?>
 
             <div class="tsvp-mst__raster" data-klapp-teil>
-                <div class="tsvp-aufst__sport">
-                    <h4>Altersstruktur</h4>
-                    <?php tsvp_mst_zeilen($s['alter'], '#257de0', 10); ?>
+                <div class="tsvp-aufst__sport tsvp-mst__alter" data-mst-alter>
+                    <div class="tsvp-mst__alterkopf"><h4>Altersstruktur</h4>
+                        <?php if (!empty($s['alter_abt'])) : $abt_l = $s['alter_abt']; uksort($abt_l, function ($a, $b) { return $a === 'Ohne Abteilung' ? 1 : ($b === 'Ohne Abteilung' ? -1 : strcoll($a, $b)); }); ?>
+                            <select data-mst-alter-wahl aria-label="Abteilung für die Altersstruktur">
+                                <option value="">Alle Abteilungen</option>
+                                <?php $i = 0; foreach ($abt_l as $a => $x) : $i++; ?><option value="a<?php echo $i; ?>"><?php echo esc_html($a); ?></option><?php endforeach; ?>
+                            </select>
+                        <?php endif; ?></div>
+                    <div data-mst-alter-teil=""><?php tsvp_mst_zeilen($s['alter'], '#257de0', 10); tsvp_mst_alter_fazit($s['alter'], $s['alter_n'] ? $s['alter_summe'] / $s['alter_n'] : 0); ?></div>
+                    <?php if (!empty($abt_l)) : $i = 0; foreach ($abt_l as $a => $x) : $i++;
+                        $n = (int) ($s['alter_abt_n'][$a] ?? 0); ?>
+                        <div data-mst-alter-teil="a<?php echo $i; ?>" hidden><?php tsvp_mst_zeilen($x, '#257de0', 10); tsvp_mst_alter_fazit($x, $n ? $s['alter_abt_summe'][$a] / $n : 0); ?></div>
+                    <?php endforeach; endif; ?>
                 </div>
                 <div class="tsvp-aufst__sport">
                     <h4>Nach Abteilung <small>(Mehrfachmitgliedschaften zählen je Abteilung)</small></h4>
@@ -242,8 +272,28 @@ function tsvp_mitglieder_statistik_start($u)
     <?php
 }
 
+/** Kurzfazit unter der Altersstruktur: Durchschnittsalter und Anteil jung / mittel / älter. */
+function tsvp_mst_alter_fazit($gruppen, $schnitt)
+{
+    $n = array_sum($gruppen);
+    if (!$n) {
+        return;
+    }
+    $jung = ($gruppen['0–6'] ?? 0) + ($gruppen['7–13'] ?? 0) + ($gruppen['14–17'] ?? 0);
+    $alt  = $gruppen['61+'] ?? 0;
+    $mitte = $n - $jung - $alt;
+    $p = function ($x) use ($n) { return round($x / $n * 100); };
+    $teile = ['unter 18' => $p($jung), '18–60' => $p($mitte), '61+' => $p($alt)];
+    $max = array_search(max($teile), $teile, true);
+    $text = ['unter 18' => 'überwiegend Kinder und Jugendliche', '18–60' => 'überwiegend Erwachsene zwischen 18 und 60', '61+' => 'überwiegend Ältere ab 61'][$max];
+    ?>
+    <p class="tsvp-mst__fazit"><strong>Ø <?php echo esc_html(number_format_i18n($schnitt, 1)); ?> Jahre</strong> · <?php echo esc_html($text); ?>
+        <span class="tsvp-mst__anteile"><?php foreach ($teile as $l => $v) : ?><span><?php echo esc_html($l); ?>: <strong><?php echo (int) $v; ?> %</strong></span><?php endforeach; ?></span></p>
+    <?php
+}
+
 /** Fallback: Zahlen aus der gespeicherten Mitgliederliste (ohne „Erstellt am“) berechnen und speichern. */
-function tsvp_mst_aus_tabelle()
+function tsvp_mst_aus_tabelle($speichern = true)
 {
     global $wpdb;
     $rows = $wpdb->get_results('SELECT nachname, vorname, geburtstag, abteilung, mitglied_bis FROM ' . tsvp_t('mitglieder'), ARRAY_N);
@@ -255,7 +305,9 @@ function tsvp_mst_aus_tabelle()
     if ($stand) {
         $s['stand'] = $stand['am'];
     }
-    tsvp_mst_speichern($s);
+    if ($speichern) {
+        tsvp_mst_speichern($s);
+    }
     return $s;
 }
 

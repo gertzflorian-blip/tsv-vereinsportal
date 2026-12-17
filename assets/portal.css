@@ -2171,3 +2171,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-sec { break-after: avoid; page-break-after: avoid; }
     .tsvp-sigs .tsvp-sigbild__vorstand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Altersstruktur mit Auswahl der Abteilung */
+.tsvp .tsvp-mst__alterkopf { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.tsvp .tsvp-mst__alterkopf h4 { margin: 0; }
+.tsvp .tsvp-mst__alterkopf select { width: auto; max-width: 60%; padding: .3rem 1.8rem .3rem .6rem; font-size: .85rem; }
+.tsvp .tsvp-mst__fazit { margin: .6rem 0 0; font-size: .85rem; color: #3b4656; }
+.tsvp .tsvp-mst__anteile { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .25rem; color: var(--tsvp-muted); }
