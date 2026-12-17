@@ -1133,7 +1133,7 @@ function tsvp_view_abrechnung_detail($u, $id)
             <div class="tsvp-note"><strong>Bemerkung</strong><p><?php echo nl2br(esc_html($row->bemerkung)); ?></p></div>
         <?php endif; ?>
         <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html($labels[$row->status] ?? ''); ?><?php echo $bearb ? ' von ' . esc_html($bearb->name) . ' am ' . esc_html(tsvp_datum_utc($row->bearbeitet_am)) : ''; ?></strong>
+            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <?php if (!empty($row->unterschrift)) : $frei = !empty($row->freigabe_von) ? tsvp_get_benutzer($row->freigabe_von) : null; ?>
@@ -1403,7 +1403,7 @@ function tsvp_view_antrag_detail($u, $id)
             <div class="tsvp-note"><strong>Beschreibung</strong><p><?php echo nl2br(esc_html($row->beschreibung)); ?></p></div>
         <?php endif; ?>
         <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html($labels[$row->status] ?? ''); ?><?php echo $bearb ? ' von ' . esc_html($bearb->name) . ' am ' . esc_html(tsvp_datum_utc($row->bearbeitet_am)) : ''; ?></strong>
+            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <?php if (!empty($row->unterschrift)) :

@@ -358,6 +358,19 @@ function tsvp_sig_oder_vorstand($u)
     return tsvp_sig_aus_post();
 }
 
+/** Text der Status-Zeile, z. B. „Freigegeben durch den Vorstand (Name) am … – ohne Unterschrift, elektronisch im Vereinsportal“. */
+function tsvp_status_text($label, $row, $bearb)
+{
+    if (!$bearb) {
+        return $label;
+    }
+    $am = tsvp_datum_utc($row->bearbeitet_am);
+    if (($row->unterschrift_freigabe ?? '') === TSVP_SIG_VORSTAND && in_array($row->status, ['freigegeben', 'genehmigt'], true)) {
+        return $label . ' durch den Vorstand (' . $bearb->name . ') am ' . $am . ' – ohne Unterschrift, elektronisch im Vereinsportal';
+    }
+    return $label . ' von ' . $bearb->name . ' am ' . $am;
+}
+
 /** Zeigt eine gespeicherte Unterschrift an. */
 function tsvp_sig_anzeige($sig, $label, $unter = '')
 {
@@ -795,7 +808,7 @@ function tsvp_view_kurs_detail($u, $id)
             <div class="tsvp-note"><strong>Bemerkung</strong><p><?php echo nl2br(esc_html($row->bemerkung)); ?></p></div>
         <?php endif; ?>
         <?php if ($row->kommentar !== '' || $bearb) : ?>
-            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html($labels[$row->status] ?? ''); ?><?php echo $bearb ? ' von ' . esc_html($bearb->name) . ' am ' . esc_html(tsvp_datum_utc($row->bearbeitet_am)) : ''; ?></strong>
+            <div class="tsvp-note tsvp-note--status"><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong>
                 <?php if ($row->kommentar !== '') : ?><p><?php echo nl2br(esc_html($row->kommentar)); ?></p><?php endif; ?></div>
         <?php endif; ?>
         <h3 class="tsvp-sec">Unterschriften</h3>
