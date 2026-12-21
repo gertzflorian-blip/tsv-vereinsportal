@@ -2249,3 +2249,5 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-jubi__aktionen .tsvp-jubi__briefform .tsvp-btn { flex: 1; width: auto; }
 }
 .tsvp .tsvp-jubi__briefform select, .tsvp .tsvp-jubi__briefform .tsvp-btn { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; margin: 0; }
+.tsvp .tsvp-jubi__briefform select { width: 104px; flex: 0 0 104px; padding-left: .6rem; padding-right: 1.8rem; font-size: .9rem; text-overflow: clip; }
+@media (min-width: 641px) { .tsvp .tsvp-jubi__tab td:nth-child(2) { white-space: nowrap; } }

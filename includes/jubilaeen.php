@@ -434,7 +434,7 @@ function tsvp_jubi_box($u)
 /** Anrede-Wahl für den Brief. */
 function tsvp_jubi_anreden()
 {
-    return ['hallo' => 'Hallo …', 'liebe' => 'Liebe …', 'lieber' => 'Lieber …'];
+    return ['hallo' => 'Hallo', 'liebe' => 'Liebe', 'lieber' => 'Lieber'];
 }
 
 /** Brieftext zu einem Anlass. */
