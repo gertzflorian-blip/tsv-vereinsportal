@@ -936,8 +936,6 @@ function tsvp_view_bescheinigungen($u)
     </details>
     <?php endif; ?>
 
-    <?php if (function_exists('tsvp_abtl_box')) { tsvp_abtl_box($u); } ?>
-
     <details class="tsvp-card tsvp-besch__einst" id="tsvp-besch-einst"<?php echo !$bereit ? ' open' : ''; ?>>
         <summary><strong>Einstellungen</strong></summary>
         <div class="tsvp-besch__einstgrid">

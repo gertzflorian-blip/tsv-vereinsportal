@@ -251,7 +251,7 @@ function tsvp_abtl_dateiname($name, $art = 'aktiv')
 function tsvp_action_abtl_listen($u)
 {
     $art = tsvp_abtl_art(tsvp_post('art'));
-    $zurueck = ['bereich' => 'bescheinigungen', 'listen' => 1, 'art' => $art];
+    $zurueck = ['bereich' => 'bestandsdaten', 'art' => $art];
     if (!tsvp_darf_bescheinigungen($u) || !get_option('tsvp_mitglieder_stand')) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
@@ -326,7 +326,7 @@ function tsvp_action_abtl_listen($u)
     tsvp_redirect($zurueck + ['tsvp_msg' => $fehler ? 'abtl_fehler' : 'abtl_gesendet', 'n' => $n]);
 }
 
-/** Bereich in den Bescheinigungen. */
+/** Mitgliederlisten im Reiter „Bestandsdaten“. */
 function tsvp_abtl_box($u)
 {
     $stand = get_option('tsvp_mitglieder_stand');
@@ -338,12 +338,12 @@ function tsvp_abtl_box($u)
     $gesendet = (array) get_option('tsvp_abtl_gesendet', []);
     $gkey = $art === 'gekuendigt' ? 'g' : '';
     ?>
-    <details class="tsvp-card tsvp-abtl"<?php echo isset($_GET['listen']) ? ' open' : ''; ?>>
-        <summary><strong>Mitgliederlisten für die Abteilungen</strong></summary>
+    <section class="tsvp-card tsvp-abtl">
+        <h3>Mitgliederlisten für die Abteilungen</h3>
         <p class="tsvp-small tsvp-muted">Aus der Mitgliederliste vom <?php echo esc_html(wp_date('d.m.Y', strtotime($stand['am']))); ?>, aufgeteilt nach „Ebene 1“. Wer in mehreren Abteilungen ist, steht in jeder Liste. Jede Abteilungsleitung bekommt nur die Liste ihrer Abteilung als PDF, sortiert nach Vorname. Mitglieder ohne Abteilung stehen am Ende jeder Liste zur Klärung<?php echo $daten['ohne'] ? ' (zurzeit ' . (int) count($daten['ohne']) . ')' : ''; ?>.</p>
         <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-abtl__art">
             <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
-            <input type="hidden" name="bereich" value="bescheinigungen"><input type="hidden" name="listen" value="1">
+            <input type="hidden" name="bereich" value="bestandsdaten">
             <label>Welche Mitglieder?<select name="art" onchange="this.form.submit()">
                 <?php foreach (tsvp_abtl_arten() as $k => $a) : ?><option value="<?php echo esc_attr($k); ?>"<?php selected($art, $k); ?>><?php echo esc_html($a['label']); ?></option><?php endforeach; ?>
             </select></label>
@@ -414,6 +414,24 @@ function tsvp_abtl_box($u)
         <div class="tsvp-actions">
             <button class="tsvp-btn tsvp-btn--primary" form="tsvp-abtl-senden" data-abtl-senden data-confirm="<?php echo esc_attr(($art === 'gekuendigt' ? 'Listen der gekündigten Mitglieder' : 'Listen der aktiven Mitglieder') . ' jetzt an die Abteilungsleitungen der ausgewählten Abteilungen schicken?'); ?>">An Abteilungsleitungen senden</button>
         </div>
-    </details>
+    </section>
     <?php
+}
+
+/** Reiter „Bestandsdaten“: Mitgliederlisten aus der hochgeladenen MeinVerein-Liste. */
+function tsvp_view_bestandsdaten($u)
+{
+    if (!tsvp_darf_bescheinigungen($u)) {
+        tsvp_empty('Kein Zugriff', 'Die Bestandsdaten sieht nur der Vorstand.');
+        return;
+    }
+    $stand = get_option('tsvp_mitglieder_stand');
+    ?>
+    <div class="tsvp-pagehead"><div><h2>Bestandsdaten</h2>
+        <p class="tsvp-muted"><?php echo $stand ? (int) $stand['anzahl'] . ' Mitglieder · Stand ' . esc_html(wp_date('d.m.Y', strtotime($stand['am']))) : 'Noch keine Mitgliederliste hochgeladen'; ?></p></div></div>
+    <?php if (!$stand) : ?>
+        <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Bitte zuerst unter <a href="<?php echo esc_url(tsvp_link(['bereich' => 'bescheinigungen'])); ?>#tsvp-besch-einst">Bescheinigungen → Einstellungen</a> die aktuelle Mitgliederliste aus MeinVerein hochladen.</p></div>
+    <?php else :
+        tsvp_abtl_box($u);
+    endif;
 }
