@@ -255,6 +255,9 @@ function tsvp_action_abtl_listen($u)
     if (!tsvp_darf_bescheinigungen($u) || !get_option('tsvp_mitglieder_stand')) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
+    if (in_array(tsvp_post('was'), ['jubi_pdf', 'jubi_senden'], true)) {
+        tsvp_jubi_aktion($u);
+    }
     if (tsvp_post('was') === 'zuordnung') {
         $z = (array) get_option('tsvp_abtl_zuordnung', []);
         foreach ((array) ($_POST['zu'] ?? []) as $mv => $id) {
@@ -433,5 +436,6 @@ function tsvp_view_bestandsdaten($u)
         <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Bitte zuerst unter <a href="<?php echo esc_url(tsvp_link(['bereich' => 'bescheinigungen'])); ?>#tsvp-besch-einst">Bescheinigungen → Einstellungen</a> die aktuelle Mitgliederliste aus MeinVerein hochladen.</p></div>
     <?php else :
         tsvp_abtl_box($u);
+        tsvp_jubi_box($u);
     endif;
 }

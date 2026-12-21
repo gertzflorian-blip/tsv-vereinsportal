@@ -2207,3 +2207,34 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-badge--warn { background: #fff3cc; color: #8a6e00; font-size: .7rem; padding: .1rem .5rem; margin-left: .35rem; vertical-align: middle; }
 .tsvp .tsvp-note--warn { border-left: 4px solid #e0a800; background: #fffaeb; }
 .tsvp .tsvp-postabelle tr.tsvp-aus-q td { background: #fffaeb; }
+
+/* Bestandsdaten: Jubiläen & runde Geburtstage */
+.tsvp .tsvp-jubi__filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: .5rem 0 1rem; }
+.tsvp .tsvp-jubi__filter label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+.tsvp .tsvp-jubi__filter select { width: 100%; }
+@media (max-width: 640px) { .tsvp .tsvp-jubi__filter { grid-template-columns: 1fr; } }
+.tsvp .tsvp-jubi__tab tr.tsvp-jubi__monat td { background: var(--tsvp-bg, #f3f6fb); font-weight: 700; color: #1d3f7c; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+.tsvp .tsvp-jubi__tab td:first-child { white-space: nowrap; }
+.tsvp .tsvp-jubi__anlass { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.tsvp .tsvp-jubi__anlass--jub { background: #e3eefc; color: #1d4f91; }
+.tsvp .tsvp-jubi__anlass--geb { background: #fff3cc; color: #8a5a00; }
+.tsvp .tsvp-jubi__aktionen { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.tsvp .tsvp-jubi__aktionen form { margin: 0; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-jubi__tab thead { display: none; }
+    .tsvp .tsvp-jubi__tab, .tsvp .tsvp-jubi__tab tbody, .tsvp .tsvp-jubi__tab tfoot { display: block; width: 100%; }
+    .tsvp .tsvp-jubi__tab tr { display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; padding: .55rem .75rem; border-bottom: 1px solid #e3e8f0; }
+    .tsvp .tsvp-jubi__tab td { display: block; padding: 0; border: 0; background: none; }
+    .tsvp .tsvp-jubi__tab td::before { content: none !important; }
+    .tsvp .tsvp-jubi__tab td:nth-child(1) { font-weight: 600; }
+    .tsvp .tsvp-jubi__tab td:nth-child(3) { text-align: right; }
+    .tsvp .tsvp-jubi__tab td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    .tsvp .tsvp-jubi__tab td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; font-size: .82rem; color: var(--tsvp-muted, #64748b); }
+    .tsvp .tsvp-jubi__tab tr.tsvp-jubi__monat { display: block; padding: 0; }
+    .tsvp .tsvp-jubi__tab tr.tsvp-jubi__monat td, .tsvp .tsvp-jubi__tab tfoot td { display: block; padding: .45rem .75rem; text-align: left; }
+    .tsvp .tsvp-jubi__tab tfoot tr { display: block; padding: 0; border: 0; }
+    .tsvp .tsvp-jubi__tab tfoot td { white-space: normal; }
+    .tsvp .tsvp-jubi__tab tfoot td .tsvp-muted { display: block; }
+    .tsvp .tsvp-jubi__aktionen .tsvp-btn { width: 100%; }
+    .tsvp .tsvp-jubi__aktionen form { width: 100%; }
+}

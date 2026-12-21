@@ -61,6 +61,8 @@ function tsvp_notice()
         'abr_sammel'           => ['ok', 'Die ausgewählten Einträge sind als erledigt markiert.'],
         'abr_sammel_keine'     => ['error', 'Keiner der ausgewählten Einträge war freigegeben – nur freigegebene lassen sich als ausgezahlt bzw. verbucht markieren.'],
         'abtl_fehler'          => ['error', 'Nicht alle Listen konnten verschickt werden – siehe Verwaltung → Versendete E-Mails.'],
+        'jubi_gesendet'        => ['ok', 'Jubiläumslisten an die Abteilungsleitungen verschickt.'],
+        'jubi_keine'           => ['error', 'Keine Abteilung mit Abteilungsleitung und Anlässen – nichts verschickt.'],
         'abtl_leer'            => ['error', 'Für diese Abteilung stehen keine Mitglieder in der Liste.'],
         'besch_import_datei'   => ['err', 'Bitte den Excel-Export (.xlsx) aus MeinVerein auswählen.'],
         'besch_import_leer'    => ['err', 'In der Datei wurden keine Mitglieder gefunden.'],
