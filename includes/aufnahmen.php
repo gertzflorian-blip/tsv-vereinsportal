@@ -1099,6 +1099,10 @@ function tsvp_view_aufnahme_detail($u, $id)
         tsvp_empty('Nicht gefunden', 'Diesen Antrag gibt es nicht oder du darfst ihn nicht sehen.');
         return;
     }
+    if (!empty($_GET['bearbeiten']) && tsvp_aufnahme_darf_bearbeiten($u)) {
+        tsvp_aufnahme_bearbeiten_form($u, $e);
+        return;
+    }
     $vorstand = tsvp_is_vorstand($u);
     $d  = (array) ($e['daten'] ?? []);
     $p  = (array) ($d['person'] ?? []);
@@ -1118,7 +1122,8 @@ function tsvp_view_aufnahme_detail($u, $id)
         <div><h2><?php echo esc_html($e['name'] ?? 'Aufnahmeantrag'); ?></h2>
             <p class="tsvp-muted">Aufnahmeantrag · <?php echo esc_html(implode(', ', (array) ($e['sportarten'] ?? []))); ?> · eingegangen am <?php echo esc_html(tsvp_aufnahme_zeit($e['eingegangen'] ?? '')); ?> Uhr</p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_aufnahme_status_badges($u, $e); ?>
-            <?php if ($hat('antrag.pdf')) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $datei('pdf'); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?></div>
+            <?php if ($hat('antrag.pdf')) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo $datei('pdf'); ?>" target="_blank" rel="noopener">PDF öffnen</a><?php endif; ?>
+            <?php if (tsvp_aufnahme_darf_bearbeiten($u)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" href="<?php echo esc_url(tsvp_link(['bereich' => 'aufnahmen', 'aid' => $e['id'], 'bearbeiten' => 1])); ?>">✎ Bearbeiten</a><?php endif; ?></div>
     </div>
 
     <?php $komplett = !$noetig || ($e['freigegeben'] ?? null) === true || !tsvp_aufnahme_offen($e); ?>
@@ -1140,6 +1145,7 @@ function tsvp_view_aufnahme_detail($u, $id)
     </div>
 
     <div class="tsvp-card">
+        <?php tsvp_aufnahme_bearbeitet_liste($e); ?>
         <h3 class="tsvp-sec">Persönliche Daten</h3>
         <dl class="tsvp-meta tsvp-meta--auf">
             <?php

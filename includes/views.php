@@ -135,6 +135,8 @@ function tsvp_notice()
         'doppelt'           => ['err', 'Für mindestens einen dieser Monate hast du bereits eine Abrechnung eingereicht.'],
         'kommentar'         => ['err', 'Bitte gib bei einer Ablehnung eine kurze Begründung an.'],
         'upload'            => ['err', 'Die Datei konnte nicht hochgeladen werden. Erlaubt sind PDF, Bilder und Office-Dateien bis 20 MB.'],
+        'aufnahme_korrigiert'   => ['ok', 'Änderungen gespeichert. Sie sind im Antrag vermerkt.'],
+        'aufnahme_unveraendert' => ['info', 'Es wurde nichts geändert.'],
         'iban'              => ['err', 'Die IBAN ist nicht gültig. Bitte prüfe sie noch einmal.'],
         'email'             => ['err', 'Bitte gib eine gültige E-Mail-Adresse an.'],
         'email_vergeben'    => ['err', 'Diese E-Mail-Adresse hat bereits einen Zugang.'],

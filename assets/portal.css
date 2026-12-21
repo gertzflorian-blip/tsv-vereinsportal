@@ -2253,3 +2253,19 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-jubi__zusatz { display: block; font-size: .82rem; color: var(--tsvp-muted, #64748b); }
 .tsvp .tsvp-jubi__tab td:nth-child(3) { white-space: nowrap; }
 .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief { width: 1%; }
+
+/* Aufnahmeantrag bearbeiten */
+.tsvp .tsvp-aufedit__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem 1rem; }
+.tsvp .tsvp-aufedit__grid .tsvp-field { display: grid; gap: .3rem; margin: 0; }
+.tsvp .tsvp-aufedit__grid .tsvp-field > span { font-weight: 600; font-size: .88rem; }
+.tsvp .tsvp-aufedit__grid .tsvp-field.is-breit { grid-column: span 2; }
+.tsvp .tsvp-aufedit__grid input { width: 100%; box-sizing: border-box; }
+.tsvp .tsvp-aufedit__aktionen { justify-content: flex-end; margin-top: 1.2rem; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-aufedit__grid { grid-template-columns: 1fr; }
+    .tsvp .tsvp-aufedit__grid .tsvp-field.is-breit { grid-column: auto; }
+}
+.tsvp .tsvp-aufedit__log { margin: 0 0 1rem; padding: .6rem .9rem; border-radius: 10px; background: #fffaeb; border: 1px solid #f3e2a9; font-size: .9rem; }
+.tsvp .tsvp-aufedit__log summary { cursor: pointer; font-weight: 600; }
+.tsvp .tsvp-aufedit__log ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+.tsvp .tsvp-aufedit__log li { margin-bottom: .4rem; }
