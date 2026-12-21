@@ -40,7 +40,7 @@ function tsvp_jubi_tag($jahr, $datum)
  * Liefert ['abt' => [id => ['name', 'al', 'anlaesse' => [...]]], 'alle' => [...], 'ohne_eintritt' => n, 'ohne_abt' => [...]].
  * Ein Anlass: ['datum', 'm' (Mitglied), 'art' (jub|geb), 'zahl', 'abteilungen' (Namen)].
  */
-function tsvp_jubi_daten($jahr, $was = 'beide')
+function tsvp_jubi_daten_jahr($jahr, $was = 'beide')
 {
     $aktiv = tsvp_abtl_daten('aktiv');
     $gek   = tsvp_abtl_daten('gekuendigt');
@@ -123,6 +123,43 @@ function tsvp_jubi_daten($jahr, $was = 'beide')
     return ['abt' => $abt, 'alle' => $alle, 'ohne_abt' => $ohne_abt, 'ohne_eintritt' => $ohne_eintritt, 'mitglieder' => count($mitglieder)];
 }
 
+/** Zeitraum aus der Auswahl: 'heute' (nächste 12 Monate ab heute, Standard) oder ein ganzes Jahr (dieses/nächstes). */
+function tsvp_jubi_zeitraum($v)
+{
+    $heute = (int) wp_date('Y', time());
+    $v = is_string($v) ? trim($v) : $v;
+    if ((string) $v === (string) $heute || (string) $v === (string) ($heute + 1)) {
+        return (int) $v;
+    }
+    return 'heute';
+}
+
+function tsvp_jubi_zeitraum_text($z)
+{
+    return $z === 'heute' ? 'ab ' . wp_date('d.m.Y', time()) : (string) $z;
+}
+
+/** Anlässe im Zeitraum (siehe tsvp_jubi_daten_jahr). */
+function tsvp_jubi_daten($z, $was = 'beide')
+{
+    if ($z !== 'heute') {
+        return tsvp_jubi_daten_jahr((int) $z, $was);
+    }
+    $von = wp_date('Y-m-d', time());
+    $bis = wp_date('Y-m-d', strtotime('+1 year -1 day', time()));
+    $j = (int) substr($von, 0, 4);
+    $a = tsvp_jubi_daten_jahr($j, $was);
+    $b = tsvp_jubi_daten_jahr($j + 1, $was);
+    $im = function ($x) use ($von, $bis) { return $x['datum'] >= $von && $x['datum'] <= $bis; };
+    $d = $a;
+    $d['alle'] = array_values(array_filter(array_merge($a['alle'], $b['alle']), $im));
+    $d['ohne_abt'] = array_values(array_filter(array_merge($a['ohne_abt'], $b['ohne_abt']), $im));
+    foreach ($d['abt'] as $id => $x) {
+        $d['abt'][$id]['anlaesse'] = array_values(array_filter(array_merge($x['anlaesse'], $b['abt'][$id]['anlaesse'] ?? []), $im));
+    }
+    return $d;
+}
+
 function tsvp_jubi_anlass_text($x)
 {
     return $x['art'] === 'geb' ? $x['zahl'] . '. Geburtstag' : $x['zahl'] . ' Jahre im Verein';
@@ -141,6 +178,7 @@ function tsvp_jubi_was_text($was)
 
 function tsvp_jubi_dateiname($name, $jahr, $was)
 {
+    $jahr = $jahr === 'heute' ? 'ab_' . wp_date('Y-m-d', time()) : $jahr;
     $art = ['beide' => 'Jubilaeen_Geburtstage', 'jub' => 'Vereinsjubilaeen', 'geb' => 'Runde_Geburtstage'][$was];
     return sanitize_file_name($art . '_' . $jahr . '_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], $name)) . '.pdf');
 }
@@ -151,7 +189,8 @@ function tsvp_jubi_pdf($name, $anlaesse, $jahr, $was, $mit_abt = false)
     require_once TSVP_DIR . 'lib/fpdf/fpdf.php';
     $stand = get_option('tsvp_mitglieder_stand');
     $standtxt = wp_date('d.m.Y', $stand ? strtotime($stand['am']) : time());
-    $titel = tsvp_jubi_was_text($was) . ' ' . $jahr . ' · ' . $name;
+    $zt = tsvp_jubi_zeitraum_text($jahr);
+    $titel = tsvp_jubi_was_text($was) . ' ' . $zt . ' · ' . $name;
     $pdf = new class('P', 'mm', 'A4') extends FPDF {
         public $kopf = '';
         function Footer()
@@ -172,7 +211,7 @@ function tsvp_jubi_pdf($name, $anlaesse, $jahr, $was, $mit_abt = false)
     $pdf->Image(TSVP_DIR . 'assets/bescheinigung/logo.png', 178, 10, 19);
     $pdf->SetFont('Helvetica', 'B', 15);
     $pdf->SetTextColor(29, 63, 124);
-    $pdf->Cell(160, 8, tsvp_pdf_t(tsvp_jubi_was_text($was) . ' ' . $jahr), 0, 1);
+    $pdf->Cell(160, 8, tsvp_pdf_t(tsvp_jubi_was_text($was) . ' ' . $zt), 0, 1);
     $pdf->SetFont('Helvetica', '', 10.5);
     $pdf->SetTextColor(60, 60, 60);
     $pdf->Cell(160, 6, tsvp_pdf_t($name), 0, 1);
@@ -194,13 +233,13 @@ function tsvp_jubi_pdf($name, $anlaesse, $jahr, $was, $mit_abt = false)
     };
     if (!$anlaesse) {
         $pdf->SetFont('Helvetica', '', 10);
-        $pdf->Cell(0, 8, tsvp_pdf_t('Keine Anlässe in ' . $jahr . '.'), 0, 1);
+        $pdf->Cell(0, 8, tsvp_pdf_t('Keine Anlässe ' . ($jahr === 'heute' ? 'in den nächsten 12 Monaten' : 'in ' . $jahr) . '.'), 0, 1);
     }
     $monat = '';
     $monate = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     $i = 0;
     foreach ($anlaesse as $x) {
-        $mn = (int) substr($x['datum'], 5, 2);
+        $mn = substr($x['datum'], 0, 7);
         $kopf_noetig = $monat === '';
         if ($pdf->GetY() > ($monat !== $mn ? 255 : 268)) {
             $pdf->AddPage();
@@ -213,7 +252,7 @@ function tsvp_jubi_pdf($name, $anlaesse, $jahr, $was, $mit_abt = false)
             $pdf->SetFont('Helvetica', 'B', 9);
             $pdf->SetFillColor(222, 231, 245);
             $pdf->SetTextColor(29, 63, 124);
-            $pdf->Cell(array_sum(array_column($sp, 1)), 6, tsvp_pdf_t($monate[$mn]), 0, 1, 'L', true);
+            $pdf->Cell(array_sum(array_column($sp, 1)), 6, tsvp_pdf_t($monate[(int) substr($mn, 5, 2)] . ($jahr === 'heute' ? ' ' . substr($mn, 0, 4) : '')), 0, 1, 'L', true);
             $pdf->SetTextColor(0, 0, 0);
             $monat = $mn;
             $i = 0;
@@ -244,11 +283,7 @@ function tsvp_jubi_pdf($name, $anlaesse, $jahr, $was, $mit_abt = false)
 /** PDF herunterladen bzw. an die Abteilungsleitungen senden (über die Aktion abtl_listen). */
 function tsvp_jubi_aktion($u)
 {
-    $jahr = (int) tsvp_post('jahr');
-    $heute = (int) wp_date('Y', time());
-    if ($jahr < $heute || $jahr > $heute + 1) {
-        $jahr = $heute;
-    }
+    $jahr = tsvp_jubi_zeitraum(tsvp_post('jahr'));
     $was = tsvp_jubi_was(tsvp_post('jwas'));
     $zurueck = ['bereich' => 'bestandsdaten', 'jahr' => $jahr, 'jwas' => $was, 'jabt' => tsvp_post('jabt')];
     $d = tsvp_jubi_daten($jahr, $was);
@@ -268,7 +303,7 @@ function tsvp_jubi_aktion($u)
         }
         $name = count($briefe) === 1
             ? 'Glueckwunsch_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], trim($briefe[0][0]['m']->vorname . ' ' . $briefe[0][0]['m']->nachname))) . '.pdf'
-            : 'Glueckwunschbriefe_' . $jahr . '.pdf';
+            : 'Glueckwunschbriefe_' . ($jahr === 'heute' ? 'ab_' . wp_date('Y-m-d', time()) : $jahr) . '.pdf';
         tsvp_besch_senden(tsvp_jubi_brief_pdf($briefe), sanitize_file_name($name), 'application/pdf', false, true);
     }
     if (tsvp_post('was') === 'jubi_pdf') {
@@ -292,7 +327,7 @@ function tsvp_jubi_aktion($u)
     $gesendet = (array) get_option('tsvp_jubi_gesendet', []);
     $n = 0;
     $fehler = 0;
-    $titel = tsvp_jubi_was_text($was) . ' ' . $jahr;
+    $titel = tsvp_jubi_was_text($was) . ' ' . tsvp_jubi_zeitraum_text($jahr);
     foreach ($d['abt'] as $id => $a) {
         if (!$a['anlaesse'] || !$a['al']) {
             continue;
@@ -307,7 +342,7 @@ function tsvp_jubi_aktion($u)
                 'titel'    => $titel . ' – ' . $a['name'],
                 'name'     => strtok($al->name, ' '),
                 'text'     => [
-                    'anbei bekommst du die Liste der ' . ($was === 'geb' ? 'runden Geburtstage' : ($was === 'jub' ? 'Vereinsjubiläen' : 'Vereinsjubiläen und runden Geburtstage')) . ' ' . $jahr . ' in deiner Abteilung als PDF, nach Datum sortiert. So kannst du rechtzeitig gratulieren.',
+                    'anbei bekommst du die Liste der ' . ($was === 'geb' ? 'runden Geburtstage' : ($was === 'jub' ? 'Vereinsjubiläen' : 'Vereinsjubiläen und runden Geburtstage')) . ' ' . ($jahr === 'heute' ? 'der nächsten 12 Monate' : $jahr) . ' in deiner Abteilung als PDF, nach Datum sortiert. So kannst du rechtzeitig gratulieren.',
                     'Bitte behandle die Liste vertraulich und gib sie nicht weiter.',
                 ],
                 'fakten'   => ['Abteilung' => $a['name'], 'Anlässe' => (string) count($a['anlaesse']), 'Stand' => wp_date('d.m.Y', strtotime($stand['am'])), 'Rückfragen an' => $u->name],
@@ -333,10 +368,7 @@ function tsvp_jubi_aktion($u)
 function tsvp_jubi_box($u)
 {
     $heute = (int) wp_date('Y', time());
-    $jahr = (int) ($_GET['jahr'] ?? $heute);
-    if ($jahr < $heute || $jahr > $heute + 1) {
-        $jahr = $heute;
-    }
+    $jahr = tsvp_jubi_zeitraum(sanitize_text_field(wp_unslash($_GET['jahr'] ?? 'heute')));
     $was = tsvp_jubi_was(sanitize_key($_GET['jwas'] ?? ''));
     $d = tsvp_jubi_daten($jahr, $was);
     $jabt = sanitize_key($_GET['jabt'] ?? 'alle');
@@ -347,7 +379,7 @@ function tsvp_jubi_box($u)
     $monate = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     $felder = function ($extra = '') use ($jahr, $was, $jabt) {
         tsvp_form_fields('abtl_listen');
-        echo '<input type="hidden" name="jahr" value="' . (int) $jahr . '"><input type="hidden" name="jwas" value="' . esc_attr($was) . '"><input type="hidden" name="jabt" value="' . esc_attr($jabt) . '">' . $extra;
+        echo '<input type="hidden" name="jahr" value="' . esc_attr((string) $jahr) . '"><input type="hidden" name="jwas" value="' . esc_attr($was) . '"><input type="hidden" name="jabt" value="' . esc_attr($jabt) . '">' . $extra;
     };
     ?>
     <section class="tsvp-card tsvp-abtl tsvp-jubi" id="tsvp-jubi">
@@ -356,8 +388,9 @@ function tsvp_jubi_box($u)
         <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>#tsvp-jubi" class="tsvp-jubi__filter">
             <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
             <input type="hidden" name="bereich" value="bestandsdaten">
-            <label>Jahr<select name="jahr" onchange="this.form.submit()">
-                <?php foreach ([$heute, $heute + 1] as $j) : ?><option value="<?php echo (int) $j; ?>"<?php selected($jahr, $j); ?>><?php echo (int) $j; ?></option><?php endforeach; ?>
+            <label>Zeitraum<select name="jahr" onchange="this.form.submit()">
+                <option value="heute"<?php selected($jahr, 'heute'); ?>>Ab heute (12 Monate)</option>
+                <?php foreach ([$heute, $heute + 1] as $j) : ?><option value="<?php echo (int) $j; ?>"<?php selected($jahr, $j); ?>>Ganzes Jahr <?php echo (int) $j; ?></option><?php endforeach; ?>
             </select></label>
             <label>Abteilung<select name="jabt" onchange="this.form.submit()">
                 <option value="alle"<?php selected($eine, 0); ?>>Alle Abteilungen</option>
@@ -372,18 +405,18 @@ function tsvp_jubi_box($u)
             <div class="tsvp-notice tsvp-notice--warn"><?php echo $d['ohne_eintritt'] === $d['mitglieder'] ? 'In der Mitgliederliste fehlt das Eintrittsdatum – Vereinsjubiläen können nicht berechnet werden. Bitte die Liste aus MeinVerein mit der Spalte „Eintritt“ neu hochladen.' : ($d['ohne_eintritt'] === 1 ? 'Bei 1 Mitglied fehlt das Eintrittsdatum – sein Vereinsjubiläum fehlt in der Liste.' : 'Bei ' . (int) $d['ohne_eintritt'] . ' Mitgliedern fehlt das Eintrittsdatum – deren Vereinsjubiläum fehlt in der Liste.'); ?></div>
         <?php endif; ?>
         <?php if (!$liste) : ?>
-            <p class="tsvp-muted">Keine Anlässe in <?php echo (int) $jahr; ?><?php echo $eine ? ' in dieser Abteilung' : ''; ?>.</p>
+            <p class="tsvp-muted">Keine Anlässe <?php echo esc_html($jahr === 'heute' ? 'in den nächsten 12 Monaten' : 'in ' . $jahr); ?><?php echo $eine ? ' in dieser Abteilung' : ''; ?>.</p>
         <?php else : ?>
             <div class="tsvp-tablewrap">
             <table class="tsvp-table tsvp-jubi__tab">
                 <thead><tr><th>Datum</th><th>Name</th><th>Anlass</th><th class="tsvp-jubi__briefkopf">Brief</th></tr></thead>
                 <tbody>
-                <?php $mon = 0;
+                <?php $mon = '';
                 foreach ($liste as $x) :
                     $mn = (int) substr($x['datum'], 5, 2);
                     $m = $x['m'];
-                    if ($mn !== $mon) : $mon = $mn; ?>
-                        <tr class="tsvp-jubi__monat"><td colspan="4"><?php echo esc_html($monate[$mn]); ?></td></tr>
+                    if (substr($x['datum'], 0, 7) !== $mon) : $mon = substr($x['datum'], 0, 7); ?>
+                        <tr class="tsvp-jubi__monat"><td colspan="4"><?php echo esc_html($monate[$mn] . ($jahr === 'heute' ? ' ' . substr($x['datum'], 0, 4) : '')); ?></td></tr>
                     <?php endif; ?>
                     <tr>
                         <td data-label="Datum"><?php echo esc_html(tsvp_jubi_datum_text($x['datum'])); ?></td>
@@ -415,7 +448,7 @@ function tsvp_jubi_box($u)
             <?php endif; ?>
             <?php if ($mit_al) : ?>
                 <form method="post"><?php $felder('<input type="hidden" name="was" value="jubi_senden">'); ?>
-                    <button class="tsvp-btn tsvp-btn--primary" data-confirm="<?php echo esc_attr(tsvp_jubi_was_text($was) . ' ' . $jahr . ' jetzt an ' . count($mit_al) . ' Abteilungsleitung' . (count($mit_al) > 1 ? 'en' : '') . ' schicken? Jede bekommt nur ihre Abteilung.'); ?>">An Abteilungsleitungen senden</button></form>
+                    <button class="tsvp-btn tsvp-btn--primary" data-confirm="<?php echo esc_attr(tsvp_jubi_was_text($was) . ' ' . tsvp_jubi_zeitraum_text($jahr) . ' jetzt an ' . count($mit_al) . ' Abteilungsleitung' . (count($mit_al) > 1 ? 'en' : '') . ' schicken? Jede bekommt nur ihre Abteilung.'); ?>">An Abteilungsleitungen senden</button></form>
             <?php endif; ?>
         </div>
         <?php $zuletzt = array_filter(array_map(function ($id) use ($gesendet, $jahr, $was) { return $gesendet[$jahr . $was . $id] ?? null; }, array_keys($d['abt'])));
