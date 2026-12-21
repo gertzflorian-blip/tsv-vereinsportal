@@ -376,32 +376,32 @@ function tsvp_jubi_box($u)
         <?php else : ?>
             <div class="tsvp-tablewrap">
             <table class="tsvp-table tsvp-jubi__tab">
-                <thead><tr><th>Datum</th><th>Name</th><th>Anlass</th><th><?php echo $eine ? 'Geboren / Mitglied seit' : 'Abteilung'; ?></th><th class="tsvp-jubi__briefkopf">Brief</th></tr></thead>
+                <thead><tr><th>Datum</th><th>Name</th><th>Anlass</th><th class="tsvp-jubi__briefkopf">Brief</th></tr></thead>
                 <tbody>
                 <?php $mon = 0;
                 foreach ($liste as $x) :
                     $mn = (int) substr($x['datum'], 5, 2);
                     $m = $x['m'];
                     if ($mn !== $mon) : $mon = $mn; ?>
-                        <tr class="tsvp-jubi__monat"><td colspan="5"><?php echo esc_html($monate[$mn]); ?></td></tr>
+                        <tr class="tsvp-jubi__monat"><td colspan="4"><?php echo esc_html($monate[$mn]); ?></td></tr>
                     <?php endif; ?>
                     <tr>
                         <td data-label="Datum"><?php echo esc_html(tsvp_jubi_datum_text($x['datum'])); ?></td>
-                        <td data-label="Name"><?php echo esc_html(trim($m->vorname . ' ' . $m->nachname)); ?></td>
-                        <td data-label="Anlass"><span class="tsvp-jubi__anlass tsvp-jubi__anlass--<?php echo esc_attr($x['art']); ?>"><?php echo esc_html(tsvp_jubi_anlass_text($x)); ?></span></td>
-                        <td data-label="<?php echo $eine ? 'Seit' : 'Abteilung'; ?>"><?php
+                        <td data-label="Name"><?php echo esc_html(trim($m->vorname . ' ' . $m->nachname)); ?>
+                            <span class="tsvp-jubi__zusatz"><?php
                             if ($eine) {
                                 echo esc_html($x['art'] === 'geb' ? 'geb. ' . wp_date('d.m.Y', strtotime($m->geburtstag . ' 12:00:00')) : 'seit ' . wp_date('d.m.Y', strtotime($m->eintritt . ' 12:00:00')));
                             } else {
-                                echo $x['abteilungen'] ? esc_html(implode(', ', $x['abteilungen'])) : '<span class="tsvp-muted">ohne Abteilung</span>';
-                            } ?></td>
+                                echo esc_html($x['abteilungen'] ? implode(', ', $x['abteilungen']) : 'ohne Abteilung');
+                            } ?></span></td>
+                        <td data-label="Anlass"><span class="tsvp-jubi__anlass tsvp-jubi__anlass--<?php echo esc_attr($x['art']); ?>"><?php echo esc_html(tsvp_jubi_anlass_text($x)); ?></span></td>
                         <td class="tsvp-jubi__brief" data-label="Brief"><form method="post" target="_blank" class="tsvp-jubi__briefform"><?php $felder('<input type="hidden" name="was" value="jubi_brief"><input type="hidden" name="anlass" value="' . esc_attr($m->id . '-' . $x['art']) . '">'); ?>
                             <select name="anrede" aria-label="Anrede für <?php echo esc_attr($m->vorname); ?>"><?php foreach (tsvp_jubi_anreden() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select>
                             <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="<?php echo esc_attr(trim((string) ($m->strasse ?? '')) === '' ? 'Keine Anschrift in der Mitgliederliste' : 'Brief auf Geschäftspapier für den Fensterumschlag'); ?>">Brief</button></form></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-                <tfoot><tr><td colspan="5"><strong><?php echo (int) count($liste); ?> Anlässe</strong>
+                <tfoot><tr><td colspan="4"><strong><?php echo (int) count($liste); ?> Anlässe</strong>
                     <span class="tsvp-muted">· <?php echo (int) count(array_filter($liste, function ($x) { return $x['art'] === 'jub'; })); ?> Vereinsjubiläen · <?php echo (int) count(array_filter($liste, function ($x) { return $x['art'] === 'geb'; })); ?> runde Geburtstage</span></td></tr></tfoot>
             </table>
             </div>

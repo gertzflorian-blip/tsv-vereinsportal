@@ -2229,7 +2229,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-jubi__tab td:nth-child(1) { font-weight: 600; }
     .tsvp .tsvp-jubi__tab td:nth-child(3) { text-align: right; }
     .tsvp .tsvp-jubi__tab td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-    .tsvp .tsvp-jubi__tab td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; font-size: .82rem; color: var(--tsvp-muted, #64748b); }
     .tsvp .tsvp-jubi__tab tr.tsvp-jubi__monat { display: block; padding: 0; }
     .tsvp .tsvp-jubi__tab tr.tsvp-jubi__monat td, .tsvp .tsvp-jubi__tab tfoot td { display: block; padding: .45rem .75rem; text-align: left; }
     .tsvp .tsvp-jubi__tab tfoot tr { display: block; padding: 0; border: 0; }
@@ -2243,11 +2242,14 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-jubi__briefform .tsvp-btn { display: inline-flex; align-items: center; }
 .tsvp .tsvp-jubi__tab .tsvp-jubi__brief, .tsvp .tsvp-jubi__tab .tsvp-jubi__briefkopf { text-align: right; white-space: nowrap; }
 @media (max-width: 640px) {
-    .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief { grid-column: 1 / -1; grid-row: 4; margin-top: .3rem; }
+    .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief { grid-column: 1 / -1; grid-row: 3; margin-top: .3rem; }
     .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief .tsvp-jubi__briefform { justify-content: flex-start; }
     .tsvp .tsvp-jubi__aktionen .tsvp-jubi__briefform select { flex: 0 0 auto; }
     .tsvp .tsvp-jubi__aktionen .tsvp-jubi__briefform .tsvp-btn { flex: 1; width: auto; }
 }
 .tsvp .tsvp-jubi__briefform select, .tsvp .tsvp-jubi__briefform .tsvp-btn { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; margin: 0; }
 .tsvp .tsvp-jubi__briefform select { width: 104px; flex: 0 0 104px; padding-left: .6rem; padding-right: 1.8rem; font-size: .9rem; text-overflow: clip; }
-@media (min-width: 641px) { .tsvp .tsvp-jubi__tab td:nth-child(2) { white-space: nowrap; } }
+
+.tsvp .tsvp-jubi__zusatz { display: block; font-size: .82rem; color: var(--tsvp-muted, #64748b); }
+.tsvp .tsvp-jubi__tab td:nth-child(3) { white-space: nowrap; }
+.tsvp .tsvp-jubi__tab td.tsvp-jubi__brief { width: 1%; }
