@@ -255,7 +255,7 @@ function tsvp_action_abtl_listen($u)
     if (!tsvp_darf_bescheinigungen($u) || !get_option('tsvp_mitglieder_stand')) {
         tsvp_redirect(['tsvp_msg' => 'keine_rechte']);
     }
-    if (in_array(tsvp_post('was'), ['jubi_pdf', 'jubi_senden'], true)) {
+    if (in_array(tsvp_post('was'), ['jubi_pdf', 'jubi_senden', 'jubi_brief'], true)) {
         tsvp_jubi_aktion($u);
     }
     if (tsvp_post('was') === 'zuordnung') {

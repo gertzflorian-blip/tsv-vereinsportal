@@ -2238,3 +2238,14 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-jubi__aktionen .tsvp-btn { width: 100%; }
     .tsvp .tsvp-jubi__aktionen form { width: 100%; }
 }
+.tsvp .tsvp-jubi__briefform { display: flex; gap: .35rem; align-items: stretch; justify-content: flex-end; margin: 0; }
+.tsvp .tsvp-jubi__briefform select { width: auto; min-width: 0; height: auto; min-height: 0; padding-top: .3rem; padding-bottom: .3rem; font-size: .85rem; }
+.tsvp .tsvp-jubi__briefform .tsvp-btn { display: inline-flex; align-items: center; }
+.tsvp .tsvp-jubi__tab .tsvp-jubi__brief, .tsvp .tsvp-jubi__tab .tsvp-jubi__briefkopf { text-align: right; white-space: nowrap; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief { grid-column: 1 / -1; grid-row: 4; margin-top: .3rem; }
+    .tsvp .tsvp-jubi__tab td.tsvp-jubi__brief .tsvp-jubi__briefform { justify-content: flex-start; }
+    .tsvp .tsvp-jubi__aktionen .tsvp-jubi__briefform select { flex: 0 0 auto; }
+    .tsvp .tsvp-jubi__aktionen .tsvp-jubi__briefform .tsvp-btn { flex: 1; width: auto; }
+}
+.tsvp .tsvp-jubi__briefform select, .tsvp .tsvp-jubi__briefform .tsvp-btn { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; margin: 0; }

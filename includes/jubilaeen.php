@@ -252,6 +252,25 @@ function tsvp_jubi_aktion($u)
     $was = tsvp_jubi_was(tsvp_post('jwas'));
     $zurueck = ['bereich' => 'bestandsdaten', 'jahr' => $jahr, 'jwas' => $was, 'jabt' => tsvp_post('jabt')];
     $d = tsvp_jubi_daten($jahr, $was);
+    if (tsvp_post('was') === 'jubi_brief') {
+        $anrede = isset(tsvp_jubi_anreden()[tsvp_post('anrede')]) ? tsvp_post('anrede') : 'hallo';
+        $id = tsvp_post('jabt');
+        $liste = ($id !== 'alle' && $id !== '' && isset($d['abt'][(int) $id])) ? $d['abt'][(int) $id]['anlaesse'] : $d['alle'];
+        $schluessel = sanitize_text_field((string) tsvp_post('anlass'));   // „<Mitglied-ID>-<geb|jub>“ oder leer = alle
+        $briefe = [];
+        foreach ($liste as $x) {
+            if ($schluessel === '' || $schluessel === $x['m']->id . '-' . $x['art']) {
+                $briefe[] = [$x, $anrede];
+            }
+        }
+        if (!$briefe) {
+            tsvp_redirect($zurueck + ['tsvp_msg' => 'abtl_leer']);
+        }
+        $name = count($briefe) === 1
+            ? 'Glueckwunsch_' . remove_accents(str_replace(['ß', ' '], ['ss', '_'], trim($briefe[0][0]['m']->vorname . ' ' . $briefe[0][0]['m']->nachname))) . '.pdf'
+            : 'Glueckwunschbriefe_' . $jahr . '.pdf';
+        tsvp_besch_senden(tsvp_jubi_brief_pdf($briefe), sanitize_file_name($name), 'application/pdf', false, true);
+    }
     if (tsvp_post('was') === 'jubi_pdf') {
         $id = tsvp_post('jabt');
         if ($id === 'alle' || $id === '') {
@@ -357,14 +376,14 @@ function tsvp_jubi_box($u)
         <?php else : ?>
             <div class="tsvp-tablewrap">
             <table class="tsvp-table tsvp-jubi__tab">
-                <thead><tr><th>Datum</th><th>Name</th><th>Anlass</th><th><?php echo $eine ? 'Geboren / Mitglied seit' : 'Abteilung'; ?></th></tr></thead>
+                <thead><tr><th>Datum</th><th>Name</th><th>Anlass</th><th><?php echo $eine ? 'Geboren / Mitglied seit' : 'Abteilung'; ?></th><th class="tsvp-jubi__briefkopf">Brief</th></tr></thead>
                 <tbody>
                 <?php $mon = 0;
                 foreach ($liste as $x) :
                     $mn = (int) substr($x['datum'], 5, 2);
                     $m = $x['m'];
                     if ($mn !== $mon) : $mon = $mn; ?>
-                        <tr class="tsvp-jubi__monat"><td colspan="4"><?php echo esc_html($monate[$mn]); ?></td></tr>
+                        <tr class="tsvp-jubi__monat"><td colspan="5"><?php echo esc_html($monate[$mn]); ?></td></tr>
                     <?php endif; ?>
                     <tr>
                         <td data-label="Datum"><?php echo esc_html(tsvp_jubi_datum_text($x['datum'])); ?></td>
@@ -376,17 +395,23 @@ function tsvp_jubi_box($u)
                             } else {
                                 echo $x['abteilungen'] ? esc_html(implode(', ', $x['abteilungen'])) : '<span class="tsvp-muted">ohne Abteilung</span>';
                             } ?></td>
+                        <td class="tsvp-jubi__brief" data-label="Brief"><form method="post" target="_blank" class="tsvp-jubi__briefform"><?php $felder('<input type="hidden" name="was" value="jubi_brief"><input type="hidden" name="anlass" value="' . esc_attr($m->id . '-' . $x['art']) . '">'); ?>
+                            <select name="anrede" aria-label="Anrede für <?php echo esc_attr($m->vorname); ?>"><?php foreach (tsvp_jubi_anreden() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select>
+                            <button class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" title="<?php echo esc_attr(trim((string) ($m->strasse ?? '')) === '' ? 'Keine Anschrift in der Mitgliederliste' : 'Brief auf Geschäftspapier für den Fensterumschlag'); ?>">Brief</button></form></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-                <tfoot><tr><td colspan="4"><strong><?php echo (int) count($liste); ?> Anlässe</strong>
+                <tfoot><tr><td colspan="5"><strong><?php echo (int) count($liste); ?> Anlässe</strong>
                     <span class="tsvp-muted">· <?php echo (int) count(array_filter($liste, function ($x) { return $x['art'] === 'jub'; })); ?> Vereinsjubiläen · <?php echo (int) count(array_filter($liste, function ($x) { return $x['art'] === 'geb'; })); ?> runde Geburtstage</span></td></tr></tfoot>
             </table>
             </div>
         <?php endif; ?>
         <div class="tsvp-actions tsvp-jubi__aktionen">
             <?php if ($liste) : ?>
-                <form method="post" target="_blank"><?php $felder('<input type="hidden" name="was" value="jubi_pdf">'); ?><button class="tsvp-btn tsvp-btn--ghost">PDF <?php echo $eine ? esc_html($d['abt'][$eine]['name']) : 'alle Abteilungen'; ?></button></form>
+                <form method="post" target="_blank" class="tsvp-jubi__briefform"><?php $felder('<input type="hidden" name="was" value="jubi_brief">'); ?>
+                    <select name="anrede" aria-label="Anrede für alle Briefe"><?php foreach (tsvp_jubi_anreden() as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select>
+                    <button class="tsvp-btn tsvp-btn--ghost">Alle <?php echo (int) count($liste); ?> Briefe</button></form>
+                <form method="post" target="_blank"><?php $felder('<input type="hidden" name="was" value="jubi_pdf">'); ?><button class="tsvp-btn tsvp-btn--ghost">Liste <?php echo $eine ? esc_html($d['abt'][$eine]['name']) : 'alle Abteilungen'; ?> (PDF)</button></form>
             <?php endif; ?>
             <?php if ($mit_al) : ?>
                 <form method="post"><?php $felder('<input type="hidden" name="was" value="jubi_senden">'); ?>
@@ -400,4 +425,119 @@ function tsvp_jubi_box($u)
         <?php endif; ?>
     </section>
     <?php
+}
+
+/* ------------------------------------------------------------------ */
+/* Glückwunschbrief auf dem Vereins-Briefbogen (für den Fensterumschlag) */
+/* ------------------------------------------------------------------ */
+
+/** Anrede-Wahl für den Brief. */
+function tsvp_jubi_anreden()
+{
+    return ['hallo' => 'Hallo …', 'liebe' => 'Liebe …', 'lieber' => 'Lieber …'];
+}
+
+/** Brieftext zu einem Anlass. */
+function tsvp_jubi_brief_text($x, $anrede = 'hallo')
+{
+    $m = $x['m'];
+    $monate = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    $tag = (int) substr($x['datum'], 8, 2) . '. ' . $monate[(int) substr($x['datum'], 5, 2)] . ' ' . substr($x['datum'], 0, 4);
+    $gruss = ['hallo' => 'Hallo', 'liebe' => 'Liebe', 'lieber' => 'Lieber'][$anrede] ?? 'Hallo';
+    $abt = $x['abteilungen'] ? implode(', ', $x['abteilungen']) : '';
+    if ($x['art'] === 'geb') {
+        $betreff = 'Herzlichen Glückwunsch zum ' . $x['zahl'] . '. Geburtstag';
+        $text = [
+            'zu deinem ' . $x['zahl'] . '. Geburtstag am ' . $tag . ' gratulieren wir dir im Namen des gesamten TSV Much 1913 e.V. ganz herzlich!',
+            'Wir wünschen dir Gesundheit, Glück und viele schöne Momente – im Verein und darüber hinaus.',
+        ];
+        if (!empty($m->eintritt)) {
+            $jahre = (int) substr($x['datum'], 0, 4) - (int) substr($m->eintritt, 0, 4);
+            $text[] = $jahre >= 2
+                ? 'Seit ' . substr($m->eintritt, 0, 4) . ' bist du Mitglied in unserem Verein' . ($abt !== '' ? ' (' . $abt . ')' : '') . ' – danke für deine Treue! Wir freuen uns auf viele weitere gemeinsame Jahre.'
+                : 'Schön, dass du bei uns bist! Wir freuen uns auf viele gemeinsame Jahre.';
+        } else {
+            $text[] = 'Schön, dass du bei uns bist! Wir freuen uns auf viele weitere gemeinsame Jahre.';
+        }
+    } else {
+        $betreff = $x['zahl'] . ' Jahre Mitgliedschaft im TSV Much 1913 e.V.';
+        $text = [
+            'am ' . $tag . ' bist du ' . $x['zahl'] . ' Jahre Mitglied in unserem Verein' . ($abt !== '' ? ' – zurzeit in der Abteilung ' . $abt : '') . '. Zu diesem besonderen Jubiläum gratulieren wir dir ganz herzlich!',
+            'Ein Verein lebt von Menschen, die ihm über so viele Jahre die Treue halten. Dafür möchten wir dir im Namen des gesamten Vorstands von Herzen danken.',
+            'Wir wünschen dir alles Gute, vor allem Gesundheit, und freuen uns auf viele weitere gemeinsame Jahre im TSV Much.',
+        ];
+    }
+    return ['betreff' => $betreff, 'anrede' => $gruss . ' ' . $m->vorname . ',', 'text' => $text];
+}
+
+/** PDF mit einem Brief je Anlass; $briefe = [[anlass, anrede], …]. */
+function tsvp_jubi_brief_pdf($briefe)
+{
+    if (!class_exists('FPDF')) {
+        if (!defined('FPDF_FONTPATH')) {
+            define('FPDF_FONTPATH', TSVP_DIR . 'lib/fpdf/font/');
+        }
+        require_once TSVP_DIR . 'lib/fpdf/fpdf.php';
+    }
+    $fuss = tsvp_besch_fusszeile();
+    $pdf = new FPDF('P', 'mm', 'A4');
+    $pdf->SetAutoPageBreak(false);
+    $pdf->SetTitle(tsvp_pdf_t('Glückwunsch TSV Much'), false);
+    $pdf->SetAuthor('TSV Much 1913 e.V.');
+    $pdf->SetCreator('Vereinsportal TSV Much');
+    $L = 20;
+    $B = 125;
+    $zeile = 5.6;
+    foreach ($briefe as $b) {
+        list($x, $anrede) = $b;
+        $m = $x['m'];
+        $t = tsvp_jubi_brief_text($x, $anrede);
+        $pdf->AddPage();
+        tsvp_briefbogen_zeichnen($pdf, $fuss);
+        // Falzmarken (DIN 5008) und Lochmarke
+        $pdf->SetDrawColor(160, 160, 160);
+        $pdf->SetLineWidth(0.2);
+        $pdf->Line(4, 105, 8, 105);
+        $pdf->Line(4, 148.5, 9, 148.5);
+        $pdf->Line(4, 210, 8, 210);
+        // Anschriftfeld für Fensterumschlag DL/C6 (Form B): 20 mm links, ab 45 mm von oben
+        $pdf->SetTextColor(110, 110, 110);
+        $pdf->SetFont('Helvetica', '', 7);
+        $pdf->SetXY($L, 47);
+        $pdf->Cell(85, 4, tsvp_pdf_t('TSV Much 1913 e.V. · Oberheiden 1D · 53804 Much'));
+        $pdf->SetDrawColor(180, 180, 180);
+        $pdf->Line($L, 51, $L + 80, 51);
+        $pdf->SetTextColor(27, 39, 51);
+        $pdf->SetFont('Helvetica', '', 10.5);
+        $pdf->SetXY($L, 55);
+        foreach (array_filter([trim($m->vorname . ' ' . $m->nachname), (string) ($m->strasse ?? ''), trim(($m->plz ?? '') . ' ' . ($m->ort ?? ''))]) as $z) {
+            $pdf->SetX($L);
+            $pdf->Cell(85, 5, tsvp_pdf_t($z), 0, 1);
+        }
+        // Datum, Betreff, Text
+        $pdf->SetXY($L, 98);
+        $pdf->Cell($B, 5, tsvp_pdf_t('Much, ' . wp_date('d.m.Y', time())), 0, 1, 'R');
+        $pdf->SetXY($L, 108);
+        $pdf->SetFont('Helvetica', 'B', 12);
+        $pdf->MultiCell($B, 6.5, tsvp_pdf_t($t['betreff']), 0, 'L');
+        $pdf->Ln(7);
+        $pdf->SetFont('Helvetica', '', 10.5);
+        $pdf->SetX($L);
+        $pdf->Cell($B, $zeile, tsvp_pdf_t($t['anrede']), 0, 1);
+        $pdf->Ln(3);
+        foreach ($t['text'] as $absatz) {
+            $pdf->SetX($L);
+            $pdf->MultiCell($B, $zeile, tsvp_pdf_t($absatz), 0, 'L');
+            $pdf->Ln(3.2);
+        }
+        $pdf->Ln(3);
+        $pdf->SetX($L);
+        $pdf->Cell($B, $zeile, tsvp_pdf_t('Mit sportlichen Grüßen'), 0, 1);
+        $pdf->Ln(16);   // Platz für die Unterschrift von Hand
+        $pdf->SetX($L);
+        $pdf->Cell($B, $zeile, 'Florian Gertz', 0, 1);
+        $pdf->SetX($L);
+        $pdf->Cell($B, $zeile, tsvp_pdf_t('Geschäftsführer TSV Much 1913 e.V.'), 0, 1);
+    }
+    return $pdf->Output('S');
 }
