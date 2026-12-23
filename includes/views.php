@@ -794,7 +794,7 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
     foreach ($teile as $k => $l) {
         printf(
             '<a href="%s" class="%s"%s>%s</a>',
-            tsvp_link($k === 'gesamt' ? ['bereich' => 'abrechnungen', 'tab' => 'gesamt'] : ['bereich' => $k]),
+            tsvp_link($k === 'gesamt' ? ['bereich' => 'abrechnungen', 'tab' => 'gesamt'] : ($k === 'abrechnungen' && isset($teile['gesamt']) ? ['bereich' => $k, 'tab' => 'ul'] : ['bereich' => $k])),
             $k === $aktiv ? 'is-active' : '',
             $k === $aktiv ? ' aria-current="page"' : '',
             $l
@@ -808,6 +808,10 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
 
 function tsvp_view_abrechnungen($u)
 {
+    // Vorstand: „Abrechnungen“ öffnet direkt die Gesamtansicht (Übungsleiter-Abrechnungen über den Reiter, tab=ul)
+    if (tsvp_darf_verwalten($u) && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n'])) {
+        $_GET['tab'] = 'gesamt';
+    }
     if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u) && empty($_GET['alt']) && empty($_GET['druck'])) {
         // Das Archiv ist in die drei Bereiche eingegliedert
         $art = sanitize_key($_GET['art'] ?? 'abrechnung');
