@@ -56,6 +56,47 @@ function tsvp_abr_balken($titel, $werte, $hinweis = '')
     <?php
 }
 
+/**
+ * Gestapelte Balken je Zeile: $werte = [Name => [Art => Betrag]], $arten = [Art => [Bezeichnung, CSS-Klasse]].
+ * Sortiert nach Summe; Legende oben, Beträge je Teil im Tooltip und als Text darunter (nicht nur über die Farbe).
+ */
+function tsvp_abr_balken_gestapelt($titel, $werte, $arten, $hinweis = '')
+{
+    $werte = array_filter($werte, function ($v) { return array_sum($v) > 0; });
+    if (!$werte) {
+        return;
+    }
+    uasort($werte, function ($a, $b) { return array_sum($b) <=> array_sum($a); });
+    $max = max(array_map('array_sum', $werte));
+    ?>
+    <div class="tsvp-card tsvp-abr-chart">
+        <h3><?php echo esc_html($titel); ?></h3>
+        <div class="tsvp-abr-legende">
+            <?php foreach ($arten as $k => $a) : ?><span><i class="tsvp-abr-teil--<?php echo esc_attr($a[1]); ?>"></i><?php echo esc_html($a[0]); ?></span><?php endforeach; ?>
+        </div>
+        <div class="tsvp-abr-balken" role="table" aria-label="<?php echo esc_attr($titel); ?>">
+            <?php foreach ($werte as $name => $teile) :
+                $summe = array_sum($teile);
+                $text = implode(' · ', array_filter(array_map(function ($k) use ($teile, $arten) {
+                    return !empty($teile[$k]) ? $arten[$k][0] . ' ' . tsvp_money($teile[$k]) : '';
+                }, array_keys($arten)))); ?>
+                <div class="tsvp-abr-balken__zeile tsvp-abr-balken__zeile--stapel" role="row" title="<?php echo esc_attr($name . ': ' . $text); ?>">
+                    <span class="tsvp-abr-balken__name" role="cell"><?php echo esc_html($name); ?></span>
+                    <span class="tsvp-abr-balken__spur tsvp-abr-balken__spur--stapel" role="cell" aria-label="<?php echo esc_attr($text); ?>">
+                        <?php foreach ($arten as $k => $a) : if (empty($teile[$k])) { continue; } ?>
+                            <i class="tsvp-abr-teil--<?php echo esc_attr($a[1]); ?>" style="width:<?php echo esc_attr(max(0.5, round($teile[$k] / $max * 100, 2))); ?>%" title="<?php echo esc_attr($a[0] . ': ' . tsvp_money($teile[$k]) . ' (' . round($teile[$k] / $summe * 100) . ' %)'); ?>"></i>
+                        <?php endforeach; ?>
+                    </span>
+                    <span class="tsvp-abr-balken__wert" role="cell"><?php echo esc_html(tsvp_money($summe)); ?></span>
+                    <small class="tsvp-abr-balken__teile"><?php echo esc_html($text); ?></small>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($hinweis !== '') : ?><p class="tsvp-small tsvp-muted"><?php echo esc_html($hinweis); ?></p><?php endif; ?>
+    </div>
+    <?php
+}
+
 /** Die drei Abrechnungsarten: Portal-Tabelle, Bereich, Art im alten System, Texte. */
 function tsvp_abr_typen()
 {
@@ -425,11 +466,13 @@ function tsvp_abr_start($u)
     $rows = array_filter($alle, function ($r) use ($jahr) { return $r->jahr === $jahr && tsvp_abr_gruppe($r->status) !== 'abgelehnt'; });
     $proAbt = [];
     $proArt = ['Übungsleitung' => 0, 'Auszahlungen' => 0];
+    $abtArt = [];
     foreach ($rows as $r) {
         if ($r->typ === 'kurs') {
             continue;
         }
         $proAbt[$r->abt] = ($proAbt[$r->abt] ?? 0) + $r->betrag;
+        $abtArt[$r->abt][$r->typ] = ($abtArt[$r->abt][$r->typ] ?? 0) + $r->betrag;
         $proArt[$r->typ === 'abrechnung' ? 'Übungsleitung' : 'Auszahlungen'] += $r->betrag;
     }
     $offen = array_filter($alle, function ($r) { return tsvp_abr_gruppe($r->status) === 'offen'; });
@@ -443,6 +486,10 @@ function tsvp_abr_start($u)
     <?php
     tsvp_abr_balken('Ausgaben pro Abteilung ' . $jahr, $proAbt, 'Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte');
     tsvp_abr_balken('Ausgaben nach Art ' . $jahr, $proArt, 'ohne abgelehnte');
+    tsvp_abr_balken_gestapelt('Art der Ausgaben pro Abteilung ' . $jahr, $abtArt, [
+        'abrechnung' => ['Übungsleitung', 'ul'],
+        'auszahlung' => ['Auszahlungen', 'aus'],
+    ], 'Abrechnungen und Auszahlungen je Abteilung, ohne Kurseinnahmen und abgelehnte');
     if (!array_filter($proAbt)) : ?>
         <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Für <?php echo esc_html($jahr); ?> gibt es noch keine Ausgaben.</p></div>
     <?php endif;
