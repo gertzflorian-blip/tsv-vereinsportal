@@ -1983,9 +1983,7 @@ function tsvp_view_personen($u)
         return;
     } ?>
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
-        <thead><tr>
-            <th>Person</th><th>Rolle</th><th class="num">Satz</th><th>Offene Punkte</th><th>Zugang</th>
-        </tr></thead>
+        <thead><tr><th>Person</th><th class="tsvp-ptabelle__loginkopf">Zuletzt online</th></tr></thead>
         <tbody>
         <?php $gruppe_vorher = null;
         foreach ($liste as $x) :
@@ -2000,27 +1998,25 @@ function tsvp_view_personen($u)
                     $anz = count(array_filter($liste, function ($y) use ($gruppe, $gname) {
                         return $gname($y['p']) === $gruppe;
                     }));
-                    echo '<tr class="tsvp-pgruppe"><td colspan="5">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
+                    echo '<tr class="tsvp-pgruppe"><td colspan="2">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
                     $gruppe_vorher = $gruppe;
                 }
             }
             $edit = tsvp_kann_person_bearbeiten($u, $r);
             $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : ''; ?>
             <tr class="<?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?><?php echo $edit ? ' is-klickbar' : ''; ?>"<?php echo $edit ? ' data-href="' . $link . '"' : ''; ?>>
+                <?php $fremd = !tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id;
+                $unter = $fremd ? 'Übungsleitung · ' . tsvp_abteilung_name($r->abteilung_id)
+                    : tsvp_rolle_label($r) . ($sort !== 'abteilung' ? ' · ' . ($r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? tsvp_abteilung_name($r->abteilung_id) : 'Ohne Abteilung')) : '') . tsvp_person_weitere_text($r);
+                $fehlt = tsvp_person_offen_liste($st); ?>
                 <td class="tsvp-ptabelle__person"><div>
                     <?php echo tsvp_avatar($r); ?>
-                    <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
-                        <small><?php echo esc_html($r->email); ?></small>
-                        <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
-                        </span>
+                    <span><span class="tsvp-ptabelle__name"><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
+                        <?php if ($fehlt) : ?><span class="tsvp-fehlt-mark tsvp-fehlt-mark--<?php echo esc_attr(tsvp_person_offen_farbe($st)); ?>" title="<?php echo esc_attr('Fehlt: ' . implode(', ', $fehlt)); ?>" aria-label="<?php echo esc_attr('Hier fehlt etwas: ' . implode(', ', $fehlt)); ?>">!</span><?php endif; ?></span>
+                        <small><?php echo esc_html($unter); ?></small></span>
                 </div></td>
-                <?php $fremd = !tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id; ?>
-                <td data-label="Rolle"><?php if ($fremd) : ?>Übungsleitung<small class="tsvp-block tsvp-muted">Hauptabteilung: <?php echo esc_html(tsvp_abteilung_name($r->abteilung_id)); ?></small><?php else : ?><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?><?php echo esc_html(tsvp_person_weitere_text($r)); ?></small><?php elseif (tsvp_person_weitere_text($r) !== '') : ?><small class="tsvp-block tsvp-muted"><?php echo esc_html(ltrim(tsvp_person_weitere_text($r), ' ·')); ?></small><?php endif; ?><?php endif; ?></td>
-                <td class="num" data-label="Satz"><?php echo !empty($fremd) ? '–' : (tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'); ?></td>
-                <td data-label="Offene Punkte" class="tsvp-ptabelle__offen"><?php echo tsvp_person_offen_html($st); ?></td>
-                <td data-label="Zugang">
-                    <?php if ($st['zugang'][0] !== 'gruen') : ?><span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span><?php endif; ?>
-                    <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php
+                <td class="tsvp-ptabelle__zuletzt">
+                    <small class="tsvp-muted tsvp-ptabelle__login"><?php
                         if (tsvp_ist_registrierung_offen($r)) {
                             echo 'registriert am ' . esc_html(tsvp_datum_utc($r->registriert_am, 'd.m.y'));
                         } elseif (!empty($r->last_login)) {
@@ -2030,20 +2026,58 @@ function tsvp_view_personen($u)
                         } else {
                             echo 'noch nie angemeldet';
                         } ?></small>
-                    <?php if ($edit && (int) $r->aktiv && (int) $r->id !== (int) $u->id) : ?>
-                        <form method="post" class="tsvp-form--inline tsvp-ptabelle__einladen">
-                            <?php tsvp_form_fields('benutzer_einladen'); ?>
-                            <input type="hidden" name="id" value="<?php echo (int) $r->id; ?>">
-                            <button class="tsvp-linkbtn" title="<?php echo $r->pass_hash === '' ? 'Einladung erneut per E-Mail senden' : 'Link zum Passwort-Zurücksetzen senden'; ?>"><?php echo $r->pass_hash === '' ? 'Einladen' : 'Passwort-Link'; ?></button>
-                        </form>
-                    <?php endif; ?>
+
                 </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>
-    <p class="tsvp-legende"><span class="tsvp-st tsvp-st--gelb">bald fällig / offen</span> <span class="tsvp-st tsvp-st--rot">fehlt / abgelaufen</span> <span class="tsvp-small tsvp-muted">Alle Einzelheiten zu Vertrag, Führungszeugnis und Lizenz stehen beim Klick auf die Person.</span></p>
+    <p class="tsvp-legende tsvp-small tsvp-muted"><span class="tsvp-fehlt-mark tsvp-fehlt-mark--rot">!</span> hier fehlt etwas · <span class="tsvp-fehlt-mark tsvp-fehlt-mark--gelb">!</span> bald fällig – was genau, siehst du in der Person.</p>
     <?php
+}
+
+/** Was bei einer Person fehlt oder bald fällig ist, als kurze Wörter (für das Ausrufezeichen). */
+function tsvp_person_offen_liste($st)
+{
+    $namen = ['angaben' => 'Persönliche Angaben', 'vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbedingungen', 'zugang' => 'Zugang'];
+    $out = [];
+    foreach ($namen as $k => $l) {
+        if (isset($st[$k]) && in_array($st[$k][0], ['rot', 'gelb'], true)) {
+            $out[$k] = $l;
+        }
+    }
+    return $out;
+}
+
+/** rot, sobald etwas fehlt; gelb, wenn nur etwas bald fällig ist. */
+function tsvp_person_offen_farbe($st)
+{
+    foreach ($st as $x) {
+        if (($x[0] ?? '') === 'rot') {
+            return 'rot';
+        }
+    }
+    return 'gelb';
+}
+
+/** Kasten oben in der Person: was fehlt, mit Erklärung. */
+function tsvp_person_fehlt_box($p)
+{
+    if (!$p) {
+        return '';
+    }
+    $st = tsvp_person_status($p);
+    $fehlt = tsvp_person_offen_liste($st);
+    if (!$fehlt) {
+        return '';
+    }
+    $farbe = tsvp_person_offen_farbe($st);
+    echo '<div class="tsvp-fehlt-box tsvp-fehlt-box--' . esc_attr($farbe) . '"><span class="tsvp-fehlt-mark tsvp-fehlt-mark--' . esc_attr($farbe) . '">!</span><div><strong>' . ($farbe === 'rot' ? 'Hier fehlt noch etwas' : 'Hier wird bald etwas fällig') . '</strong><ul>';
+    foreach ($fehlt as $k => $l) {
+        echo '<li><strong>' . esc_html($l) . ':</strong> ' . esc_html($st[$k][2] ?? $st[$k][1]) . '</li>';
+    }
+    echo '</ul></div></div>';
+    return implode(' ', array_keys($fehlt));
 }
 
 /** Nur was zu tun ist (gelb/rot) als kleine Marken – sonst „alles in Ordnung“. */
@@ -2195,6 +2229,8 @@ function tsvp_view_person_form($u, $id)
             </div>
         <?php endif; ?></div>
     <?php if ($vl) : ?><div class="tsvp-notice tsvp-notice--ok">Angaben aus der alten Abrechnung übernommen – bitte prüfen, Lizenz ergänzen und anlegen.</div><?php endif; ?>
+    <?php $fehlt_bereiche = $p && !tsvp_ist_registrierung_offen($p) ? tsvp_person_fehlt_box($p) : '';
+    echo '<div class="tsvp-personseite" data-fehlt="' . esc_attr((string) $fehlt_bereiche) . '">'; ?>
     <?php tsvp_registrierung_box($p);
     if ($p && !tsvp_ist_registrierung_offen($p)) {
         tsvp_view_foto($u, $p);
@@ -2328,6 +2364,7 @@ function tsvp_view_person_form($u, $id)
     <?php
     if ($p && tsvp_ist_registrierung_offen($p)) {
         tsvp_registrierung_ablehnen_form($p);
+        echo '</div>';
         return;
     }
     echo $GLOBALS['tsvp_lnw_forms'] ?? ''; // Upload-Formulare der Lizenz-Kopien (Felder stehen oben im Formular)
@@ -2341,6 +2378,7 @@ function tsvp_view_person_form($u, $id)
     if (function_exists('tsvp_person_loeschen_box')) {
         tsvp_person_loeschen_box($u, $p);
     }
+    echo '</div>';
 }
 
 function tsvp_view_abteilungen()
@@ -2610,22 +2648,20 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
     <?php endif; ?>
 
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle tsvp-abtseite__tabelle">
-        <thead><tr>
-            <th>Person</th><th>Rolle</th><th class="num">Satz</th><th>Offene Punkte</th><th>Zugang</th>
-        </tr></thead>
+        <thead><tr><th>Person</th><th class="tsvp-ptabelle__loginkopf">Zuletzt online</th></tr></thead>
         <tbody>
         <?php foreach ($zeilen as $z) :
             list($r, $st) = $z;
             $link = tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id, 'von' => 'abteilungen']); ?>
             <tr class="is-klickbar <?php echo tsvp_ist_registrierung_offen($r) ? 'is-registrierung' : ((int) $r->aktiv ? '' : 'is-inaktiv'); ?>" data-href="<?php echo $link; ?>">
+                <?php $fehlt = tsvp_person_offen_liste($st); ?>
                 <td class="tsvp-ptabelle__person"><div>
                     <?php echo tsvp_avatar($r); ?>
-                    <span><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><small><?php echo esc_html($r->email); ?></small></span>
+                    <span><span class="tsvp-ptabelle__name"><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a>
+                        <?php if ($fehlt) : ?><span class="tsvp-fehlt-mark tsvp-fehlt-mark--<?php echo esc_attr(tsvp_person_offen_farbe($st)); ?>" title="<?php echo esc_attr('Fehlt: ' . implode(', ', $fehlt)); ?>" aria-label="<?php echo esc_attr('Hier fehlt etwas: ' . implode(', ', $fehlt)); ?>">!</span><?php endif; ?></span>
+                        <small><?php echo esc_html(tsvp_rolle_label($r)); ?></small></span>
                 </div></td>
-                <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
-                <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
-                <td data-label="Offene Punkte" class="tsvp-ptabelle__offen"><?php echo tsvp_person_offen_html($st); ?></td>
-                <td data-label="Zugang"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span></td>
+                <td class="tsvp-ptabelle__zuletzt"><small class="tsvp-muted tsvp-ptabelle__login"><?php echo !empty($r->last_login) ? 'zuletzt ' . esc_html(tsvp_datum_utc($r->last_login, 'd.m.y H:i')) : (!empty($r->eingeladen_am) ? 'Einladung am ' . esc_html(tsvp_datum_utc($r->eingeladen_am, 'd.m.y')) : 'noch nie angemeldet'); ?></small></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

@@ -2363,3 +2363,39 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-ptabelle__offen .tsvp-st { margin: 0 .25rem .25rem 0; white-space: nowrap; }
 .tsvp .tsvp-ptabelle__ok { color: #1f7a45; font-size: .85rem; font-weight: 600; white-space: nowrap; }
 @media (max-width: 640px) { .tsvp .tsvp-ptabelle td.tsvp-ptabelle__offen { grid-column: 1 / -1; display: block; } }
+
+/* Personen: Ausrufezeichen statt vieler Marken */
+.tsvp .tsvp-ptabelle__name { display: inline-flex; align-items: center; gap: .45rem; }
+.tsvp .tsvp-fehlt-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; font-size: .8rem; font-weight: 800; line-height: 1; color: #fff; }
+.tsvp .tsvp-fehlt-mark--rot { background: #c62828; }
+.tsvp .tsvp-fehlt-mark--gelb { background: #d68a00; }
+.tsvp .tsvp-ptabelle td.tsvp-ptabelle__zuletzt, .tsvp .tsvp-ptabelle th.tsvp-ptabelle__loginkopf { text-align: right; width: 1%; white-space: nowrap; }
+.tsvp .tsvp-ptabelle__person small { word-break: normal; }
+.tsvp .tsvp-legende .tsvp-fehlt-mark { width: 16px; height: 16px; font-size: .68rem; vertical-align: -3px; margin-right: .15rem; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-ptabelle tr:not(.tsvp-pgruppe) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__person { grid-column: auto; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__zuletzt { text-align: right; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__zuletzt .tsvp-ptabelle__login { white-space: normal; }
+}
+/* In der Person: Kasten oben und betroffene Bereiche rot hinterlegt */
+.tsvp .tsvp-fehlt-box { display: flex; gap: .8rem; align-items: flex-start; margin: 0 0 1rem; padding: .9rem 1.1rem; border-radius: 12px; border: 1px solid #f1b5b5; background: #fdecec; }
+.tsvp .tsvp-fehlt-box--gelb { border-color: #f0d78c; background: #fffaeb; }
+.tsvp .tsvp-fehlt-box .tsvp-fehlt-mark { width: 26px; height: 26px; font-size: 1rem; margin-top: 1px; }
+.tsvp .tsvp-fehlt-box ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+.tsvp .tsvp-fehlt-box li { margin: .15rem 0; }
+.tsvp [data-fehlt~="angaben"] .tsvp-person-angaben,
+.tsvp [data-fehlt~="fz"] .tsvp-person-fz,
+.tsvp [data-fehlt~="lizenz"] .tsvp-lizenzen,
+.tsvp [data-fehlt~="vertrag"] .tsvp-vertragbox { background: #fdecec; border-radius: 10px; box-shadow: inset 4px 0 0 #c62828; padding-left: .9rem; }
+.tsvp [data-fehlt~="angaben"] .tsvp-person-angaben .tsvp-lizenzen__titel strong::after,
+.tsvp [data-fehlt~="fz"] .tsvp-person-fz .tsvp-lizenzen__titel strong::after,
+.tsvp [data-fehlt~="lizenz"] .tsvp-lizenzen .tsvp-lizenzen__titel strong::after,
+.tsvp [data-fehlt~="vertrag"] .tsvp-vertragbox h3::after { content: "!"; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: .45rem; border-radius: 50%; background: #c62828; color: #fff; font-size: .72rem; font-weight: 800; vertical-align: 1px; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-ptabelle tr:not(.tsvp-pgruppe) { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__zuletzt { text-align: left; width: auto; padding-left: 46px; }
+    .tsvp .tsvp-ptabelle td.tsvp-ptabelle__zuletzt .tsvp-ptabelle__login { white-space: nowrap; }
+    .tsvp .tsvp-ptabelle__name { display: inline; }
+    .tsvp .tsvp-ptabelle__name .tsvp-fehlt-mark { display: inline-flex; vertical-align: -3px; margin-left: .3rem; }
+}
