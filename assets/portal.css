@@ -2399,3 +2399,32 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-ptabelle__name { display: inline; }
     .tsvp .tsvp-ptabelle__name .tsvp-fehlt-mark { display: inline-flex; vertical-align: -3px; margin-left: .3rem; }
 }
+
+/* Personen als Kacheln je Abteilung */
+.tsvp .tsvp-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; align-items: start; margin-bottom: .8rem; }
+.tsvp .tsvp-pkarte { margin: 0; padding: 0; overflow: hidden; }
+.tsvp .tsvp-pkarte__kopf { display: flex; align-items: center; gap: .6rem; padding: .85rem 1.1rem; border-bottom: 1px solid var(--tsvp-line); background: #f7f9fc; }
+.tsvp .tsvp-pkarte__kopf h3 { margin: 0; font-size: 1rem; color: #173a6b; flex: 1 1 auto; min-width: 0; }
+.tsvp .tsvp-pkarte.is-vorstand .tsvp-pkarte__kopf { background: #eaf1fb; }
+.tsvp .tsvp-pkarte.is-registrierung .tsvp-pkarte__kopf { background: #fffaeb; }
+.tsvp .tsvp-pkarte.is-inaktiv { opacity: .7; }
+.tsvp .tsvp-pkarte__zahl { font-size: .8rem; color: var(--tsvp-muted); white-space: nowrap; }
+.tsvp .tsvp-pkarte__fehlt { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; font-weight: 700; color: #c62828; }
+.tsvp .tsvp-pkarte__fehlt .tsvp-fehlt-mark { width: 18px; height: 18px; font-size: .7rem; }
+.tsvp .tsvp-pkarte__liste { list-style: none; margin: 0; padding: .3rem 0; }
+.tsvp .tsvp-pkarte__liste li + li { border-top: 1px solid #eef2f7; }
+.tsvp .tsvp-pkarte__person { display: flex; align-items: center; gap: .7rem; padding: .6rem 1.1rem; color: var(--tsvp-ink); text-decoration: none !important; }
+.tsvp a.tsvp-pkarte__person:hover { background: #f6f9fd; }
+.tsvp .tsvp-pkarte__text { flex: 1 1 auto; min-width: 0; }
+.tsvp .tsvp-pkarte__text strong { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; }
+.tsvp .tsvp-pkarte__text strong .tsvp-fehlt-mark { width: 18px; height: 18px; font-size: .7rem; }
+.tsvp .tsvp-pkarte__text small { display: block; color: var(--tsvp-muted); font-size: .8rem; }
+.tsvp .tsvp-pkarte__zuletzt { flex: none; color: var(--tsvp-muted); font-size: .76rem; white-space: nowrap; }
+@media (max-width: 640px) { .tsvp .tsvp-pgrid { grid-template-columns: 1fr; } .tsvp .tsvp-pkarte__person { padding: .6rem .9rem; } }
+@media (max-width: 640px) {
+    .tsvp .tsvp-pkarte__person { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .7rem; row-gap: 0; }
+    .tsvp .tsvp-pkarte__person > :first-child { grid-row: 1 / span 2; }
+    .tsvp .tsvp-pkarte__text strong { display: inline; }
+    .tsvp .tsvp-pkarte__text strong .tsvp-fehlt-mark { display: inline-flex; vertical-align: -3px; margin-left: .3rem; }
+    .tsvp .tsvp-pkarte__zuletzt { grid-column: 2; }
+}

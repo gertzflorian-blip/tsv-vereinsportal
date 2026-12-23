@@ -1982,6 +1982,52 @@ function tsvp_view_personen($u)
         tsvp_empty('Niemand gefunden', 'Für diesen Filter gibt es keine Personen.');
         return;
     } ?>
+    <?php if ($sort === 'abteilung') :
+        // Je Abteilung eine Kachel: Vorstand zuerst, dann die Abteilungen, Registrierungen oben, Deaktivierte am Ende
+        $gruppen = [];
+        foreach ($liste as $x) {
+            $q = $x['p'];
+            $g = tsvp_ist_registrierung_offen($q) ? 'Neue Registrierungen – bitte freischalten' : ((int) $q->aktiv ? ($abt_name($q) ?: 'Vorstand') : 'Deaktiviert');
+            $gruppen[$g][] = $x;
+        } ?>
+        <div class="tsvp-pgrid">
+            <?php foreach ($gruppen as $gname => $leute) :
+                $n_fehlt = count(array_filter($leute, function ($x) { return (bool) tsvp_person_offen_liste($x['st']); }));
+                $klasse = strpos($gname, 'Registrierungen') === 0 ? ' is-registrierung' : ($gname === 'Deaktiviert' ? ' is-inaktiv' : ($gname === 'Vorstand' ? ' is-vorstand' : '')); ?>
+                <section class="tsvp-card tsvp-pkarte<?php echo $klasse; ?>">
+                    <header class="tsvp-pkarte__kopf">
+                        <h3><?php echo esc_html($gname); ?></h3>
+                        <span class="tsvp-pkarte__zahl"><?php echo count($leute) === 1 ? '1 Person' : count($leute) . ' Personen'; ?></span>
+                        <?php if ($n_fehlt) : ?><span class="tsvp-pkarte__fehlt" title="Bei <?php echo (int) $n_fehlt; ?> fehlt etwas"><span class="tsvp-fehlt-mark tsvp-fehlt-mark--rot">!</span><?php echo (int) $n_fehlt; ?></span><?php endif; ?>
+                    </header>
+                    <ul class="tsvp-pkarte__liste">
+                        <?php foreach ($leute as $x) :
+                            $r = $x['p'];
+                            $st = $x['st'];
+                            $edit = tsvp_kann_person_bearbeiten($u, $r);
+                            $link = $edit ? tsvp_link(['bereich' => 'verwaltung', 'person' => $r->id]) : '';
+                            $fehlt = tsvp_person_offen_liste($st);
+                            $fremd = !tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id;
+                            $rolle = $fremd ? 'Übungsleitung' : tsvp_rolle_label($r);
+                            $weitere = ltrim(tsvp_person_weitere_text($r), ' ·');
+                            $zuletzt = tsvp_ist_registrierung_offen($r) ? 'registriert ' . tsvp_datum_utc($r->registriert_am, 'd.m.y')
+                                : (!empty($r->last_login) ? 'zuletzt ' . tsvp_datum_utc($r->last_login, 'd.m.y') : (!empty($r->eingeladen_am) ? 'eingeladen ' . tsvp_datum_utc($r->eingeladen_am, 'd.m.y') : 'noch nie online')); ?>
+                            <li>
+                                <<?php echo $edit ? 'a href="' . $link . '"' : 'div'; ?> class="tsvp-pkarte__person">
+                                    <?php echo tsvp_avatar($r); ?>
+                                    <span class="tsvp-pkarte__text"><strong><?php echo esc_html($r->name); ?><?php if ($fehlt) : ?> <span class="tsvp-fehlt-mark tsvp-fehlt-mark--<?php echo esc_attr(tsvp_person_offen_farbe($st)); ?>" title="<?php echo esc_attr('Fehlt: ' . implode(', ', $fehlt)); ?>" aria-label="<?php echo esc_attr('Hier fehlt etwas: ' . implode(', ', $fehlt)); ?>">!</span><?php endif; ?></strong>
+                                        <small><?php echo esc_html($rolle . ($weitere !== '' ? ' · ' . $weitere : '')); ?></small></span>
+                                    <small class="tsvp-pkarte__zuletzt"><?php echo esc_html($zuletzt); ?></small>
+                                </<?php echo $edit ? 'a' : 'div'; ?>>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endforeach; ?>
+        </div>
+        <p class="tsvp-legende tsvp-small tsvp-muted"><span class="tsvp-fehlt-mark tsvp-fehlt-mark--rot">!</span> hier fehlt etwas · <span class="tsvp-fehlt-mark tsvp-fehlt-mark--gelb">!</span> bald fällig – was genau, siehst du in der Person.</p>
+        <?php return;
+    endif; ?>
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
         <thead><tr><th>Person</th><th class="tsvp-ptabelle__loginkopf">Zuletzt online</th></tr></thead>
         <tbody>
