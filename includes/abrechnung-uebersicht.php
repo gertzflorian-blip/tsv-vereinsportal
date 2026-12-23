@@ -488,7 +488,6 @@ function tsvp_abr_start($u)
         'abrechnung' => ['Übungsleitung', 'ul'],
         'auszahlung' => ['Auszahlungen', 'aus'],
     ], 'Summe ' . tsvp_money(array_sum($proAbt)) . ' · Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte');
-    tsvp_abr_balken('Ausgaben nach Art ' . $jahr, $proArt, 'ohne abgelehnte');
     if (!array_filter($proAbt)) : ?>
         <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Für <?php echo esc_html($jahr); ?> gibt es noch keine Ausgaben.</p></div>
     <?php endif;
