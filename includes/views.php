@@ -796,7 +796,7 @@ function tsvp_verwaltung_teile($u)
         return [];
     }
     return [
-        'personen' => ['Personen', ['bereich' => 'verwaltung']],
+        'personen' => ['Personen', ['bereich' => 'verwaltung', 'tab' => 'personen']],
         'nutzung'  => ['Nutzungsbedingungen', ['bereich' => 'verwaltung', 'tab' => 'nutzung']],
         'lizenzen' => ['Lizenzen', ['bereich' => 'verwaltung', 'tab' => 'lizenzen']],
         'email'    => ['E-Mail', ['bereich' => 'verwaltung', 'tab' => 'email']],
@@ -815,7 +815,10 @@ function tsvp_menu_unter($u, $key, $bereich)
             $out[] = [$k === 'abrechnungen' ? 'ÜL-Abrechnungen' : $l[0], $l[2], $k === $aktiv];
         }
     } elseif ($key === 'verwaltung') {
-        $aktiv = sanitize_key($_GET['tab'] ?? 'personen') ?: 'personen';
+        $aktiv = sanitize_key($_GET['tab'] ?? '');
+        if ($aktiv === '') {
+            $aktiv = tsvp_verwaltung_uebersicht_offen($u) ? '' : 'personen';
+        }
         $mf = function_exists('tsvp_maillog_fehler_anzahl') ? tsvp_maillog_fehler_anzahl() : 0;
         foreach (tsvp_verwaltung_teile($u) as $k => $l) {
             $out[] = [$l[0], $l[1], $k === $aktiv, $k === 'mails' ? $mf : 0];
@@ -1750,8 +1753,18 @@ function tsvp_dokument_kacheln($u, $kats)
 /* Verwaltung                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Öffnet „Verwaltung“ ohne weitere Angaben → Übersicht (nur Vorstand). */
+function tsvp_verwaltung_uebersicht_offen($u)
+{
+    return tsvp_is_vorstand($u) && !array_diff(array_keys($_GET), ['bereich', 'page_id', 'n']);
+}
+
 function tsvp_view_verwaltung($u)
 {
+    if (tsvp_verwaltung_uebersicht_offen($u)) {
+        tsvp_view_verwaltung_uebersicht($u);
+        return;
+    }
     $tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'personen';
     if (in_array($tab, ['abteilungen', 'nutzung', 'email', 'lizenzen', 'mails', 'backup'], true) && !tsvp_is_vorstand($u)) {
         $tab = 'personen';
@@ -1774,7 +1787,7 @@ function tsvp_view_verwaltung($u)
     </div>
     <?php if (tsvp_is_vorstand($u)) : ?>
         <div class="tsvp-chips tsvp-chips--unter">
-            <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
+            <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'personen']); ?>">Personen</a>
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
             <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>
             <a class="<?php echo $tab === 'email' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'email']); ?>">E-Mail</a>
@@ -1925,7 +1938,7 @@ function tsvp_view_personen($u)
         'zugang'  => ['Einladung offen', 'eingeladen, aber noch kein Passwort festgelegt'],
     ];
     $basis = function ($extra = []) use ($abt, $suche, $sort) {
-        return tsvp_link(array_filter(['bereich' => 'verwaltung', 'abt' => $abt, 'suche' => $suche, 'sort' => $sort === 'abteilung' ? '' : $sort] + $extra));
+        return tsvp_link(array_filter(['bereich' => 'verwaltung', 'tab' => 'personen', 'abt' => $abt, 'suche' => $suche, 'sort' => $sort === 'abteilung' ? '' : $sort] + $extra));
     };
     ?>
     <div class="tsvp-pkacheln">
@@ -1943,7 +1956,7 @@ function tsvp_view_personen($u)
 
     <form method="get" action="<?php echo esc_url(tsvp_page_url()); ?>" class="tsvp-pfilter">
         <?php if (!get_option('permalink_structure')) : ?><input type="hidden" name="page_id" value="<?php echo (int) get_option('tsvp_page_id'); ?>"><?php endif; ?>
-        <input type="hidden" name="bereich" value="verwaltung">
+        <input type="hidden" name="bereich" value="verwaltung"><input type="hidden" name="tab" value="personen">
         <?php if ($filter) : ?><input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>"><?php endif; ?>
         <label class="tsvp-pfilter__sort">Sortieren
             <select name="sort" onchange="this.form.submit()">
@@ -1959,7 +1972,7 @@ function tsvp_view_personen($u)
             </select>
         <?php endif; ?>
         <a class="tsvp-pfilter__inaktiv<?php echo $filter === 'inaktiv' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === 'inaktiv' ? '' : 'inaktiv']); ?>">Deaktivierte</a>
-        <?php if ($filter || $abt || $suche) : ?><a class="tsvp-pfilter__reset" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Filter zurücksetzen</a><?php endif; ?>
+        <?php if ($filter || $abt || $suche) : ?><a class="tsvp-pfilter__reset" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'personen']); ?>">Filter zurücksetzen</a><?php endif; ?>
     </form>
 
     <?php if (!$liste) {
@@ -2142,7 +2155,7 @@ function tsvp_view_person_form($u, $id)
         $zur_abt = $p ? ((int) $p->abteilung_id ?: 'ohne') : (absint($_GET['abteilung'] ?? 0) ?: '');
         tsvp_back($zur_abt && $zur_abt !== 'ohne' ? tsvp_abteilung_name($zur_abt) : 'Abteilungen', array_filter(['bereich' => 'abteilungen', 'abt' => $zur_abt]));
     } else {
-        tsvp_back(tsvp_is_vorstand($u) ? 'Verwaltung' : 'Übungsleiter', ['bereich' => 'verwaltung']);
+        tsvp_back(tsvp_is_vorstand($u) ? 'Personen' : 'Übungsleiter', ['bereich' => 'verwaltung', 'tab' => 'personen']);
     }
     // Vorbelegung, z. B. „+ Übungsleiter“ aus einer Abteilung heraus
     $vor_abteilung = isset($_GET['abteilung']) ? absint($_GET['abteilung']) : 0;

@@ -60,7 +60,7 @@ function tsvp_abr_balken($titel, $werte, $hinweis = '')
  * Gestapelte Balken je Zeile: $werte = [Name => [Art => Betrag]], $arten = [Art => [Bezeichnung, CSS-Klasse]].
  * Sortiert nach Summe; Legende oben, Beträge je Teil im Tooltip und als Text darunter (nicht nur über die Farbe).
  */
-function tsvp_abr_balken_gestapelt($titel, $werte, $arten, $hinweis = '')
+function tsvp_abr_balken_gestapelt($titel, $werte, $arten, $hinweis = '', $fmt = 'tsvp_money')
 {
     $werte = array_filter($werte, function ($v) { return array_sum($v) > 0; });
     if (!$werte) {
@@ -77,17 +77,17 @@ function tsvp_abr_balken_gestapelt($titel, $werte, $arten, $hinweis = '')
         <div class="tsvp-abr-balken" role="table" aria-label="<?php echo esc_attr($titel); ?>">
             <?php foreach ($werte as $name => $teile) :
                 $summe = array_sum($teile);
-                $text = implode(' · ', array_filter(array_map(function ($k) use ($teile, $arten) {
-                    return !empty($teile[$k]) ? $arten[$k][0] . ' ' . tsvp_money($teile[$k]) : '';
+                $text = implode(' · ', array_filter(array_map(function ($k) use ($teile, $arten, $fmt) {
+                    return !empty($teile[$k]) ? $arten[$k][0] . ' ' . $fmt($teile[$k]) : '';
                 }, array_keys($arten)))); ?>
                 <div class="tsvp-abr-balken__zeile tsvp-abr-balken__zeile--stapel" role="row" title="<?php echo esc_attr($name . ': ' . $text); ?>">
                     <span class="tsvp-abr-balken__name" role="cell"><?php echo esc_html($name); ?></span>
                     <span class="tsvp-abr-balken__spur tsvp-abr-balken__spur--stapel" role="cell" aria-label="<?php echo esc_attr($text); ?>">
                         <?php foreach ($arten as $k => $a) : if (empty($teile[$k])) { continue; } ?>
-                            <i class="tsvp-abr-teil--<?php echo esc_attr($a[1]); ?>" style="width:<?php echo esc_attr(max(0.5, round($teile[$k] / $max * 100, 2))); ?>%" title="<?php echo esc_attr($a[0] . ': ' . tsvp_money($teile[$k]) . ' (' . round($teile[$k] / $summe * 100) . ' %)'); ?>"></i>
+                            <i class="tsvp-abr-teil--<?php echo esc_attr($a[1]); ?>" style="width:<?php echo esc_attr(max(0.5, round($teile[$k] / $max * 100, 2))); ?>%" title="<?php echo esc_attr($a[0] . ': ' . $fmt($teile[$k]) . ' (' . round($teile[$k] / $summe * 100) . ' %)'); ?>"></i>
                         <?php endforeach; ?>
                     </span>
-                    <span class="tsvp-abr-balken__wert" role="cell"><?php echo esc_html(tsvp_money($summe)); ?></span>
+                    <span class="tsvp-abr-balken__wert" role="cell"><?php echo esc_html($fmt($summe)); ?></span>
                     <small class="tsvp-abr-balken__teile"><?php echo esc_html($text); ?></small>
                 </div>
             <?php endforeach; ?>
