@@ -250,7 +250,7 @@ function tsvp_antrag_korrektur_form($u, $row)
     <div class="tsvp-pagehead"><div><h2>Auszahlungsantrag bearbeiten</h2>
         <p class="tsvp-muted"><?php echo esc_html($row->person . ' · ' . tsvp_abteilung_name($row->abteilung_id) . ' · ' . (tsvp_status_antrag()[$row->status] ?? $row->status)); ?></p></div></div>
     <div class="tsvp-notice tsvp-notice--warn">Status und Unterschriften bleiben. Die Korrektur steht danach mit deinem Namen und Datum sichtbar auf dem Antrag, auch im Ausdruck.</div>
-    <form method="post" class="tsvp-card tsvp-korr">
+    <form method="post" enctype="multipart/form-data" class="tsvp-card tsvp-korr">
         <?php tsvp_form_fields('antrag_korrigieren'); ?><input type="hidden" name="id" value="<?php echo (int) $row->id; ?>">
         <div class="tsvp-korr__grid">
             <label class="tsvp-field is-breit"><span>Zweck</span><input type="text" name="zweck" maxlength="255" value="<?php echo esc_attr($row->zweck); ?>" required></label>
@@ -272,6 +272,19 @@ function tsvp_antrag_korrektur_form($u, $row)
             <?php endforeach; ?>
             </tbody>
         </table></div>
+        <h3 class="tsvp-sec">Belegdateien</h3>
+        <?php $belege = tsvp_antrag_belege($row); if ($belege) : ?>
+            <ul class="tsvp-korr__dateien">
+                <?php foreach ($belege as $n => $b) : ?>
+                    <li><a href="<?php echo esc_url(add_query_arg(['tsvp_datei' => 'beleg', 'id' => $row->id, 'n' => $n], tsvp_page_url())); ?>" target="_blank" rel="noopener"><?php echo esc_html($b['name']); ?></a>
+                        <label class="tsvp-korr__dateiweg"><input type="checkbox" name="beleg_weg[<?php echo (int) $n; ?>]" value="1"> entfernen</label></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else : ?>
+            <p class="tsvp-small tsvp-muted">Noch keine Dateien angehängt.</p>
+        <?php endif; ?>
+        <label class="tsvp-field tsvp-korr__upload"><span>Dateien hinzufügen <small class="tsvp-muted">insgesamt bis zu 10 (PDF, Fotos, Office), je max. 20 MB</small></span>
+            <input type="file" name="belege[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.odt,.ods"></label>
         <div class="tsvp-korr__grid">
             <label class="tsvp-field is-breit"><span>Beschreibung</span><textarea name="beschreibung" rows="2"><?php echo esc_textarea($row->beschreibung); ?></textarea></label>
             <label class="tsvp-field is-breit"><span>Grund der Korrektur <small class="tsvp-muted">optional, steht auf dem Antrag</small></span><input type="text" name="grund" maxlength="200" placeholder="z. B. Betrag laut Beleg angepasst"></label>
@@ -330,6 +343,23 @@ function tsvp_action_antrag_korrigieren($u)
     $betrag = round($betrag, 2);
     $beschr = sanitize_textarea_field(tsvp_post('beschreibung'));
 
+    // Belegdateien: entfernen und/oder hinzufügen (Index wie in tsvp_antrag_belege: alter Einzelbeleg zuerst)
+    $belege_alt = tsvp_antrag_belege($row);
+    $weg = array_map('intval', array_keys((array) ($_POST['beleg_weg'] ?? [])));
+    $bleiben = [];
+    $entfernt = [];
+    foreach ($belege_alt as $n => $b) {
+        if (in_array((int) $n, $weg, true)) {
+            $entfernt[] = $b;
+        } else {
+            $bleiben[] = $b;
+        }
+    }
+    $neu_belege = tsvp_store_uploads('belege', max(0, 10 - count($bleiben)));
+    if ($neu_belege === null) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'upload']);
+    }
+
     $felder = [];
     if ($zweck !== (string) $row->zweck) {
         $felder[] = 'Zweck „' . $row->zweck . '“ → „' . $zweck . '“';
@@ -352,6 +382,12 @@ function tsvp_action_antrag_korrigieren($u)
     if ($beschr !== (string) $row->beschreibung) {
         $felder[] = 'Beschreibung geändert';
     }
+    foreach ($entfernt as $b) {
+        $felder[] = 'Datei entfernt: ' . $b['name'];
+    }
+    foreach ($neu_belege as $b) {
+        $felder[] = 'Datei hinzugefügt: ' . $b['name'];
+    }
     if (!$felder) {
         tsvp_redirect(['bereich' => 'auszahlungen', 'id' => $id, 'tsvp_msg' => 'korr_nichts']);
     }
@@ -366,8 +402,14 @@ function tsvp_action_antrag_korrigieren($u)
         'positionen'   => wp_json_encode($pos),
         'betrag'       => $betrag,
         'beschreibung' => $beschr,
+        'belege'       => wp_json_encode(array_values(array_merge($bleiben, $neu_belege))),
+        'beleg_datei'  => '',   // alter Einzelbeleg steckt jetzt in der Liste
+        'beleg_name'   => '',
         'korrekturen'  => tsvp_korrektur_speichern_log('antraege', $row, $felder, $grund, $u),
     ], ['id' => $id]);
+    foreach ($entfernt as $b) {
+        tsvp_delete_file($b['datei']);
+    }
     tsvp_korrektur_mail($row, 'Dein Auszahlungsantrag', tsvp_page_url(['bereich' => 'auszahlungen', 'id' => $id]), $felder, $grund, $u);
     tsvp_redirect(['bereich' => 'auszahlungen', 'id' => $id, 'tsvp_msg' => 'korr_ok']);
 }

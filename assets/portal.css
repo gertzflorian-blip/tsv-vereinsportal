@@ -2299,3 +2299,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 }
 .tsvp .tsvp-korr__grid .tsvp-field.is-zwei { grid-column: span 2; }
 @media (max-width: 640px) { .tsvp .tsvp-korr__grid .tsvp-field.is-zwei { grid-column: auto; } }
+.tsvp .tsvp-korr__dateien { list-style: none; margin: 0 0 .75rem; padding: 0; display: grid; gap: .4rem; }
+.tsvp .tsvp-korr__dateien li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .75rem; border: 1px solid #e3e8f0; border-radius: 10px; }
+.tsvp .tsvp-korr__dateien a { overflow-wrap: anywhere; }
+.tsvp .tsvp-korr__dateiweg { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .88rem; margin: 0; }
+.tsvp .tsvp-korr__upload { display: grid; gap: .3rem; margin: 0 0 .5rem; }
+.tsvp .tsvp-korr__upload > span { font-weight: 600; font-size: .88rem; }
