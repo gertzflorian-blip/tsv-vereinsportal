@@ -1948,7 +1948,10 @@ function tsvp_view_personen($u)
             <a class="tsvp-pkachel is-warn<?php echo $filter === 'registrierung' ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === 'registrierung' ? '' : 'registrierung']); ?>" title="Selbst registriert, wartet auf Freischaltung">
                 <strong><?php echo (int) $n_reg; ?></strong><span>Registrierungen offen</span></a>
         <?php endif; ?>
-        <?php foreach ($kacheln as $k => $t) : ?>
+        <?php foreach ($kacheln as $k => $t) :
+            if (!$kz[$k] && $filter !== $k) {
+                continue;   // nur Kacheln, bei denen etwas zu tun ist
+            } ?>
             <a class="tsvp-pkachel<?php echo $kz[$k] ? ' is-warn' : ' is-ok'; ?><?php echo $filter === $k ? ' is-aktiv' : ''; ?>" href="<?php echo $basis(['filter' => $filter === $k ? '' : $k]); ?>" title="<?php echo esc_attr($t[1]); ?>">
                 <strong><?php echo (int) $kz[$k]; ?></strong><span><?php echo esc_html($t[0]); ?></span></a>
         <?php endforeach; ?>
@@ -1981,8 +1984,7 @@ function tsvp_view_personen($u)
     } ?>
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle">
         <thead><tr>
-            <th>Person</th><th>Rolle</th><th class="num">Satz</th>
-            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
+            <th>Person</th><th>Rolle</th><th class="num">Satz</th><th>Offene Punkte</th><th>Zugang</th>
         </tr></thead>
         <tbody>
         <?php $gruppe_vorher = null;
@@ -1998,7 +2000,7 @@ function tsvp_view_personen($u)
                     $anz = count(array_filter($liste, function ($y) use ($gruppe, $gname) {
                         return $gname($y['p']) === $gruppe;
                     }));
-                    echo '<tr class="tsvp-pgruppe"><td colspan="8">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
+                    echo '<tr class="tsvp-pgruppe"><td colspan="5">' . esc_html($gruppe) . ' <span>' . (int) $anz . '</span></td></tr>';
                     $gruppe_vorher = $gruppe;
                 }
             }
@@ -2010,16 +2012,14 @@ function tsvp_view_personen($u)
                     <span><?php if ($edit) : ?><a href="<?php echo $link; ?>"><strong><?php echo esc_html($r->name); ?></strong></a><?php else : ?><strong><?php echo esc_html($r->name); ?></strong><?php endif; ?>
                         <small><?php echo esc_html($r->email); ?></small>
                         <?php if (!empty($r->funktionskonto)) : ?><span class="tsvp-st tsvp-ptabelle__angaben">Funktionskonto</span><?php endif; ?><?php if (isset($r->rechnet_ab) && !(int) $r->rechnet_ab && in_array($r->rolle, ['uebungsleiter', 'al_ul'], true)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">rechnet nicht ab</span><?php endif; ?><?php if (!empty($r->minijob)) : ?><span class="tsvp-st tsvp-ptabelle__angaben tsvp-st--grau">Minijob</span><?php endif; ?>
-                        <?php if (($st['angaben'][0] ?? '') === 'rot') : ?><span class="tsvp-st tsvp-st--rot tsvp-ptabelle__angaben" title="<?php echo esc_attr($st['angaben'][2]); ?>">Angaben fehlen</span><?php endif; ?></span>
+                        </span>
                 </div></td>
                 <?php $fremd = !tsvp_is_vorstand($u) && (int) $r->abteilung_id !== (int) $u->abteilung_id; ?>
                 <td data-label="Rolle"><?php if ($fremd) : ?>Übungsleitung<small class="tsvp-block tsvp-muted">Hauptabteilung: <?php echo esc_html(tsvp_abteilung_name($r->abteilung_id)); ?></small><?php else : ?><?php echo esc_html(tsvp_rolle_label($r)); ?><?php if ($sort !== 'abteilung') : ?><small class="tsvp-block tsvp-muted"><?php echo $r->rolle === 'vorstand' ? 'Vorstand' : ($r->abteilung_id ? esc_html(tsvp_abteilung_name($r->abteilung_id)) : 'Ohne Abteilung'); ?><?php echo esc_html(tsvp_person_weitere_text($r)); ?></small><?php elseif (tsvp_person_weitere_text($r) !== '') : ?><small class="tsvp-block tsvp-muted"><?php echo esc_html(ltrim(tsvp_person_weitere_text($r), ' ·')); ?></small><?php endif; ?><?php endif; ?></td>
                 <td class="num" data-label="Satz"><?php echo !empty($fremd) ? '–' : (tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'); ?></td>
-                <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) : ?>
-                    <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
-                <?php endforeach; ?>
+                <td data-label="Offene Punkte" class="tsvp-ptabelle__offen"><?php echo tsvp_person_offen_html($st); ?></td>
                 <td data-label="Zugang">
-                    <span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span>
+                    <?php if ($st['zugang'][0] !== 'gruen') : ?><span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span><?php endif; ?>
                     <small class="tsvp-block tsvp-muted tsvp-ptabelle__login"><?php
                         if (tsvp_ist_registrierung_offen($r)) {
                             echo 'registriert am ' . esc_html(tsvp_datum_utc($r->registriert_am, 'd.m.y'));
@@ -2042,8 +2042,20 @@ function tsvp_view_personen($u)
         <?php endforeach; ?>
         </tbody>
     </table></div>
-    <p class="tsvp-legende"><span class="tsvp-st tsvp-st--gruen">in Ordnung</span> <span class="tsvp-st tsvp-st--gelb">bald fällig / offen</span> <span class="tsvp-st tsvp-st--rot">fehlt / abgelaufen</span> <span class="tsvp-st tsvp-st--na">nicht nötig</span></p>
+    <p class="tsvp-legende"><span class="tsvp-st tsvp-st--gelb">bald fällig / offen</span> <span class="tsvp-st tsvp-st--rot">fehlt / abgelaufen</span> <span class="tsvp-small tsvp-muted">Alle Einzelheiten zu Vertrag, Führungszeugnis und Lizenz stehen beim Klick auf die Person.</span></p>
     <?php
+}
+
+/** Nur was zu tun ist (gelb/rot) als kleine Marken – sonst „alles in Ordnung“. */
+function tsvp_person_offen_html($st)
+{
+    $offen = [];
+    foreach (['angaben' => 'Angaben', 'vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.'] as $k => $l) {
+        if (isset($st[$k]) && in_array($st[$k][0], ['rot', 'gelb'], true)) {
+            $offen[] = '<span class="tsvp-st tsvp-st--' . esc_attr($st[$k][0]) . '" title="' . esc_attr($st[$k][2] ?? '') . '">' . esc_html($k === 'angaben' ? 'Angaben fehlen' : $l . ': ' . $st[$k][1]) . '</span>';
+        }
+    }
+    return $offen ? implode(' ', $offen) : '<span class="tsvp-ptabelle__ok">✓ alles in Ordnung</span>';
 }
 
 /**
@@ -2599,8 +2611,7 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
 
     <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-ptabelle tsvp-abtseite__tabelle">
         <thead><tr>
-            <th>Person</th><th>Rolle</th><th class="num">Satz</th>
-            <th>Vertrag</th><th>Führungs&shy;zeugnis</th><th>Lizenz</th><th>Nutzungs&shy;bed.</th><th>Zugang</th>
+            <th>Person</th><th>Rolle</th><th class="num">Satz</th><th>Offene Punkte</th><th>Zugang</th>
         </tr></thead>
         <tbody>
         <?php foreach ($zeilen as $z) :
@@ -2613,9 +2624,8 @@ function tsvp_view_abteilung_seite($u, $id, $name, $leute)
                 </div></td>
                 <td data-label="Rolle"><?php echo esc_html(tsvp_rolle_label($r)); ?></td>
                 <td class="num" data-label="Satz"><?php echo tsvp_person_satz($r) > 0 ? esc_html(tsvp_money(tsvp_person_satz($r))) . (!empty($r->minijob) ? '<small class="tsvp-muted tsvp-satz-minijob">Minijob</small>' : '') : '–'; ?></td>
-                <?php foreach (['vertrag' => 'Vertrag', 'fz' => 'Führungszeugnis', 'lizenz' => 'Lizenz', 'nutzung' => 'Nutzungsbed.', 'zugang' => 'Zugang'] as $k => $l) : ?>
-                    <td data-label="<?php echo esc_attr($l); ?>"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st[$k][0]); ?>" title="<?php echo esc_attr($st[$k][2] ?? ''); ?>"><?php echo esc_html($st[$k][1]); ?></span></td>
-                <?php endforeach; ?>
+                <td data-label="Offene Punkte" class="tsvp-ptabelle__offen"><?php echo tsvp_person_offen_html($st); ?></td>
+                <td data-label="Zugang"><span class="tsvp-st tsvp-st--<?php echo esc_attr($st['zugang'][0]); ?>"><?php echo esc_html($st['zugang'][1]); ?></span></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

@@ -2357,3 +2357,9 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 @media (min-width: 1000px) { .tsvp-body .tsvp-chips--unter { display: none; } }
 .tsvp .tsvp-abr-teil--al { background: #2b5ba5 !important; }
 .tsvp .tsvp-abr-teil--ulh { background: #4fb0e0 !important; }
+
+/* Personenliste: nur offene Punkte */
+.tsvp .tsvp-ptabelle__offen { display: table-cell; }
+.tsvp .tsvp-ptabelle__offen .tsvp-st { margin: 0 .25rem .25rem 0; white-space: nowrap; }
+.tsvp .tsvp-ptabelle__ok { color: #1f7a45; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .tsvp .tsvp-ptabelle td.tsvp-ptabelle__offen { grid-column: 1 / -1; display: block; } }
