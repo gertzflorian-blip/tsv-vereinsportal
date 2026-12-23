@@ -2321,3 +2321,12 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-korr__zeitraum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
 .tsvp .tsvp-korr__grid div.tsvp-field { display: grid; gap: .3rem; margin: 0; }
 .tsvp .tsvp-korr__grid div.tsvp-field > span { font-weight: 600; font-size: .88rem; }
+
+/* Seitenmenü: Unterpunkte von „Abrechnungen“ (nur am Computer; auf dem Handy bleiben die Reiter) */
+.tsvp .tsvp-nav__unter { display: none; }
+@media (min-width: 1000px) {
+    .tsvp-body .tsvp-nav__unter { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 24px; padding-left: 12px; border-left: 2px solid var(--tsvp-line); }
+    .tsvp-body .tsvp-nav a.tsvp-nav__sub { padding: 7px 12px; font-size: .88rem; font-weight: 550; border-radius: 8px; box-shadow: none; white-space: nowrap; line-height: 1.25; }
+    .tsvp-body .tsvp-nav a.tsvp-nav__sub.is-aktiv { background: var(--tsvp-bg); color: var(--tsvp-accent); font-weight: 650; }
+    .tsvp-body .tsvp-seg--abr { display: none; }
+}

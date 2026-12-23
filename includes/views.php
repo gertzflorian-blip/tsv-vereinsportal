@@ -380,6 +380,14 @@ function tsvp_view_app($u)
         };
         foreach ($menu as $key => $label) : ?>
             <a href="<?php echo tsvp_menu_href($key); ?>" class="<?php echo trim(($key === $nav_aktiv ? 'is-active' : '') . (in_array($key, $neben, true) ? ' tsvp-nav__neben' : '') . ($key === 'textilien' ? ' tsvp-nav__nurmobil' : '')); ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><?php echo $key === 'todos' && $todo_dringend ? '<span class="tsvp-nav__zahl" title="' . (int) $todo_dringend . ' zu erledigen">' . (int) $todo_dringend . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
+            <?php if ($key === 'abrechnungen' && $nav_aktiv === 'abrechnungen') :
+                $teil_aktiv = tsvp_abrechnung_teil_aktiv($u, $bereich); ?>
+                <div class="tsvp-nav__unter">
+                    <?php foreach (tsvp_abrechnung_teile($u) as $tk => $tl) : ?>
+                        <a href="<?php echo tsvp_link($tl[2]); ?>" class="tsvp-nav__sub<?php echo $tk === $teil_aktiv ? ' is-aktiv' : ''; ?>"<?php echo $tk === $teil_aktiv ? ' aria-current="page"' : ''; ?>><?php echo esc_html($tk === 'abrechnungen' ? 'ÜL-Abrechnungen' : $tl[0]); ?></a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         <?php endforeach; ?>
         <?php if ($neben) : $neben_aktiv = in_array($nav_aktiv, $neben, true); $neben_zahl = array_sum(array_map(function ($k) use ($anl_neu, $todo_dringend) { return $k === 'anliegen' ? $anl_neu : ($k === 'todos' ? $todo_dringend : 0); }, $neben)); ?>
             <button type="button" class="tsvp-nav__mehr<?php echo $neben_aktiv ? ' is-active' : ''; ?>" aria-expanded="false" aria-controls="tsvp-mehr" data-nav-mehr>
@@ -781,26 +789,54 @@ function tsvp_view_start($u)
 /* Abrechnungen                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Umschalter zwischen Übungsleiter-Abrechnungen und Auszahlungsanträgen. */
+/** Unterpunkte von „Abrechnungen“: Schlüssel => [lang, kurz, Link-Parameter]. */
+function tsvp_abrechnung_teile($u)
+{
+    $verw = tsvp_darf_verwalten($u);
+    $t = $verw ? ['gesamt' => ['Gesamt', 'Gesamt', ['bereich' => 'abrechnungen', 'tab' => 'gesamt']]] : [];
+    $t += [
+        'abrechnungen' => ['Übungsleiter-Abrechnungen', 'Stunden', $verw ? ['bereich' => 'abrechnungen', 'tab' => 'ul'] : ['bereich' => 'abrechnungen']],
+        'auszahlungen' => ['Auszahlungsanträge', 'Auszahlungen', ['bereich' => 'auszahlungen']],
+        'kurse'        => ['Kursabrechnungen', 'Kurse', ['bereich' => 'kurse']],
+    ];
+    if ($verw && function_exists('tsvp_fb_box')) {
+        $t['freibetrag'] = ['Freibetrag', 'Freibetrag', ['bereich' => 'abrechnungen', 'tab' => 'freibetrag']];
+    }
+    return $t;
+}
+
+/** Welcher Unterpunkt ist gerade offen (für das Seitenmenü, vor dem Inhalt berechnet)? */
+function tsvp_abrechnung_teil_aktiv($u, $bereich)
+{
+    if ($bereich === 'auszahlungen' || $bereich === 'kurse') {
+        return $bereich;
+    }
+    $tab = sanitize_key($_GET['tab'] ?? '');
+    if ($tab === 'alt') {
+        $art = sanitize_key($_GET['art'] ?? 'abrechnung');
+        return $art === 'auszahlung' ? 'auszahlungen' : ($art === 'kurs' ? 'kurse' : 'abrechnungen');
+    }
+    if (in_array($tab, ['gesamt', 'freibetrag'], true) && tsvp_darf_verwalten($u)) {
+        return $tab;
+    }
+    if (tsvp_darf_verwalten($u) && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n'])) {
+        return 'gesamt';
+    }
+    return 'abrechnungen';
+}
+
+/** Umschalter zwischen Übungsleiter-Abrechnungen und Auszahlungsanträgen (am Computer stehen die Punkte im Seitenmenü). */
 function tsvp_abrechnung_umschalter($u, $aktiv)
 {
-    $teile = tsvp_darf_verwalten($u) ? ['gesamt' => '<span class="tsvp-seg__lang">Gesamt</span><span class="tsvp-seg__kurz">Gesamt</span>'] : [];
-    $teile += [
-        'abrechnungen' => '<span class="tsvp-seg__lang">Übungsleiter-Abrechnungen</span><span class="tsvp-seg__kurz">Stunden</span>',
-        'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
-        'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
-    ];
-    if (tsvp_darf_verwalten($u) && function_exists('tsvp_fb_box')) {
-        $teile['freibetrag'] = '<span class="tsvp-seg__lang">Freibetrag</span><span class="tsvp-seg__kurz">Freibetrag</span>';
-    }
-    echo '<div class="tsvp-seg" role="tablist">';
-    foreach ($teile as $k => $l) {
+    echo '<div class="tsvp-seg tsvp-seg--abr" role="tablist">';
+    foreach (tsvp_abrechnung_teile($u) as $k => $l) {
         printf(
-            '<a href="%s" class="%s"%s>%s</a>',
-            tsvp_link($k === 'gesamt' || $k === 'freibetrag' ? ['bereich' => 'abrechnungen', 'tab' => $k] : ($k === 'abrechnungen' && isset($teile['gesamt']) ? ['bereich' => $k, 'tab' => 'ul'] : ['bereich' => $k])),
+            '<a href="%s" class="%s"%s><span class="tsvp-seg__lang">%s</span><span class="tsvp-seg__kurz">%s</span></a>',
+            tsvp_link($l[2]),
             $k === $aktiv ? 'is-active' : '',
             $k === $aktiv ? ' aria-current="page"' : '',
-            $l
+            esc_html($l[0]),
+            esc_html($l[1])
         );
     }
     echo '</div>';
