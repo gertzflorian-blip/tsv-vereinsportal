@@ -484,12 +484,11 @@ function tsvp_abr_start($u)
         <?php endforeach; ?>
     </div>
     <?php
-    tsvp_abr_balken('Ausgaben pro Abteilung ' . $jahr, $proAbt, 'Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte');
-    tsvp_abr_balken('Ausgaben nach Art ' . $jahr, $proArt, 'ohne abgelehnte');
-    tsvp_abr_balken_gestapelt('Art der Ausgaben pro Abteilung ' . $jahr, $abtArt, [
+    tsvp_abr_balken_gestapelt('Ausgaben pro Abteilung ' . $jahr, $abtArt, [
         'abrechnung' => ['Übungsleitung', 'ul'],
         'auszahlung' => ['Auszahlungen', 'aus'],
-    ], 'Abrechnungen und Auszahlungen je Abteilung, ohne Kurseinnahmen und abgelehnte');
+    ], 'Summe ' . tsvp_money(array_sum($proAbt)) . ' · Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte');
+    tsvp_abr_balken('Ausgaben nach Art ' . $jahr, $proArt, 'ohne abgelehnte');
     if (!array_filter($proAbt)) : ?>
         <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Für <?php echo esc_html($jahr); ?> gibt es noch keine Ausgaben.</p></div>
     <?php endif;
