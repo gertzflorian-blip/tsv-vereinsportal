@@ -504,12 +504,11 @@ function tsvp_abr_start($u)
     <h3 class="tsvp-sec">Was du in den Unterpunkten findest</h3>
     <div class="tsvp-abr-start__karten">
         <?php foreach ($teile as $k => $l) : if (!isset($texte[$k])) { continue; } ?>
-            <a class="tsvp-card tsvp-abr-start__karte" href="<?php echo tsvp_link($l[2]); ?>">
+            <div class="tsvp-card tsvp-abr-start__karte">
                 <strong><?php echo esc_html($l[0]); ?></strong>
                 <span><?php echo esc_html($texte[$k][0]); ?></span>
                 <?php if ($texte[$k][1] !== '') : ?><em class="tsvp-abr-start__tag"><?php echo esc_html($texte[$k][1]); ?></em><?php endif; ?>
-                <span class="tsvp-abr-start__mehr">Öffnen →</span>
-            </a>
+            </div>
         <?php endforeach; ?>
     </div>
     <?php if ($offen) : ?>
