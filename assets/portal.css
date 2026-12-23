@@ -2330,3 +2330,14 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp-body .tsvp-nav a.tsvp-nav__sub.is-aktiv { background: var(--tsvp-bg); color: var(--tsvp-accent); font-weight: 650; }
     .tsvp-body .tsvp-seg--abr { display: none; }
 }
+
+/* Übersicht „Abrechnungen“ */
+.tsvp .tsvp-abr-start__jahr { display: flex; gap: .4rem; margin: 0 0 .75rem; flex-wrap: wrap; }
+.tsvp .tsvp-abr-start__jahr .tsvp-btn { margin: 0; }
+.tsvp .tsvp-abr-start__karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.tsvp a.tsvp-abr-start__karte { display: flex; flex-direction: column; gap: .4rem; margin: 0; color: var(--tsvp-ink); text-decoration: none !important; transition: border-color .15s, box-shadow .15s; }
+.tsvp a.tsvp-abr-start__karte:hover { border-color: var(--tsvp-accent); box-shadow: 0 2px 10px rgba(22, 32, 44, .08); }
+.tsvp .tsvp-abr-start__karte strong { font-size: 1rem; color: var(--tsvp-accent); }
+.tsvp .tsvp-abr-start__karte > span:not(.tsvp-abr-start__mehr) { font-size: .9rem; color: var(--tsvp-muted); line-height: 1.5; }
+.tsvp .tsvp-abr-start__tag { align-self: flex-start; font-style: normal; font-size: .78rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; background: #fff3cc; color: #8a5a00; }
+.tsvp .tsvp-abr-start__mehr { margin-top: auto; font-weight: 600; font-size: .88rem; color: var(--tsvp-accent); }

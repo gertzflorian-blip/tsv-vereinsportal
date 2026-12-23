@@ -413,3 +413,61 @@ function tsvp_druck_kopf($dokument, $name, $nebenan = [])
     $text = implode('\\A ', array_map(function ($z) { return str_replace(['\\', '"', '<', '>'], ['', "'", '', ''], $z); }, $fuss ?: ['TSV Much 1913 e.V.']));
     echo '<style>@media print{@page{@bottom-center{content:"' . $text . '";white-space:pre-wrap;font-family:Helvetica,Arial,sans-serif;font-size:7.5pt;line-height:1.35;color:#333;text-align:center;vertical-align:top;padding:2.5mm 14mm 0;border-top:.6mm solid #009fe3;margin:0 14mm}}}</style>';
 }
+
+/** Startseite „Abrechnungen“ (Vorstand/Abteilungsleitung): Grafik und was hinter den Unterpunkten steckt. */
+function tsvp_abr_start($u)
+{
+    $alle = tsvp_abr_eintraege($u, 'gesamt');
+    $dieses = wp_date('Y', time());
+    $jahre = array_values(array_unique(array_filter(array_column($alle, 'jahr'))));
+    rsort($jahre);
+    $jahr = isset($_GET['ujahr']) && in_array((string) $_GET['ujahr'], $jahre, true) ? (string) $_GET['ujahr'] : (in_array($dieses, $jahre, true) || !$jahre ? $dieses : $jahre[0]);
+    $rows = array_filter($alle, function ($r) use ($jahr) { return $r->jahr === $jahr && tsvp_abr_gruppe($r->status) !== 'abgelehnt'; });
+    $proAbt = [];
+    $proArt = ['Übungsleitung' => 0, 'Auszahlungen' => 0];
+    foreach ($rows as $r) {
+        if ($r->typ === 'kurs') {
+            continue;
+        }
+        $proAbt[$r->abt] = ($proAbt[$r->abt] ?? 0) + $r->betrag;
+        $proArt[$r->typ === 'abrechnung' ? 'Übungsleitung' : 'Auszahlungen'] += $r->betrag;
+    }
+    $offen = array_filter($alle, function ($r) { return tsvp_abr_gruppe($r->status) === 'offen'; });
+    $freigabe = array_filter($alle, function ($r) { return tsvp_abr_gruppe($r->status) === 'freigabe'; });
+    ?>
+    <div class="tsvp-abr-start__jahr">
+        <?php foreach (array_slice($jahre ?: [$dieses], 0, 4) as $j) : ?>
+            <a class="tsvp-btn tsvp-btn--sm <?php echo $j === $jahr ? 'tsvp-btn--primary' : 'tsvp-btn--ghost'; ?>" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'ujahr' => $j]); ?>"><?php echo esc_html($j); ?></a>
+        <?php endforeach; ?>
+    </div>
+    <?php
+    tsvp_abr_balken('Ausgaben pro Abteilung ' . $jahr, $proAbt, 'Abrechnungen und Auszahlungen, ohne Kurseinnahmen und abgelehnte');
+    tsvp_abr_balken('Ausgaben nach Art ' . $jahr, $proArt, 'ohne abgelehnte');
+    if (!array_filter($proAbt)) : ?>
+        <div class="tsvp-card"><p class="tsvp-muted" style="margin:0">Für <?php echo esc_html($jahr); ?> gibt es noch keine Ausgaben.</p></div>
+    <?php endif;
+
+    $teile = tsvp_abrechnung_teile($u);
+    $texte = [
+        'gesamt'       => ['Alle Belege in einer Liste: Übungsleiter-Abrechnungen, Auszahlungsanträge und Kursabrechnungen, aus dem Portal und dem alten System. Mit Suche, Filtern nach Jahr, Abteilung, Art und Status und Sammel-Druck.', count($freigabe) ? count($freigabe) . ' warten auf Freigabe' : ''],
+        'abrechnungen' => ['Die Stundenabrechnungen der Übungsleitungen je Quartal: prüfen, freigeben oder ablehnen, als ausgezahlt markieren und bei Bedarf korrigieren. Dazu „Wer fehlt noch?“ für das laufende Quartal.', ''],
+        'auszahlungen' => ['Anträge auf Erstattung von Auslagen mit Belegen: erst befürwortet die Abteilungsleitung, dann genehmigt der Vorstand und die Überweisung wird vermerkt.', ''],
+        'kurse'        => ['Abrechnungen von Kursen mit Einnahmen und Teilnehmenden, zum Verbuchen durch den Vorstand.', ''],
+        'freibetrag'   => ['Wie viel vom Übungsleiterfreibetrag jede Person in diesem oder im letzten Jahr schon ausgeschöpft hat, mit Hinweis ab 80 %.', ''],
+    ];
+    ?>
+    <h3 class="tsvp-sec">Was du in den Unterpunkten findest</h3>
+    <div class="tsvp-abr-start__karten">
+        <?php foreach ($teile as $k => $l) : if (!isset($texte[$k])) { continue; } ?>
+            <a class="tsvp-card tsvp-abr-start__karte" href="<?php echo tsvp_link($l[2]); ?>">
+                <strong><?php echo esc_html($l[0]); ?></strong>
+                <span><?php echo esc_html($texte[$k][0]); ?></span>
+                <?php if ($texte[$k][1] !== '') : ?><em class="tsvp-abr-start__tag"><?php echo esc_html($texte[$k][1]); ?></em><?php endif; ?>
+                <span class="tsvp-abr-start__mehr">Öffnen →</span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+    <?php if ($offen) : ?>
+        <p class="tsvp-small tsvp-muted"><?php echo (int) count($offen); ?> Belege sind freigegeben, aber noch nicht ausgezahlt (<?php echo esc_html(tsvp_money(array_sum(array_map(function ($r) { return $r->betrag; }, $offen)))); ?>) – zu finden unter „Gesamt“ mit dem Status-Filter.</p>
+    <?php endif;
+}

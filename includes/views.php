@@ -819,8 +819,8 @@ function tsvp_abrechnung_teil_aktiv($u, $bereich)
     if (in_array($tab, ['gesamt', 'freibetrag'], true) && tsvp_darf_verwalten($u)) {
         return $tab;
     }
-    if (tsvp_darf_verwalten($u) && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n'])) {
-        return 'gesamt';
+    if (tsvp_darf_verwalten($u) && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n', 'ujahr'])) {
+        return '';   // Übersicht: kein Unterpunkt markiert
     }
     return 'abrechnungen';
 }
@@ -847,10 +847,16 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
 
 function tsvp_view_abrechnungen($u)
 {
-    // Vorstand: „Abrechnungen“ öffnet direkt die Gesamtansicht (Übungsleiter-Abrechnungen über den Reiter, tab=ul)
-    if (tsvp_darf_verwalten($u) && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n'])) {
-        $_GET['tab'] = 'gesamt';
-    }
+    // Vorstand/Abteilungsleitung: „Abrechnungen“ öffnet die Übersicht (Grafik + Erklärung der Unterpunkte)
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_abr_start') && !array_diff(array_keys($_GET), ['bereich', 'tsvp_msg', 'page_id', 'n', 'ujahr'])) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Überblick über die Ausgaben – die einzelnen Listen findest du in den Unterpunkten.</p></div>
+            <div class="tsvp-pagehead__actions"><a class="tsvp-btn tsvp-btn--primary" href="<?php echo tsvp_link(['bereich' => 'abrechnungen', 'neu' => 1]); ?>">+ Neue Abrechnung</a></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, '');
+        tsvp_abr_start($u);
+        return;
+    endif;
     if (($_GET['tab'] ?? '') === 'alt' && tsvp_darf_altsystem($u) && empty($_GET['alt']) && empty($_GET['druck'])) {
         // Das Archiv ist in die drei Bereiche eingegliedert
         $art = sanitize_key($_GET['art'] ?? 'abrechnung');
