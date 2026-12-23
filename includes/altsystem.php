@@ -151,7 +151,7 @@ function tsvp_alt_eintrag($art, $e, $rel, $wartet, $id = '')
         'id'        => $id,
         'name'      => (string) $name,
         'email'     => $art === 'abrechnung' ? strtolower(trim((string) ($p['email'] ?? ''))) : '',
-        'abteilung' => (string) $abt,
+        'abteilung' => tsvp_alt_abteilung_anzeige((string) $abt),   // Namen wie im Portal (z. B. „Reha- Koronarsport“ → Rehasport)
         'was'       => (string) $was,
         'datum'     => (string) $datum,
         'jahr'      => $jahr !== '' ? $jahr : ($ts ? gmdate('Y', $ts) : ''),
@@ -254,13 +254,41 @@ function tsvp_alt_betrag($v)
 }
 
 /** Abteilungsname aus dem alten System passt zur Abteilung der Leitung? (Schreibweisen können abweichen) */
+/** Abteilungsname vergleichbar machen; gleiche Abteilungen unter anderem Namen zusammenführen. */
+function tsvp_alt_abteilung_norm($s)
+{
+    $s = mb_strtolower((string) $s);
+    $s = strtr($s, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
+    $s = preg_replace('/[^a-z0-9]/', '', $s);
+    // Im alten System hieß Rehasport „Reha- Koronarsport“ (auch „Prävention + Reha“, „Koronarsport“)
+    $gleich = apply_filters('tsvp_abteilung_aliase', [
+        'rehakoronarsport' => 'rehasport',
+        'koronarsport'     => 'rehasport',
+        'praeventionreha'  => 'rehasport',
+    ]);
+    return $gleich[$s] ?? $s;
+}
+
+/** Name einer Abteilung aus dem alten System so, wie sie im Portal heißt (sonst unverändert). */
+function tsvp_alt_abteilung_anzeige($alt)
+{
+    static $cache = [];
+    $alt = (string) $alt;
+    if ($alt === '' || isset($cache[$alt])) {
+        return $alt === '' ? '' : $cache[$alt];
+    }
+    $n = tsvp_alt_abteilung_norm($alt);
+    foreach (tsvp_abteilungen() as $name) {
+        if (tsvp_alt_abteilung_norm($name) === $n) {
+            return $cache[$alt] = $name;
+        }
+    }
+    return $cache[$alt] = $alt;
+}
+
 function tsvp_alt_abteilung_passt($alt, $abteilung_id)
 {
-    $norm = function ($s) {
-        $s = mb_strtolower((string) $s);
-        $s = strtr($s, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
-        return preg_replace('/[^a-z0-9]/', '', $s);
-    };
+    $norm = 'tsvp_alt_abteilung_norm';
     $a = $norm($alt);
     $b = $norm(tsvp_abteilung_name($abteilung_id));
     if ($a === '' || $b === '') {

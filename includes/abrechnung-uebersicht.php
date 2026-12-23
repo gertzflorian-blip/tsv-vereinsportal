@@ -197,7 +197,7 @@ function tsvp_abr_eintraege($u, $typ)
             $q = preg_match('/Q([1-4])/', $e['was'], $m) ? (int) $m[1] : 0;
             $out[] = (object) [
                 'key' => 'a' . $e['id'], 'quelle' => 'alt', 'typ' => $typ, 'name' => $e['name'], 'benutzer_id' => 0,
-                'abt' => $e['abteilung'] ?: '–', 'was' => $e['was'], 'q' => $q, 'jahr' => (string) $e['jahr'],
+                'abt' => (function_exists('tsvp_alt_abteilung_anzeige') ? tsvp_alt_abteilung_anzeige($e['abteilung']) : $e['abteilung']) ?: '–', 'was' => $e['was'], 'q' => $q, 'jahr' => (string) $e['jahr'],
                 'datum' => $e['datum'] ? gmdate('Y-m-d H:i:s', strtotime($e['datum'])) : '', 'betrag' => (float) $e['betrag'], 'status' => $e['status'],
                 'badge' => tsvp_alt_status_badge($t['alt'], $e['status']),
                 'link' => tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => $t['alt'], 'alt' => $e['id']]),

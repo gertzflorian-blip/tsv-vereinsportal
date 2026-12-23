@@ -61,7 +61,7 @@ function tsvp_fb_daten($jahr)
             }
             $n = tsvp_fb_norm($e['name']);
             $bid = $namen[$n] ?? 0;
-            $add($bid ? 'b' . $bid : 'n' . $n, $e['name'], $bid, (string) $e['abteilung'], (float) ($e['verguetung'] ?? $e['betrag']), $e['status'] === 'ueberwiesen');
+            $add($bid ? 'b' . $bid : 'n' . $n, $e['name'], $bid, (string) (function_exists('tsvp_alt_abteilung_anzeige') ? tsvp_alt_abteilung_anzeige($e['abteilung']) : $e['abteilung']), (float) ($e['verguetung'] ?? $e['betrag']), $e['status'] === 'ueberwiesen');
         }
     }
     uasort($personen, function ($a, $b) { return $b['summe'] <=> $a['summe']; });
