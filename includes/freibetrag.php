@@ -111,7 +111,7 @@ function tsvp_fb_abt_filter($param, $wert, $behalten)
 }
 
 /** Übersicht für Vorstand (alle) und Abteilungsleitung (eigene Abteilung). */
-function tsvp_fb_box($u)
+function tsvp_fb_box($u, $seite = false)
 {
     if (!tsvp_darf_verwalten($u)) {
         return;
@@ -128,12 +128,12 @@ function tsvp_fb_box($u)
     }
     $kritisch = array_filter($alle, function ($p) use ($grenze) { return tsvp_fb_stufe($p['summe'], $grenze) !== 'ok'; });
     ?>
-    <details class="tsvp-card tsvp-fb"<?php echo isset($_GET['fb_jahr']) || isset($_GET['fb_abt']) ? ' open' : ''; ?>>
-        <summary>
+    <<?php echo $seite ? 'section' : 'details'; ?> class="tsvp-card tsvp-fb<?php echo $seite ? ' tsvp-fb--seite' : ''; ?>"<?php echo !$seite && (isset($_GET['fb_jahr']) || isset($_GET['fb_abt'])) ? ' open' : ''; ?>>
+        <<?php echo $seite ? 'div class="tsvp-fb__summary"' : 'summary'; ?>>
             <span class="tsvp-fb__titel">Übungsleiterfreibetrag <?php echo (int) $jahr; ?></span>
             <span class="tsvp-small tsvp-muted"><?php echo esc_html(tsvp_money($grenze)); ?> je Person und Jahr · ohne Fahrtkosten</span>
             <?php if ($kritisch) : ?><span class="tsvp-fb-tag tsvp-fb-tag--<?php echo array_filter($kritisch, function ($p) use ($grenze) { return $p['summe'] > $grenze; }) ? 'ueber' : 'knapp'; ?>"><?php echo count($kritisch); ?> ab 80 %</span><?php endif; ?>
-        </summary>
+        </<?php echo $seite ? 'div' : 'summary'; ?>>
         <div class="tsvp-fb__kopf">
             <p class="tsvp-small tsvp-muted">Summe der abgerechneten Stunden aus Portal und altem System, nach dem Jahr des Quartals. Mehrere Tätigkeiten nach § 3 Nr. 26 EStG – auch bei anderen Vereinen – zählen zusammen; die sieht das Portal nicht.</p>
             <div class="tsvp-fb__jahre">
@@ -164,7 +164,7 @@ function tsvp_fb_box($u)
             </tbody>
         </table></div>
         <?php endif; ?>
-    </details>
+    </<?php echo $seite ? 'section' : 'details'; ?>>
     <?php
 }
 

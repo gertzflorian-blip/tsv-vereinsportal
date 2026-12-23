@@ -2305,3 +2305,11 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-korr__dateiweg { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .88rem; margin: 0; }
 .tsvp .tsvp-korr__upload { display: grid; gap: .3rem; margin: 0 0 .5rem; }
 .tsvp .tsvp-korr__upload > span { font-weight: 600; font-size: .88rem; }
+/* Freibetrag als eigener Reiter */
+.tsvp .tsvp-fb--seite > .tsvp-fb__summary { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
+.tsvp .tsvp-fb--seite .tsvp-fb__titel { font-size: 1.1rem; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-seg { gap: 2px; }
+    .tsvp .tsvp-seg a { flex: 1 1 auto; padding: .5rem .3rem; font-size: .8rem; white-space: nowrap; }
+}
+@media (min-width: 641px) { .tsvp .tsvp-seg a { white-space: nowrap; } }

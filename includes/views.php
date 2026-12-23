@@ -790,11 +790,14 @@ function tsvp_abrechnung_umschalter($u, $aktiv)
         'auszahlungen' => '<span class="tsvp-seg__lang">Auszahlungsanträge</span><span class="tsvp-seg__kurz">Auszahlungen</span>',
         'kurse'        => '<span class="tsvp-seg__lang">Kursabrechnungen</span><span class="tsvp-seg__kurz">Kurse</span>',
     ];
+    if (tsvp_darf_verwalten($u) && function_exists('tsvp_fb_box')) {
+        $teile['freibetrag'] = '<span class="tsvp-seg__lang">Freibetrag</span><span class="tsvp-seg__kurz">Freibetrag</span>';
+    }
     echo '<div class="tsvp-seg" role="tablist">';
     foreach ($teile as $k => $l) {
         printf(
             '<a href="%s" class="%s"%s>%s</a>',
-            tsvp_link($k === 'gesamt' ? ['bereich' => 'abrechnungen', 'tab' => 'gesamt'] : ($k === 'abrechnungen' && isset($teile['gesamt']) ? ['bereich' => $k, 'tab' => 'ul'] : ['bereich' => $k])),
+            tsvp_link($k === 'gesamt' || $k === 'freibetrag' ? ['bereich' => 'abrechnungen', 'tab' => $k] : ($k === 'abrechnungen' && isset($teile['gesamt']) ? ['bereich' => $k, 'tab' => 'ul'] : ['bereich' => $k])),
             $k === $aktiv ? 'is-active' : '',
             $k === $aktiv ? ' aria-current="page"' : '',
             $l
@@ -840,6 +843,14 @@ function tsvp_view_abrechnungen($u)
         tsvp_abr_druck($u);
         return;
     }
+    if (($_GET['tab'] ?? '') === 'freibetrag' && tsvp_darf_verwalten($u) && function_exists('tsvp_fb_box')) : ?>
+        <div class="tsvp-pagehead">
+            <div><h2>Abrechnungen</h2><p class="tsvp-muted">Wie viel vom Übungsleiterfreibetrag jede Person in diesem Jahr schon ausgeschöpft hat.</p></div>
+        </div>
+        <?php tsvp_abrechnung_umschalter($u, 'freibetrag');
+        tsvp_fb_box($u, true);
+        return;
+    endif;
     if (($_GET['tab'] ?? '') === 'gesamt' && tsvp_darf_verwalten($u) && function_exists('tsvp_abr_liste')) : ?>
         <div class="tsvp-pagehead">
             <div><h2>Abrechnungen</h2><p class="tsvp-muted">Alles auf einen Blick: Übungsleiter-Abrechnungen, Auszahlungsanträge und Kursabrechnungen.</p></div>
