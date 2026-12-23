@@ -2318,3 +2318,6 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-korr__tab select { min-width: 8.5rem; width: 100%; }
 .tsvp .tsvp-korr__tag { width: 4.8rem; text-align: right; }
 @media (max-width: 640px) { .tsvp .tsvp-korr__tab.tsvp-table--karten tbody td select { width: 55%; max-width: 55%; flex: 0 0 55%; min-width: 0; } }
+.tsvp .tsvp-korr__zeitraum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.tsvp .tsvp-korr__grid div.tsvp-field { display: grid; gap: .3rem; margin: 0; }
+.tsvp .tsvp-korr__grid div.tsvp-field > span { font-weight: 600; font-size: .88rem; }

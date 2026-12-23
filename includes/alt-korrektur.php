@@ -26,6 +26,30 @@ function &tsvp_alt_korr_daten(array &$json, $wartet)
     return $json['daten'];
 }
 
+/** Abteilungen wie im alten Formular. */
+function tsvp_alt_korr_abteilungen()
+{
+    return ['Badminton', 'Bogensport', 'Fußball', 'Leichtathletik', 'Reha- Koronarsport', 'Schwimmen', 'Turnen', 'Volleyball', 'Vorstand'];
+}
+
+/** Persönliche Felder des alten Formulars: Schlüssel => [Bezeichnung, Typ]. */
+function tsvp_alt_korr_personal_felder()
+{
+    return [
+        'vorname'      => ['Vorname', 'text'],
+        'name'         => ['Nachname', 'text'],
+        'geburtsdatum' => ['Geburtsdatum (TT.MM.JJJJ)', 'text'],
+        'strasse'      => ['Straße', 'text'],
+        'plz'          => ['PLZ', 'text'],
+        'ort'          => ['Ort', 'text'],
+        'email'        => ['E-Mail', 'email'],
+        'abteilung'    => ['Abteilung', 'abteilung'],
+        'rolle'        => ['Funktion', 'rolle'],
+        'kontoinhaber' => ['Kontoinhaber', 'text'],
+        'iban'         => ['IBAN', 'iban'],
+    ];
+}
+
 function tsvp_alt_korr_zahl($v)
 {
     return (float) str_replace(',', '.', (string) $v);
@@ -83,6 +107,29 @@ function tsvp_alt_korr_form($u, $id)
     <div class="tsvp-notice tsvp-notice--warn">Unterschriften und Status bleiben. Die Korrektur steht danach mit deinem Namen und Datum sichtbar auf der Abrechnung, auch im Ausdruck.<?php echo $wartet ? ' Die Abteilungsleitung sieht beim Freigeben schon die korrigierten Zahlen.' : ''; ?></div>
     <form method="post" class="tsvp-card tsvp-korr">
         <?php tsvp_form_fields('alt_korrigieren'); ?><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
+        <h3 class="tsvp-sec">Angaben</h3>
+        <div class="tsvp-korr__grid">
+            <?php foreach (tsvp_alt_korr_personal_felder() as $k => $fd) :
+                $wert = (string) ($p[$k] ?? '');
+                $breit = in_array($k, ['strasse', 'email', 'iban'], true); ?>
+                <label class="tsvp-field<?php echo $breit ? ' is-zwei' : ''; ?>"><span><?php echo esc_html($fd[0]); ?></span>
+                    <?php if ($fd[1] === 'abteilung') : $liste = tsvp_alt_korr_abteilungen(); if ($wert !== '' && !in_array($wert, $liste, true)) { $liste[] = $wert; } ?>
+                        <select name="p[<?php echo esc_attr($k); ?>]"><?php foreach ($liste as $a) : ?><option<?php selected($wert, $a); ?>><?php echo esc_html($a); ?></option><?php endforeach; ?></select>
+                    <?php elseif ($fd[1] === 'rolle') : ?>
+                        <select name="p[rolle]"><option value="UL"<?php selected($wert === 'H' ? 'H' : 'UL', 'UL'); ?>>Übungsleiter/in</option><option value="H"<?php selected($wert, 'H'); ?>>Helfer/in</option></select>
+                    <?php else : ?>
+                        <input type="<?php echo $fd[1] === 'email' ? 'email' : 'text'; ?>" name="p[<?php echo esc_attr($k); ?>]" value="<?php echo esc_attr($k === 'iban' && $wert !== '' ? tsvp_iban_format(strtoupper(preg_replace('/\s+/', '', $wert))) : $wert); ?>"<?php echo $k === 'iban' ? ' autocomplete="off" spellcheck="false"' : ''; ?>>
+                    <?php endif; ?>
+                </label>
+                <?php if ($k === 'rolle') : ?>
+                    <div class="tsvp-field"><span>Zeitraum</span>
+                        <div class="tsvp-korr__zeitraum">
+                            <select name="quartal" aria-label="Quartal"><?php for ($i = 1; $i <= 4; $i++) : ?><option value="<?php echo $i; ?>"<?php selected($qn, $i); ?>>Q<?php echo $i; ?></option><?php endfor; ?></select>
+                            <input type="number" min="2020" max="2100" name="jahr" value="<?php echo esc_attr((string) $eintrag['jahr']); ?>" aria-label="Jahr">
+                        </div></div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
         <h3 class="tsvp-sec">Tage</h3>
         <p class="tsvp-small tsvp-muted">Zeile löschen: Haken bei „Weg“. Neue Tage in die leeren Zeilen unten eintragen. Bleibt „Stunden“ leer, wird aus Von/Bis gerechnet.</p>
         <div class="tsvp-tablewrap"><table class="tsvp-table tsvp-korr__tab">
@@ -167,6 +214,32 @@ function tsvp_action_alt_korrigieren($u)
         tsvp_redirect($zurueck + ['tsvp_msg' => 'fahrt']);
     }
     $grund = mb_substr(sanitize_text_field(tsvp_post('grund')), 0, 200);
+    $p_neu = [];
+    foreach (tsvp_alt_korr_personal_felder() as $k => $fd) {
+        if (!isset($_POST['p'][$k])) {
+            continue;
+        }
+        $v = trim(sanitize_text_field(wp_unslash((string) $_POST['p'][$k])));
+        if ($fd[1] === 'iban') {
+            $v = strtoupper(preg_replace('/\s+/', '', $v));
+            if ($v !== '' && !tsvp_iban_valid($v)) {
+                tsvp_redirect($zurueck + ['tsvp_msg' => 'iban']);
+            }
+        } elseif ($fd[1] === 'email') {
+            $v = sanitize_email($v);
+        } elseif ($fd[1] === 'rolle') {
+            $v = $v === 'H' ? 'H' : 'UL';
+        }
+        $p_neu[$k] = $v;
+    }
+    if (($p_neu['vorname'] ?? 'x') === '' || ($p_neu['name'] ?? 'x') === '') {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
+    }
+    $quartal = min(4, max(1, absint(tsvp_post('quartal'))));
+    $jahr = absint(tsvp_post('jahr'));
+    if ($jahr < 2020 || $jahr > 2100) {
+        tsvp_redirect($zurueck + ['tsvp_msg' => 'pflicht']);
+    }
 
     // Datei unter Sperre ändern
     $pfad = $f[2];
@@ -230,6 +303,31 @@ function tsvp_action_alt_korrigieren($u)
     if (abs($fk_alt - $fk_neu) > 0.001) {
         $felder[] = 'Fahrtkosten ' . tsvp_money($fk_alt) . ' → ' . tsvp_money($fk_neu);
     }
+    $labels = tsvp_alt_korr_personal_felder();
+    foreach ($p_neu as $k => $v) {
+        $vorher = (string) ($d['personal'][$k] ?? '');
+        $vergleich = $k === 'iban' ? strtoupper(preg_replace('/\s+/', '', $vorher)) : $vorher;
+        if ($vergleich === $v) {
+            continue;
+        }
+        if ($k === 'iban') {
+            $felder[] = 'IBAN …' . substr($vergleich, -4) . ' → …' . substr($v, -4);
+            $v = tsvp_iban_format($v);   // im alten Formular mit Leerzeichen
+        } elseif ($k === 'rolle') {
+            $felder[] = 'Funktion ' . ($vorher === 'H' ? 'Helfer/in' : 'Übungsleiter/in') . ' → ' . ($v === 'H' ? 'Helfer/in' : 'Übungsleiter/in');
+        } else {
+            $felder[] = preg_replace('/ \(.*\)$/', '', $labels[$k][0]) . ' ' . ($vorher !== '' ? $vorher : '–') . ' → ' . ($v !== '' ? $v : '–');
+        }
+        $d['personal'][$k] = $v;
+    }
+    $q_alt = (array) ($d['quartal'] ?? []);
+    if ((int) ($q_alt['quartal'] ?? 0) !== $quartal || (int) ($q_alt['jahr'] ?? 0) !== $jahr) {
+        $felder[] = 'Zeitraum Q' . (int) ($q_alt['quartal'] ?? 0) . ' ' . (int) ($q_alt['jahr'] ?? 0) . ' → Q' . $quartal . ' ' . $jahr;
+        $d['quartal'] = array_merge($q_alt, ['quartal' => (string) $quartal, 'jahr' => (string) $jahr]);
+        if (isset($d['quartal_daten'])) {
+            $d['quartal_daten'] = array_merge((array) $d['quartal_daten'], ['quartal' => (string) $quartal, 'jahr' => (string) $jahr]);
+        }
+    }
     if (!$felder) {
         flock($h, LOCK_UN);
         fclose($h);
@@ -246,6 +344,13 @@ function tsvp_action_alt_korrigieren($u)
         $felder[] = 'Betrag ' . tsvp_money($betrag_alt) . ' → ' . tsvp_money($betrag_neu);
     }
     unset($d);
+    if (!$wartet) {
+        $pp = (array) ($json['daten']['personal'] ?? []);
+        $json['name'] = trim(($pp['vorname'] ?? '') . ' ' . ($pp['name'] ?? '')) ?: ($json['name'] ?? '');
+        $json['abteilung'] = (string) ($pp['abteilung'] ?? ($json['abteilung'] ?? ''));
+        $json['quartal'] = 'Q' . $quartal;
+        $json['jahr'] = (string) $jahr;
+    }
     $json['portal_korrekturen'][] = ['am' => current_time('c'), 'von' => $u->name, 'felder' => $felder, 'grund' => $grund];
     ftruncate($h, 0);
     rewind($h);
