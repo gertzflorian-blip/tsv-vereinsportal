@@ -2428,3 +2428,37 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
     .tsvp .tsvp-pkarte__text strong .tsvp-fehlt-mark { display: inline-flex; vertical-align: -3px; margin-left: .3rem; }
     .tsvp .tsvp-pkarte__zuletzt { grid-column: 2; }
 }
+
+/* Personen: eine aufklappbare Zeile je Abteilung */
+.tsvp .tsvp-pabt-liste { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.tsvp .tsvp-pabt { background: var(--tsvp-card); border: 1px solid var(--tsvp-line); border-radius: 12px; overflow: hidden; }
+.tsvp .tsvp-pabt > summary { display: flex; align-items: center; gap: 1rem; padding: .85rem 1.1rem; cursor: pointer; list-style: none; }
+.tsvp .tsvp-pabt > summary::-webkit-details-marker { display: none; }
+.tsvp .tsvp-pabt > summary::before { content: "▸"; color: var(--tsvp-muted); font-size: .85rem; width: .8rem; flex: none; transition: transform .15s; }
+.tsvp .tsvp-pabt[open] > summary::before { transform: rotate(90deg); }
+.tsvp .tsvp-pabt > summary strong { font-size: 1rem; color: #173a6b; min-width: 9rem; }
+.tsvp .tsvp-pabt__info { flex: 1 1 auto; font-size: .85rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-pabt__zahl { flex: none; min-width: 2rem; text-align: center; padding: .1rem .55rem; border-radius: 999px; background: #eef3fa; color: #173a6b; font-weight: 700; font-size: .85rem; }
+.tsvp .tsvp-pabt.is-registrierung { border-color: #f0d78c; }
+.tsvp .tsvp-pabt.is-registrierung > summary { background: #fffaeb; }
+.tsvp .tsvp-pabt.is-inaktiv > summary strong { color: var(--tsvp-muted); }
+.tsvp .tsvp-pabt__personen { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--tsvp-line); }
+.tsvp .tsvp-pabt__personen li + li { border-top: 1px solid #eef2f7; }
+.tsvp .tsvp-pabt__person { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .6rem 1.1rem .6rem 2.9rem; color: var(--tsvp-ink); text-decoration: none !important; }
+.tsvp a.tsvp-pabt__person:hover { background: #f6f9fd; }
+.tsvp .tsvp-pabt__name { font-weight: 600; }
+.tsvp .tsvp-pabt__rolle { font-size: .88rem; color: var(--tsvp-muted); }
+.tsvp .tsvp-pabt__zuletzt { font-size: .8rem; color: var(--tsvp-muted); white-space: nowrap; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-pabt > summary { flex-wrap: wrap; gap: .2rem .8rem; }
+    .tsvp .tsvp-pabt > summary strong { min-width: 0; flex: 1 1 auto; }
+    .tsvp .tsvp-pabt__info { order: 3; flex-basis: 100%; padding-left: 1.6rem; }
+    .tsvp .tsvp-pabt__person { grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; padding-left: 2.7rem; }
+    .tsvp .tsvp-pabt__rolle { grid-column: 1; grid-row: 2; }
+    .tsvp .tsvp-pabt__zuletzt { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 640px) {
+    .tsvp .tsvp-pabt__person { grid-template-columns: minmax(0, 1fr); gap: .05rem; }
+    .tsvp .tsvp-pabt__rolle { grid-row: auto; }
+    .tsvp .tsvp-pabt__zuletzt { grid-column: 1; grid-row: auto; font-size: .76rem; }
+}
