@@ -135,6 +135,9 @@ function tsvp_notice()
         'doppelt'           => ['err', 'Für mindestens einen dieser Monate hast du bereits eine Abrechnung eingereicht.'],
         'kommentar'         => ['err', 'Bitte gib bei einer Ablehnung eine kurze Begründung an.'],
         'upload'            => ['err', 'Die Datei konnte nicht hochgeladen werden. Erlaubt sind PDF, Bilder und Office-Dateien bis 20 MB.'],
+        'korr_ok'               => ['ok', 'Korrektur gespeichert. Sie steht mit deinem Namen auf dem Beleg.'],
+        'korr_nichts'           => ['info', 'Es wurde nichts geändert.'],
+        'korr_satz'             => ['err', 'Bitte einen gültigen Stundensatz eintragen.'],
         'aufnahme_korrigiert'   => ['ok', 'Änderungen gespeichert. Sie sind im Antrag vermerkt.'],
         'aufnahme_unveraendert' => ['info', 'Es wurde nichts geändert.'],
         'iban'              => ['err', 'Die IBAN ist nicht gültig. Bitte prüfe sie noch einmal.'],
@@ -1087,6 +1090,10 @@ function tsvp_view_abrechnung_detail($u, $id)
         tsvp_empty('Nicht gefunden', 'Diese Abrechnung gibt es nicht oder du darfst sie nicht sehen.');
         return;
     }
+    if (!empty($_GET['bearbeiten']) && tsvp_korrektur_darf($u)) {
+        tsvp_abrechnung_korrektur_form($u, $row);
+        return;
+    }
     $labels = tsvp_status_abrechnung();
     $pos    = json_decode($row->positionen, true) ?: [];
     $bearb  = $row->bearbeitet_von ? tsvp_get_benutzer($row->bearbeitet_von) : null;
@@ -1095,6 +1102,7 @@ function tsvp_view_abrechnung_detail($u, $id)
         <div><h2>Abrechnung <?php echo esc_html(tsvp_ist_quartal($row->monat) ? tsvp_quartal_label($row->monat) : tsvp_monat($row->monat)); ?></h2>
             <p class="tsvp-muted"><?php echo esc_html($row->person . ' · ' . tsvp_abteilung_name($row->abteilung_id)); ?></p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
+            <?php if (tsvp_korrektur_darf($u)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-noprint" href="<?php echo esc_url(tsvp_link(['bereich' => isset($row->zweck) ? 'auszahlungen' : 'abrechnungen', 'id' => $row->id, 'bearbeiten' => 1])); ?>">✎ Bearbeiten</a><?php endif; ?>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
     <?php if (function_exists('tsvp_druck_kopf')) {
@@ -1155,6 +1163,7 @@ function tsvp_view_abrechnung_detail($u, $id)
         <?php if ($row->bemerkung !== '') : ?>
             <div class="tsvp-note"><strong>Bemerkung</strong><p><?php echo nl2br(esc_html($row->bemerkung)); ?></p></div>
         <?php endif; ?>
+        <?php tsvp_korrektur_hinweis($row); ?>
         <?php $st_zeile = $bearb && !tsvp_vorstand_ohne_sig($row); // Vorstandsfreigabe steht schon unten bei den Unterschriften ?>
         <?php if ($row->kommentar !== '' || $st_zeile) : ?>
             <div class="tsvp-note tsvp-note--status"><?php if ($st_zeile) : ?><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong><?php endif; ?>
@@ -1386,12 +1395,17 @@ function tsvp_view_antrag_detail($u, $id)
         tsvp_empty('Nicht gefunden', 'Diesen Antrag gibt es nicht oder du darfst ihn nicht sehen.');
         return;
     }
+    if (!empty($_GET['bearbeiten']) && tsvp_korrektur_darf($u)) {
+        tsvp_antrag_korrektur_form($u, $row);
+        return;
+    }
     $labels = tsvp_status_antrag();
     $bearb  = $row->bearbeitet_von ? tsvp_get_benutzer($row->bearbeitet_von) : null;
     ?>
     <div class="tsvp-pagehead">
         <div><h2><?php echo esc_html($row->zweck); ?></h2><p class="tsvp-muted"><?php echo esc_html('Antrag von ' . $row->person . ' · ' . tsvp_abteilung_name($row->abteilung_id)); ?></p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_badge($row->status, $labels); ?>
+            <?php if (tsvp_korrektur_darf($u)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-noprint" href="<?php echo esc_url(tsvp_link(['bereich' => isset($row->zweck) ? 'auszahlungen' : 'abrechnungen', 'id' => $row->id, 'bearbeiten' => 1])); ?>">✎ Bearbeiten</a><?php endif; ?>
             <button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button></div>
     </div>
     <?php if (function_exists('tsvp_druck_kopf')) {
@@ -1426,6 +1440,7 @@ function tsvp_view_antrag_detail($u, $id)
         <?php if ($row->beschreibung !== '') : ?>
             <div class="tsvp-note"><strong>Beschreibung</strong><p><?php echo nl2br(esc_html($row->beschreibung)); ?></p></div>
         <?php endif; ?>
+        <?php tsvp_korrektur_hinweis($row); ?>
         <?php $st_zeile = $bearb && !tsvp_vorstand_ohne_sig($row); // Vorstandsfreigabe steht schon unten bei den Unterschriften ?>
         <?php if ($row->kommentar !== '' || $st_zeile) : ?>
             <div class="tsvp-note tsvp-note--status"><?php if ($st_zeile) : ?><strong><?php echo esc_html(tsvp_status_text($labels[$row->status] ?? '', $row, $bearb)); ?></strong><?php endif; ?>

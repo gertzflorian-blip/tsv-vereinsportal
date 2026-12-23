@@ -2269,3 +2269,33 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-aufedit__log summary { cursor: pointer; font-weight: 600; }
 .tsvp .tsvp-aufedit__log ul { margin: .5rem 0 0; padding-left: 1.1rem; }
 .tsvp .tsvp-aufedit__log li { margin-bottom: .4rem; }
+
+/* Korrektur durch den Vorstand */
+.tsvp .tsvp-korr__tab input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tsvp .tsvp-korr__tab td { padding: .35rem .4rem; vertical-align: middle; }
+.tsvp .tsvp-korr__tab input[type="date"] { min-width: 9.5rem; }
+.tsvp .tsvp-korr__tab input[type="time"] { min-width: 6rem; }
+.tsvp .tsvp-korr__zahl { max-width: 6rem; text-align: right; }
+.tsvp .tsvp-korr__weg { text-align: center; width: 3rem; }
+.tsvp .tsvp-korr__weg input { width: auto; }
+.tsvp .tsvp-korr__tab tr.is-neu td { background: #f7f9fc; }
+.tsvp .tsvp-korr__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem 1rem; margin: 1rem 0; }
+.tsvp .tsvp-korr__grid .tsvp-field { display: grid; gap: .3rem; margin: 0; }
+.tsvp .tsvp-korr__grid .tsvp-field > span { font-weight: 600; font-size: .88rem; }
+.tsvp .tsvp-korr__grid .tsvp-field.is-breit { grid-column: 1 / -1; }
+.tsvp .tsvp-korr__grid input, .tsvp .tsvp-korr__grid textarea { width: 100%; box-sizing: border-box; }
+.tsvp .tsvp-korr__aktionen { justify-content: flex-end; margin-top: 1rem; }
+@media (max-width: 640px) { .tsvp .tsvp-korr__grid { grid-template-columns: 1fr; } }
+.tsvp .tsvp-korrektur p { margin: .35rem 0 0; }
+.tsvp .tsvp-korrektur__wer { font-weight: 600; }
+@media print { .tsvp .tsvp-korrektur { display: block !important; break-inside: avoid; padding: 2mm 3mm; font-size: 8.5pt; } }
+.tsvp .tsvp-korr__tab td:has(> .tsvp-korr__zahl), .tsvp .tsvp-korr__tab td:has(> input[type="date"]), .tsvp .tsvp-korr__tab td:has(> input[type="time"]) { width: 1%; }
+.tsvp .tsvp-korr__zahl { width: 6rem; }
+.tsvp .tsvp-korr__weg input[type="checkbox"] { margin: 0; vertical-align: middle; width: 18px; height: 18px; }
+@media (max-width: 640px) {
+    .tsvp .tsvp-korr__tab.tsvp-table--karten tbody td { align-items: center; }
+    .tsvp .tsvp-korr__tab.tsvp-table--karten tbody td input:not([type="checkbox"]) { width: 55%; max-width: 55%; min-width: 0; flex: 0 0 55%; }
+    .tsvp .tsvp-korr__tab.tsvp-table--karten tbody td { width: auto !important; }
+}
+.tsvp .tsvp-korr__grid .tsvp-field.is-zwei { grid-column: span 2; }
+@media (max-width: 640px) { .tsvp .tsvp-korr__grid .tsvp-field.is-zwei { grid-column: auto; } }

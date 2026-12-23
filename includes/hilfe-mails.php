@@ -45,6 +45,7 @@ function tsvp_hilfe_mails_liste()
             ['Protokoll: PDF verschicken / Aufgaben verschicken', 'Die Anwesenden bzw. die Zuständigen einer Aufgabe', 'Protokoll als PDF bzw. die Aufgabe mit Frist.', ['v']],
             ['Bescheinigung (z. B. für das Führungszeugnis) per E-Mail', 'Die Person', 'Bescheinigung als PDF.', ['v']],
             ['Mitgliederlisten an die Abteilungen', 'Die Abteilungsleitungen', 'Mitgliederliste der Abteilung als PDF.', ['v']],
+            ['Korrektur einer Abrechnung oder eines Auszahlungsantrags', 'Die Person, die eingereicht hat', 'Wenn der Vorstand etwas korrigiert und den Haken „per E-Mail informieren“ gesetzt lässt: was geändert wurde und warum.', ['v', 'ul', 'al']],
             ['Jubiläen & runde Geburtstage', 'Die Abteilungsleitungen', 'Nur wenn der Vorstand unter Bestandsdaten auf „An Abteilungsleitungen senden“ klickt: Liste der Jubilare ihrer Abteilung als PDF.', ['v']],
             ['Verwaltung → E-Mail: „Test des Absenders“', 'Du selbst', 'Prüft, ob Mails ankommen.', ['v']],
         ],
