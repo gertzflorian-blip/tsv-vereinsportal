@@ -62,7 +62,7 @@ function tsvp_handle_requests()
         'dokument_hochladen', 'dokument_loeschen',
         'benutzer_speichern', 'benutzer_einladen',
         'abteilung_speichern', 'abteilung_loeschen',
-        'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen', 'aufnahme_bearbeiten', 'abrechnung_korrigieren', 'antrag_korrigieren',
+        'aufnahme_freigabe', 'aufnahme_status', 'aufnahme_geladen', 'aufnahme_loeschen', 'aufnahme_bearbeiten', 'abrechnung_korrigieren', 'antrag_korrigieren', 'alt_korrigieren',
         'ansicht',
         'kurs_speichern', 'kurs_status', 'kurs_loeschen',
         'vertrag_start', 'vertrag_ul', 'vertrag_verein', 'vertrag_hochladen', 'vertrag_loeschen', 'vertrag_erneut',

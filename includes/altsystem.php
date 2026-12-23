@@ -929,6 +929,10 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
     if (!$druck) {
         tsvp_back(tsvp_alt_arten()[$art][0], ['bereich' => tsvp_alt_bereich($art)]);
     }
+    if (!$druck && $art === 'abrechnung' && !empty($_GET['bearbeiten']) && function_exists('tsvp_korrektur_darf') && tsvp_korrektur_darf($u)) {
+        tsvp_alt_korr_form($u, $id);
+        return;
+    }
     $f = tsvp_alt_finden($art, $id);
     if ($f && !tsvp_alt_sichtbar($u, $f[0])) {
         $f = null;
@@ -956,6 +960,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
     <div class="tsvp-pagehead"><div><h2><?php echo esc_html($eintrag['name'] ?: '–'); ?></h2>
         <p class="tsvp-muted"><?php echo esc_html($eintrag['was'] . ' · ' . $eintrag['abteilung']); ?> · altes System</p></div>
         <div class="tsvp-pagehead__actions"><?php echo tsvp_alt_status_badge($art, $eintrag['status']); ?><button type="button" class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm" data-print>Drucken / PDF</button>
+            <?php if (!$druck && $art === 'abrechnung' && function_exists('tsvp_korrektur_darf') && tsvp_korrektur_darf($u)) : ?><a class="tsvp-btn tsvp-btn--ghost tsvp-btn--sm tsvp-noprint" href="<?php echo esc_url(tsvp_link(['bereich' => 'abrechnungen', 'tab' => 'alt', 'art' => 'abrechnung', 'alt' => $id, 'bearbeiten' => 1])); ?>">✎ Bearbeiten</a><?php endif; ?>
             <?php if (!$druck && tsvp_is_vorstand($u) && !tsvp_in_ansicht($u)) : ?>
                 <form method="post" class="tsvp-form tsvp-form--inline">
                     <?php tsvp_form_fields('alt_loeschen'); ?><input type="hidden" name="art" value="<?php echo esc_attr($art); ?>"><input type="hidden" name="id" value="<?php echo esc_attr($id); ?>">
@@ -1053,6 +1058,7 @@ function tsvp_view_altsystem_detail($u, $art, $id, $druck = false)
         $mail  = trim((string) ($p['email'] ?? ''));
         $ul_am = $wartet ? $eintrag['datum'] : ($daten['_eingereicht_am'] ?? '');
         ?>
+        <?php if (function_exists('tsvp_alt_korr_hinweis')) { tsvp_alt_korr_hinweis($f[1]); } ?>
         <div class="tsvp-card">
             <dl class="tsvp-meta">
                 <div><dt>Person</dt><dd><?php echo esc_html($pname); ?></dd></div>
