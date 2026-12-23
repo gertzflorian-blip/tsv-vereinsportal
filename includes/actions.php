@@ -670,7 +670,7 @@ function tsvp_action_antrag_speichern($u)
                        : 'Der Vorstand prüft ihn jetzt und entscheidet über die Auszahlung.'),
     ], $fakten, $link, 'Antrag ansehen');
     if ($direkt) {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Auszahlungsantrag zur Auszahlung: ' . $u->name, [
+        tsvp_mail_schatzmeister($u->id, 'Auszahlungsantrag zur Auszahlung: ' . $u->name, [
             'titel'  => 'Auszahlungsantrag zur Auszahlung freigegeben',
             'text'   => [$u->name . ' hat als Abteilungsleitung einen Auszahlungsantrag gestellt. Er ist damit direkt zur Auszahlung freigegeben.'],
             'fakten' => ['Von' => $u->name] + $fakten,
@@ -685,7 +685,7 @@ function tsvp_action_antrag_speichern($u)
             'button' => ['Jetzt prüfen', $link],
         ]);
     } else {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Neuer Auszahlungsantrag', [
+        tsvp_mail_schatzmeister($u->id, 'Neuer Auszahlungsantrag', [
             'titel'  => 'Neuer Auszahlungsantrag',
             'text'   => [$u->name . ' hat eine Auszahlung beantragt. Bitte prüfe den Antrag und entscheide darüber.'],
             'fakten' => ['Von' => $u->name] + $fakten,
@@ -736,7 +736,7 @@ function tsvp_action_antrag_status($u)
     $link   = tsvp_page_url($zurueck);
     $fakten = ['Zweck' => $row->zweck, 'Abteilung' => tsvp_abteilung_name($row->abteilung_id), 'Betrag' => tsvp_money($row->betrag)];
     if ($neu === 'eingereicht') {
-        tsvp_mail_rolle('vorstand', null, $u->id, 'Auszahlungsantrag befürwortet', [
+        tsvp_mail_schatzmeister($u->id, 'Auszahlungsantrag befürwortet', [
             'titel'  => 'Auszahlungsantrag zur Genehmigung',
             'text'   => [$u->name . ' hat den Auszahlungsantrag von ' . $row->person . ' geprüft und befürwortet. Bitte entscheide jetzt über die Auszahlung.'],
             'fakten' => ['Von' => $row->person] + $fakten + ['Befürwortet von' => $u->name],

@@ -555,6 +555,28 @@ function tsvp_mail_rolle($rolle, $abteilung_id, $exclude_id, $subject, $body)
     return count($mails);
 }
 
+/**
+ * Benachrichtigt nur die Schatzmeisterin/den Schatzmeister (Vorstand mit Funktion „schatzmeister“).
+ * Ist niemand mit dieser Funktion eingetragen, geht sie an die Vereinsadresse des Schatzmeisters – nicht an den ganzen Vorstand.
+ */
+function tsvp_mail_schatzmeister($exclude_id, $subject, $body)
+{
+    global $wpdb;
+    $alle = $wpdb->get_results("SELECT id, email FROM " . tsvp_t('benutzer') . " WHERE aktiv = 1 AND rolle = 'vorstand' AND funktion = 'schatzmeister'");
+    if (!$alle) {
+        $adresse = apply_filters('tsvp_schatzmeister_mail', 'schatzmeister@tsv-much.de');
+        return is_email($adresse) && tsvp_mail($adresse, $subject, $body) ? 1 : 0;
+    }
+    $n = 0;
+    foreach ($alle as $p) {
+        if ((int) $p->id !== (int) $exclude_id && is_email($p->email)) {
+            tsvp_mail($p->email, $subject, $body);
+            $n++;
+        }
+    }
+    return $n;
+}
+
 /** Benachrichtigt die Abteilungsleitung – oder, falls keine da ist, den Vorstand. */
 function tsvp_mail_pruefer($abteilung_id, $exclude_id, $subject, $body)
 {
