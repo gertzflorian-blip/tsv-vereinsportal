@@ -380,11 +380,11 @@ function tsvp_view_app($u)
         };
         foreach ($menu as $key => $label) : ?>
             <a href="<?php echo tsvp_menu_href($key); ?>" class="<?php echo trim(($key === $nav_aktiv ? 'is-active' : '') . (in_array($key, $neben, true) ? ' tsvp-nav__neben' : '') . ($key === 'textilien' ? ' tsvp-nav__nurmobil' : '')); ?>"<?php echo $key === $nav_aktiv ? ' aria-current="page"' : ''; ?>><?php echo tsvp_nav_icon($key); ?><?php echo $key === 'anliegen' && $anl_neu ? '<span class="tsvp-nav__zahl" title="' . (int) $anl_neu . ' neu">' . (int) $anl_neu . '</span>' : ''; ?><?php echo $key === 'todos' && $todo_dringend ? '<span class="tsvp-nav__zahl" title="' . (int) $todo_dringend . ' zu erledigen">' . (int) $todo_dringend . '</span>' : ''; ?><span class="tsvp-nav__lang"><?php echo esc_html($label); ?></span><span class="tsvp-nav__kurz"><?php echo esc_html(['abrechnungen' => 'Abrechnung', 'abteilungen' => 'Abteilung'][$key] ?? $label); ?></span></a>
-            <?php if ($key === 'abrechnungen' && $nav_aktiv === 'abrechnungen') :
-                $teil_aktiv = tsvp_abrechnung_teil_aktiv($u, $bereich); ?>
+            <?php $unter = $key === $nav_aktiv ? tsvp_menu_unter($u, $key, $bereich) : [];
+            if ($unter) : ?>
                 <div class="tsvp-nav__unter">
-                    <?php foreach (tsvp_abrechnung_teile($u) as $tk => $tl) : ?>
-                        <a href="<?php echo tsvp_link($tl[2]); ?>" class="tsvp-nav__sub<?php echo $tk === $teil_aktiv ? ' is-aktiv' : ''; ?>"<?php echo $tk === $teil_aktiv ? ' aria-current="page"' : ''; ?>><?php echo esc_html($tk === 'abrechnungen' ? 'ÜL-Abrechnungen' : $tl[0]); ?></a>
+                    <?php foreach ($unter as $tl) : ?>
+                        <a href="<?php echo tsvp_link($tl[1]); ?>" class="tsvp-nav__sub<?php echo $tl[2] ? ' is-aktiv' : ''; ?>"<?php echo $tl[2] ? ' aria-current="page"' : ''; ?>><?php echo esc_html($tl[0]); ?><?php echo !empty($tl[3]) ? ' <span class="tsvp-chipzahl" title="Fehlgeschlagen in den letzten 7 Tagen">' . (int) $tl[3] . '</span>' : ''; ?></a>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -788,6 +788,41 @@ function tsvp_view_start($u)
 /* ------------------------------------------------------------------ */
 /* Abrechnungen                                                        */
 /* ------------------------------------------------------------------ */
+
+/** Unterpunkte von „Verwaltung“ (nur Vorstand): Schlüssel => [Bezeichnung, Link-Parameter]. */
+function tsvp_verwaltung_teile($u)
+{
+    if (!tsvp_is_vorstand($u)) {
+        return [];
+    }
+    return [
+        'personen' => ['Personen', ['bereich' => 'verwaltung']],
+        'nutzung'  => ['Nutzungsbedingungen', ['bereich' => 'verwaltung', 'tab' => 'nutzung']],
+        'lizenzen' => ['Lizenzen', ['bereich' => 'verwaltung', 'tab' => 'lizenzen']],
+        'email'    => ['E-Mail', ['bereich' => 'verwaltung', 'tab' => 'email']],
+        'backup'   => ['Backup', ['bereich' => 'verwaltung', 'tab' => 'backup']],
+        'mails'    => ['Versendete E-Mails', ['bereich' => 'verwaltung', 'tab' => 'mails']],
+    ];
+}
+
+/** Unterpunkte eines Menüpunkts für das Seitenmenü: [[Bezeichnung, Link-Parameter, aktiv], …] */
+function tsvp_menu_unter($u, $key, $bereich)
+{
+    $out = [];
+    if ($key === 'abrechnungen') {
+        $aktiv = tsvp_abrechnung_teil_aktiv($u, $bereich);
+        foreach (tsvp_abrechnung_teile($u) as $k => $l) {
+            $out[] = [$k === 'abrechnungen' ? 'ÜL-Abrechnungen' : $l[0], $l[2], $k === $aktiv];
+        }
+    } elseif ($key === 'verwaltung') {
+        $aktiv = sanitize_key($_GET['tab'] ?? 'personen') ?: 'personen';
+        $mf = function_exists('tsvp_maillog_fehler_anzahl') ? tsvp_maillog_fehler_anzahl() : 0;
+        foreach (tsvp_verwaltung_teile($u) as $k => $l) {
+            $out[] = [$l[0], $l[1], $k === $aktiv, $k === 'mails' ? $mf : 0];
+        }
+    }
+    return $out;
+}
 
 /** Unterpunkte von „Abrechnungen“: Schlüssel => [lang, kurz, Link-Parameter]. */
 function tsvp_abrechnung_teile($u)
@@ -1738,7 +1773,7 @@ function tsvp_view_verwaltung($u)
         <?php endif; ?>
     </div>
     <?php if (tsvp_is_vorstand($u)) : ?>
-        <div class="tsvp-chips">
+        <div class="tsvp-chips tsvp-chips--unter">
             <a class="<?php echo $tab === 'personen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung']); ?>">Personen</a>
             <a class="<?php echo $tab === 'nutzung' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'nutzung']); ?>">Nutzungsbedingungen</a>
             <a class="<?php echo $tab === 'lizenzen' ? 'is-active' : ''; ?>" href="<?php echo tsvp_link(['bereich' => 'verwaltung', 'tab' => 'lizenzen']); ?>">Lizenzen</a>

@@ -2354,3 +2354,4 @@ form.is-gesendet button[type=submit], form.is-gesendet button:not([type]) { opac
 .tsvp .tsvp-abr-balken__zeile--stapel { grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto; }
 .tsvp .tsvp-abr-balken__teile { grid-column: 2 / -1; margin-top: -.3rem; font-size: .76rem; color: var(--tsvp-muted); }
 @media (max-width: 640px) { .tsvp .tsvp-abr-balken__teile { grid-column: 1 / -1; margin-top: 0; } }
+@media (min-width: 1000px) { .tsvp-body .tsvp-chips--unter { display: none; } }
